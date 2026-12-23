@@ -1,4 +1,4 @@
-import { checkRecheck } from "./recheck.mjs";
+import { requireCleanRecheck } from "./recheck.mjs";
 import { checkShadow } from "./incidents.mjs";
 import { verifier, currentVerifier } from "./verifier.mjs";
 import {
@@ -258,7 +258,7 @@ export function approved(dir) {
   const { report, calls, expected, proof } = sealedObservations(target);
   const runtime = join(dir, ".blood");
   const destination = join(dir, "gate.json");
-  checkRecheck(proof);
+  requireCleanRecheck(proof);
   currentVerifier(report);
   checkShadow(dir, report.port_sha256);
   const challengeFile = join(dir, "challenge.json");
@@ -276,6 +276,7 @@ export function approved(dir) {
   );
   ensure(
     !existsSync(join(dir, ".writer")) &&
+      isDeepStrictEqual(readJson(join(runtime, "approval.json")), proof) &&
       proof.receipt_sha256 === fileHash(destination),
     "gate changed during approval check",
   );

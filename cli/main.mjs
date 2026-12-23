@@ -134,6 +134,25 @@ function quote(arg) {
 
 export function render(report) {
   if (report.mode === "app-inspect") return renderInspection(report);
+  if (report.mode === "app-drift")
+    return [
+      "app drift: " +
+        report.status +
+        "  " +
+        report.matched +
+        "/" +
+        report.total +
+        " match",
+      report.source_changed === null
+        ? "No tracked source files"
+        : report.source_changed
+          ? "Tracked sources changed"
+          : "Tracked sources unchanged",
+      ...(report.first_mismatch ? [JSON.stringify(report.first_mismatch)] : []),
+      ...(report.requires_gate
+        ? ["Delivery blocked. Run a new package gate."]
+        : []),
+    ].join("\n");
   if (report.status === "EXHAUSTED" && report.mode === "fuzz")
     return (
       "fuzz: EXHAUSTED  The gate already covers all " +

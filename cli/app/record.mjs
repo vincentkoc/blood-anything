@@ -156,17 +156,32 @@ export async function sourceCurrent({ spec, cwd, sources }) {
   );
 }
 
-export async function checkOriginal(target) {
+export async function compareOriginal(target, strict = false) {
   const { spec, cwd, expected, sources } = target;
-  await sourceCurrent(target);
+  const before = await originals(spec, cwd);
+  const changed = !isDeepStrictEqual(before, sources);
+  if (strict)
+    ensure(!changed, "original application source changed; record again");
   const observed = await observeOriginal(spec, cwd);
   const comparison = differences(expected, observed);
   ensure(
+    isDeepStrictEqual(await originals(spec, cwd), before) &&
+      loadApp(target.dir).recording_sha256 === target.recording_sha256,
+    "application changed during recheck",
+  );
+  return {
+    schema: 1,
+    mode: "app-drift",
+    kind: spec.kind,
+    source_changed: sources.length || before.length ? changed : null,
+    ...comparison,
+  };
+}
+
+export async function checkOriginal(target) {
+  const comparison = await compareOriginal(target, true);
+  ensure(
     comparison.status === "PASS",
     "original app changed at case " + comparison.first_mismatch?.case,
-  );
-  ensure(
-    isDeepStrictEqual(await originals(spec, cwd), sources),
-    "application changed during recheck",
   );
 }

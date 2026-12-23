@@ -1,5 +1,6 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { requireCleanRecheck } from "../recheck.mjs";
 import { currentVerifier } from "../verifier.mjs";
 import { loadApp, sourceCurrent } from "./record.mjs";
 import { locked, fileHash } from "../workspace.mjs";
@@ -29,6 +30,7 @@ export function exportApp(dir, output) {
     );
     currentVerifier(gate);
     const proof = readJson(join(dir, ".blood", "app-approval.json"));
+    requireCleanRecheck(proof);
     ensure(
       proof.receipt_sha256 === fileHash(file) && proof.gate_id === gate.gate_id,
       "application gate changed after approval",

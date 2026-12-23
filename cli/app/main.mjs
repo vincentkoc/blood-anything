@@ -8,7 +8,13 @@ import { isDeepStrictEqual } from "node:util";
 import { save, write, ensure, scratchAsync } from "../system.mjs";
 import { locked, fileHash } from "../workspace.mjs";
 import { differences, observeCli } from "./cases.mjs";
-import { loadApp, recordApp, checkOriginal } from "./record.mjs";
+import { recheck } from "../recheck.mjs";
+import {
+  loadApp,
+  recordApp,
+  checkOriginal,
+  compareOriginal,
+} from "./record.mjs";
 import { serve } from "./server.mjs";
 import { observeHttp } from "./http.mjs";
 import { integer } from "../probes.mjs";
@@ -142,6 +148,16 @@ export async function app([operation, path, output], flags = {}) {
     Object.keys(inspectionFlags).every((k) => flags[k] === undefined),
     "filters require app inspect",
   );
+  if (operation === "drift") {
+    ensure(
+      !output &&
+        ["binary", "package", "port"].every((k) => flags[k] === undefined),
+      "use app drift DIR",
+    );
+    return locked(path, () =>
+      recheck(path, "app", () => compareOriginal(loadApp(path))),
+    );
+  }
   if (operation === "record" || operation === "export") {
     ensure(
       output && !flags.package && !flags.binary && flags.port === undefined,
@@ -153,7 +169,7 @@ export async function app([operation, path, output], flags = {}) {
   }
   ensure(
     !output && ["replay", "gate"].includes(operation),
-    "use app record, inspect, replay, gate or export",
+    "use app record, inspect, drift, replay, gate or export",
   );
   return checkApp(path, flags, operation === "gate");
 }
@@ -161,7 +177,7 @@ export async function app([operation, path, output], flags = {}) {
 export const appCommands = {
   app: [
     "OP SOURCE_OR_DIR [NEW_DIR]",
-    "Record, inspect, replay, gate or export a whole CLI or HTTP app.",
+    "Record, inspect, check drift, replay, gate or export a CLI or HTTP app.",
     {
       ...inspectionFlags,
       package: {

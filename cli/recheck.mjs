@@ -42,7 +42,7 @@ export async function recheck(dir, kind, compare) {
   }
 }
 
-export function checkRecheck(proof) {
+export function requireCleanRecheck(proof) {
   ensure(
     !Object.hasOwn(proof, "source_check"),
     "live source check failed or was interrupted. Run a new gate before delivery",
