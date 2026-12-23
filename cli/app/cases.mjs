@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { isDeepStrictEqual } from "node:util";
+import { validateHttp } from "./http.mjs";
 import { ensure } from "../system.mjs";
 
 export const text = (value) =>
@@ -23,7 +24,8 @@ export function validate(spec) {
       spec.cases.length <= 1000,
     "expected 1 to 1000 application cases",
   );
-  ensure(spec.kind === "cli", "expected a CLI application");
+  if (spec.kind === "http") return validateHttp(spec);
+  ensure(spec.kind === "cli", "expected a CLI or HTTP application");
   checkFields(spec, ["kind", "command", "cases"]);
   ensure(
     argv(spec.command) && spec.command[0],

@@ -6,6 +6,8 @@ import { save, write, ensure, scratchAsync } from "../system.mjs";
 import { locked, fileHash } from "../workspace.mjs";
 import { differences, observeCli } from "./cases.mjs";
 import { loadApp, recordApp, checkOriginal } from "./record.mjs";
+import { observeHttp } from "./http.mjs";
+import { integer } from "../probes.mjs";
 import { buildApp, packageInputs } from "./build.mjs";
 
 function candidate(flags, temp) {
@@ -17,6 +19,29 @@ function candidate(flags, temp) {
 
 async function inspect(target, flags, gate) {
   const { spec, cwd, expected, dir } = target;
+  if (flags.port !== undefined) {
+    ensure(
+      spec.kind === "http" && !flags.package && !flags.binary,
+      "select one HTTP --port",
+    );
+    const port = integer(flags.port, "--port", 1, 65535);
+    ensure(port !== spec.port, "candidate port must differ from the original");
+    if (gate) await checkOriginal(target);
+    const responses = await observeHttp(spec, port);
+    ensure(
+      loadApp(dir).recording_sha256 === target.recording_sha256,
+      "app recording changed during replay",
+    );
+    return {
+      schema: 1,
+      kind: spec.kind,
+      recording_sha256: target.recording_sha256,
+      original_rechecked: gate,
+      candidate: "loopback",
+      ...differences(expected, responses),
+    };
+  }
+  ensure(spec.kind === "cli", "use --port for an HTTP candidate");
   ensure(
     [flags.package, flags.binary].filter(Boolean).length === 1,
     "select exactly one of --package or --binary",
@@ -95,7 +120,7 @@ export function checkApp(dir, flags, gate) {
 export async function app([operation, path, output], flags = {}) {
   if (operation === "record") {
     ensure(
-      output && !flags.package && !flags.binary,
+      output && !flags.package && !flags.binary && flags.port === undefined,
       "use app record MANIFEST NEW_DIR",
     );
     return recordApp(path, output);
@@ -116,6 +141,10 @@ export const appCommands = {
         type: "string",
         description:
           "Build a self-contained Blood package or composed workspace",
+      },
+      port: {
+        type: "string",
+        description: "Existing HTTP candidate on a distinct loopback port",
       },
       binary: { type: "string", description: "Compare a prebuilt executable" },
     },

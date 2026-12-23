@@ -5,6 +5,7 @@ import { ensure, readJson, newDirectory, save } from "../system.mjs";
 import { fileHash, objectHash } from "../workspace.mjs";
 import { sourceSnapshot } from "../dependencies.mjs";
 import { languageFor } from "../syntax.mjs";
+import { observeHttp } from "./http.mjs";
 import { observeCli, validate, differences } from "./cases.mjs";
 
 async function originals(spec, cwd) {
@@ -27,7 +28,7 @@ async function originals(spec, cwd) {
 }
 
 export async function observeOriginal(spec, cwd) {
-  return observeCli(spec, cwd);
+  return spec.kind === "http" ? observeHttp(spec) : observeCli(spec, cwd);
 }
 
 export async function recordApp(file, dir) {
