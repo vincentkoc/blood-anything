@@ -1,3 +1,4 @@
+import { inspectApp, inspectionFlags } from "./inspect.mjs";
 import { exportApp } from "./export.mjs";
 import { verifier } from "../verifier.mjs";
 import { randomUUID } from "node:crypto";
@@ -129,6 +130,18 @@ export function checkApp(dir, flags, gate) {
 }
 
 export async function app([operation, path, output], flags = {}) {
+  if (operation === "inspect") {
+    ensure(
+      !output &&
+        ["binary", "port", "package"].every((k) => flags[k] === undefined),
+      "use app inspect DIR with inspection filters only",
+    );
+    return inspectApp(path, flags);
+  }
+  ensure(
+    Object.keys(inspectionFlags).every((k) => flags[k] === undefined),
+    "filters require app inspect",
+  );
   if (operation === "record" || operation === "export") {
     ensure(
       output && !flags.package && !flags.binary && flags.port === undefined,
@@ -140,7 +153,7 @@ export async function app([operation, path, output], flags = {}) {
   }
   ensure(
     !output && ["replay", "gate"].includes(operation),
-    "use app record, replay, gate or export",
+    "use app record, inspect, replay, gate or export",
   );
   return checkApp(path, flags, operation === "gate");
 }
@@ -148,8 +161,9 @@ export async function app([operation, path, output], flags = {}) {
 export const appCommands = {
   app: [
     "OP SOURCE_OR_DIR [NEW_DIR]",
-    "Record, replay, gate or export a whole CLI or HTTP app.",
+    "Record, inspect, replay, gate or export a whole CLI or HTTP app.",
     {
+      ...inspectionFlags,
       package: {
         type: "string",
         description:

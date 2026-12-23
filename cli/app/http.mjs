@@ -2,6 +2,16 @@ import { request, validateHeaderName, validateHeaderValue } from "node:http";
 import { ensure } from "../system.mjs";
 
 const defaults = ["content-type", "location"];
+export const methods = Object.freeze([
+  "GET",
+  "HEAD",
+  "POST",
+  "PUT",
+  "PATCH",
+  "DELETE",
+]);
+export const responseNames = (spec) =>
+  (spec.compare_headers ?? defaults).map((n) => n.toLowerCase());
 export function portNumber(value) {
   ensure(
     Number.isInteger(value) && value > 0 && value <= 65535,
@@ -44,8 +54,7 @@ export function validateHttp(spec) {
       "expected a local URL path with encoded text",
     );
     ensure(
-      row.method === undefined ||
-        ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"].includes(row.method),
+      row.method === undefined || methods.includes(row.method),
       "unsupported HTTP method",
     );
     ensure(
@@ -127,7 +136,7 @@ function exchange(row, port, names, signal) {
 export async function observeHttp(spec, port = spec.port, signal) {
   validateHttp(spec);
   portNumber(port);
-  const names = (spec.compare_headers ?? defaults).map((n) => n.toLowerCase());
+  const names = responseNames(spec);
   const answers = [];
   for (const row of spec.cases) {
     const deadline = AbortSignal.timeout(15000);

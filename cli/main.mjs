@@ -16,6 +16,7 @@ import { nextCommands } from "./next.mjs";
 import { profileCommands } from "./profile.mjs";
 import { batchCommands } from "./batch.mjs";
 import { composeCommands } from "./compose.mjs";
+import { renderInspection } from "./app/inspect.mjs";
 import { appCommands } from "./app/main.mjs";
 import { verifierCommands } from "./verifier.mjs";
 import { challengeCommands } from "./challenge.mjs";
@@ -132,6 +133,7 @@ function quote(arg) {
 }
 
 export function render(report) {
+  if (report.mode === "app-inspect") return renderInspection(report);
   if (report.status === "EXHAUSTED" && report.mode === "fuzz")
     return (
       "fuzz: EXHAUSTED  The gate already covers all " +

@@ -5,7 +5,7 @@ import { ensure, readJson, newDirectory, save } from "../system.mjs";
 import { fileHash, objectHash } from "../workspace.mjs";
 import { sourceSnapshot } from "../dependencies.mjs";
 import { languageFor } from "../syntax.mjs";
-import { observeHttp } from "./http.mjs";
+import { observeHttp, responseNames } from "./http.mjs";
 import { observeCli, validate, differences, checkFields } from "./cases.mjs";
 
 async function originals(spec, cwd) {
@@ -99,9 +99,7 @@ function validateObservation(spec, row) {
     return;
   }
   checkFields(row, ["status", "headers", "body"]);
-  const names = (spec.compare_headers ?? ["content-type", "location"]).map(
-    (n) => n.toLowerCase(),
-  );
+  const names = responseNames(spec);
   checkFields(row.headers, names);
   ensure(
     Number.isInteger(row.status) &&
