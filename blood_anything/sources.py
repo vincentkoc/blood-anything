@@ -5,6 +5,7 @@ this process and other corpora; it is not a security sandbox.
 """
 
 import ast
+import itertools
 import json
 import math
 import os
@@ -345,7 +346,7 @@ def boundaries(source, name):
             if not isinstance(node, ast.Compare):
                 continue
             terms = [node.left, *node.comparators]
-            for left, right in zip(terms, terms[1:]):
+            for left, right in itertools.pairwise(terms):
                 for arg, expr in ((left, right), (right, left)):
                     if not isinstance(arg, ast.Name) or arg.id not in params:
                         continue
