@@ -1,4 +1,4 @@
-![两台监视器上的波形几乎完全相同。Blood 的红色吉祥物指着其中一台上较高的波峰。](../assets/signal-check.jpg)
+![Blood 的红色吉祥物正把一根巨大的电缆插入配线架上发光的插孔。](../assets/signal-check.jpg)
 
 # Blood Anything
 

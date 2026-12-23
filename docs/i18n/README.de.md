@@ -1,4 +1,4 @@
-![Das rote Maskottchen von Blood zeigt auf einen höheren Ausschlag auf einem von zwei Monitoren. Ansonsten sind die Kurven identisch.](../assets/signal-check.jpg)
+![Das rote Maskottchen von Blood steckt einen riesigen Stecker in ein leuchtendes Steckfeld.](../assets/signal-check.jpg)
 
 # Blood Anything
 

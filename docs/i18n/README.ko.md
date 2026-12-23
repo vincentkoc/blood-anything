@@ -1,4 +1,4 @@
-![두 모니터에 표시된 맥박 파형에서 한쪽의 봉우리 하나만 더 높습니다. Blood의 빨간 마스코트가 그 봉우리를 가리킵니다.](../assets/signal-check.jpg)
+![Blood의 빨간 마스코트가 빛나는 패치 패널에 커다란 케이블을 꽂고 있습니다.](../assets/signal-check.jpg)
 
 # Blood Anything
 

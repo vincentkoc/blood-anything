@@ -1,4 +1,4 @@
-![Blood’s red mascot points to a taller pulse on one of two otherwise matching monitors.](docs/assets/signal-check.jpg)
+![Blood’s red mascot plugs an oversized cable into a glowing patch bay.](docs/assets/signal-check.jpg)
 
 # Blood Anything
 

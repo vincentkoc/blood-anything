@@ -1,4 +1,4 @@
-![La mascotte rouge de Blood montre un pic plus élevé sur l’un des deux écrans. Le reste des tracés est identique.](../assets/signal-check.jpg)
+![La mascotte rouge de Blood branche un énorme câble sur un panneau de brassage lumineux.](../assets/signal-check.jpg)
 
 # Blood Anything
 

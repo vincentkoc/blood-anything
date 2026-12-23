@@ -1,4 +1,4 @@
-![2 台のモニターにほぼ同じ波形が表示され、Blood の赤いマスコットが片方だけ高くなっている波の山を指しています。](../assets/signal-check.jpg)
+![Blood の赤いマスコットが、光るパッチベイに大きなケーブルを差し込んでいます。](../assets/signal-check.jpg)
 
 # Blood Anything
 

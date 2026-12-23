@@ -1,4 +1,4 @@
-![La mascota roja de Blood señala un pico más alto en uno de los dos monitores. El resto de las gráficas es idéntico.](../assets/signal-check.jpg)
+![La mascota roja de Blood conecta un cable enorme a un panel de conexiones iluminado.](../assets/signal-check.jpg)
 
 # Blood Anything
 
