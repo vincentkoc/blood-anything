@@ -14,7 +14,7 @@ Inspect the generated `port.blood`, the input matrix and the source. Discovery s
 | Decision | What to do |
 | --- | --- |
 | `automatic` | Review the generated code and run `convert` or record and gate the preview. |
-| `needs_types` | Supply `--types`, use `convert --cases FILE` or capture a Python workload. |
+| `needs_types` | Supply `--types`, use `convert --cases FILE` or capture a trusted Python or ESM workload. |
 | `needs_parser` | Install the `convert` extra or supply a reviewed implementation. |
 | `manual` | Read the diagnostic. For a supported boundary use `bridge` without `--draft` and write `port.blood`. |
 | `outside_contract` | Inspect the risk. Split off a pure function or use whole-program fixtures. |

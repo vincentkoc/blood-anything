@@ -13,9 +13,22 @@ blood-anything bench .ports/fees --rounds 5
 
 The Node CLI uses bundled Tree-sitter grammars. `analyze` lists top-level candidates and risk flags without loading source modules. It skips hidden, generated and dependency directories and ignores symlinks. `plan` adds the translation decision.
 
-`worth-it` runs a trusted Python script with profiling enabled. The speedup ceiling divides the whole run time by the time left if the function and its callees took zero time. Inclusive times overlap. Never add the ceilings. A short test script is useful for testing capture, but timing an actual workload better informs a migration decision.
+`worth-it` runs a trusted Python or ESM script with profiling enabled. Use `--min-calls 5` to discard low call counts and `--limit 10` to keep the ten largest inclusive times. The suggested command is a static review. The speedup ceiling divides the whole run time by the time left if the function and its callees took zero time. Inclusive times overlap. Never add the ceilings. A short test script is useful for testing capture, but timing an actual workload better informs a migration decision.
 
-`--from-tests` captures up to 10,000 synchronous calls in the main Python thread, preserving order and repeats. The script must call the exact top-level function in the recorded file. Captured results must agree with a fresh run of the original. Failed scripts, empty traces and unsupported values block recording. Use a script that exercises the function directly, without worker processes. The script runs from the current directory with its own directory available for imports.
+`--from-tests` captures up to 10,000 synchronous calls in the main Python thread or through a named ESM import on the main Node thread. It preserves order and repeats. The script must call the exact top-level function in the recorded file. Captured results must agree with a fresh run of the original. Failed scripts, empty traces and unsupported values block recording. Use a script that exercises the function directly, without worker processes. The script runs from the current directory. The recorder checks the workload and its statically resolved local files for changes. Review dynamic imports, external packages and other fixtures separately.
+
+For ESM, use Node 24+ and a separate `.js`, `.mjs`, `.ts` or `.mts` script. A [synchronous Node module hook](https://nodejs.org/download/release/v24.14.0/docs/api/module.html#moduleregisterhooksoptions) observes calls through the selected named import, including aliases and re-exports. The original module keeps its own file URL. The script must finish normally. Invocations inside the source module, a default import of the same function, another process or a worker are outside this trace. The recorder refuses a second URL identity for an observed module, such as a query suffix. A wrapper can affect identity comparisons and cyclic modules. Check important fixtures directly and compare with an uninstrumented run.
+
+```sh
+blood-anything worth-it examples examples/exercise.mjs --limit 5
+blood-anything capture examples/pricing.mjs shipping examples/exercise.mjs trace-cases.json
+blood-anything convert examples/pricing.mjs shipping .ports/traced --from-tests examples/exercise.mjs
+blood-anything coverage .ports/traced
+```
+
+`capture` is an optional review step. It runs the workload, checks its answers against a fresh invocation, and writes only the argument arrays to a new private file. Use a private ignored path when working with real data. For direct conversion, `--from-tests` performs its own recording and pins local workload dependencies. Use `--cases` instead to freeze reviewed rows independently of the test script.
+
+[The workload](../examples/exercise.mjs) checks three calls to the shipping function. All three must match the recorded source answers and the fresh run. Node profiling wraps eligible named exports, skips the script itself and counts synchronous call time, including callees. The observed share includes instrumentation overhead. A low count or no calls can mean the workload missed an import path.
 
 Use `--draft` to preview [automatic translation](conversion.md) without running the project. For other functions, omit it and implement the generated signature. Check integer overflow and string semantics by hand.
 
