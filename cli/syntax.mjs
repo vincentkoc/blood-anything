@@ -217,12 +217,35 @@ function* declarations(root, language) {
   }
 }
 
+function externalRustInput(root) {
+  return root
+    .descendantsOfType([
+      "mod_item",
+      "macro_invocation",
+      "extern_crate_declaration",
+    ])
+    .some((node) => {
+      if (node.type === "mod_item") return !field(node, "body");
+      if (node.type === "extern_crate_declaration") return true;
+      const macro = field(node, "macro")?.text.split("::").at(-1);
+      return [
+        "include",
+        "include_bytes",
+        "include_str",
+        "env",
+        "option_env",
+      ].includes(macro);
+    });
+}
+
 function collect({ root, language }) {
+  const external = language === "rust" && externalRustInput(root);
   return Array.from(declarations(root, language), ([id, node, special]) => {
     const params = argumentsOf(node);
     const body = field(node, "body");
     const risks = [];
     if (special) risks.push(special);
+    if (external) risks.push("Rust requires standalone source");
     if (node.children.some((n) => n.type === "async")) risks.push("async");
     if (
       node.type === "generator_function_declaration" ||
