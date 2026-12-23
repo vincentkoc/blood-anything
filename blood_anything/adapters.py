@@ -6,65 +6,12 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-RUBY = r"""
-require "json"
-source, name, rows = JSON.parse(STDIN.read)
-load source
-fn = method(name)
-unless fn.source_location && File.realpath(fn.source_location.first) == source &&
-       fn.parameters.all? { |kind, _| kind == :req }
-  raise "expected a top-level method with required positional parameters"
-end
-values = rows.map do |args|
-  result = fn.call(*args)
-  unless [String, Integer, TrueClass, FalseClass].include?(result.class)
-    raise "expected a portable scalar result"
-  end
-  result
-end
-STDOUT.write("RESULT:" + JSON.generate(values))
-"""
+DRIVERS = Path(__file__).with_name("drivers")
+
 
 # Compile a private package with the original's imports and declarations intact.
 # Reflection checks the actual compiled signature, independently of discovery.
-GO = r"""
-package main
-import ("encoding/json"; "os"; "reflect"; "fmt"; "unicode/utf8")
 
-func main() {
-    fn := reflect.ValueOf(FUNCTION)
-    t := fn.Type()
-    if t.Kind() != reflect.Func || t.IsVariadic() || t.NumOut() != 1 {
-        panic("expected one result and fixed positional arguments")
-    }
-    check := func(arg reflect.Type) {
-        switch arg {
-        case reflect.TypeOf(0), reflect.TypeOf(int32(0)), reflect.TypeOf(int64(0)),
-             reflect.TypeOf(false), reflect.TypeOf(""):
-        default: panic("unsupported type: " + arg.String())
-        }
-    }
-    check(t.Out(0))
-    var rows [][]json.RawMessage
-    if err := json.NewDecoder(os.Stdin).Decode(&rows); err != nil { panic(err) }
-    values := make([]any, 0, len(rows))
-    for _, row := range rows {
-        if len(row) != t.NumIn() { panic("wrong arity") }
-        args := make([]reflect.Value, len(row))
-        for i, raw := range row {
-            check(t.In(i))
-            v := reflect.New(t.In(i))
-            if err := json.Unmarshal(raw, v.Interface()); err != nil { panic(err) }
-            args[i] = v.Elem()
-        }
-        result := fn.Call(args)[0].Interface()
-        if s, ok := result.(string); ok && !utf8.ValidString(s) { panic("invalid UTF-8") }
-        values = append(values, result)
-    }
-    fmt.Print("RESULT:")
-    if err := json.NewEncoder(os.Stdout).Encode(values); err != nil { panic(err) }
-}
-"""
 
 GO_FN = re.compile(
     r"(?m)^[ \t]*func\s+([A-Za-z_]\w*)\s*\(([^()]*)\)\s*([A-Za-z_]\w*)\s*\{"
@@ -128,7 +75,10 @@ def build_go(source, name, root):
     if count != 1:
         raise ValueError("Go file needs a package declaration")
     (root / "source.go").write_text(code, encoding="utf-8")
-    (root / "driver.go").write_text(GO.replace("FUNCTION", name), encoding="utf-8")
+    (root / "driver.go").write_text(
+        (DRIVERS / "observe.go.txt").read_text().replace("FUNCTION", name),
+        encoding="utf-8",
+    )
     proc = subprocess.run(
         ["go", "build", "-o", "observe", "driver.go", "source.go"],
         cwd=root,
@@ -144,14 +94,17 @@ def build_go(source, name, root):
     return [str(root / "observe")]
 
 
-def observe(source, name, rows, timeout):
+def observe(source, name, rows, timeout, token):
     with tempfile.TemporaryDirectory(prefix="blood-source-") as tmp:
         if source.suffix == ".go":
-            command, payload = build_go(source, name, Path(tmp)), rows
+            command, payload = (
+                build_go(source, name, Path(tmp)),
+                {"token": token, "rows": rows},
+            )
         else:
             command, payload = (
-                ["ruby", "-EUTF-8", "-e", RUBY],
-                [str(source), name, rows],
+                ["ruby", "-EUTF-8", str(DRIVERS / "observe.rb")],
+                [str(source), name, rows, token],
             )
         child = subprocess.run(
             command,
@@ -165,9 +118,6 @@ def observe(source, name, rows, timeout):
         raise ValueError(
             "observation failed: " + child.stderr[-1000:].decode(errors="replace")
         )
-    output = child.stdout.decode()
-    if source.suffix == ".go":
-        output = output.removesuffix("\n")
-    if not output.startswith("RESULT:[") or not output.endswith("]"):
-        raise ValueError("invalid observation output; source must not write to stdout")
-    return json.loads(output[len("RESULT:") :])
+    if child.stderr:
+        raise ValueError("source must not write to stderr")
+    return child.stdout

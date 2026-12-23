@@ -10,6 +10,7 @@ import json
 import math
 import os
 import re
+import secrets
 import subprocess
 import sys
 from pathlib import Path
@@ -224,58 +225,6 @@ def analyze(root: Path, *, diagnostics=None) -> list[dict]:
     )
 
 
-_PY_RUNNER = r"""
-import importlib.util, inspect, json, sys
-from pathlib import Path
-
-source, name, cases = json.load(sys.stdin.buffer)
-path = Path(source)
-base = path.parent
-parts = [] if path.name == '__init__.py' else [path.stem]
-while (base / '__init__.py').is_file() and base != base.parent:
-    parts.insert(0, base.name)
-    base = base.parent
-sys.path[:0] = [str(base), str(path.parent)]
-spec = importlib.util.spec_from_file_location('.'.join(parts), path)
-module = importlib.util.module_from_spec(spec)
-sys.modules[spec.name] = module
-spec.loader.exec_module(module)
-fn = vars(module)[name]
-params = inspect.signature(fn).parameters.values()
-if not inspect.isfunction(fn) or any(p.kind not in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD) for p in params):
-    raise ValueError('expected a fixed positional function')
-if any(len(args) != len(params) for args in cases):
-    raise ValueError('wrong arity')
-results = []
-for args in cases:
-    value = fn(*args)
-    if type(value) not in (bool, str, int) or type(value) is int and not -(2**31) <= value < 2**31:
-        raise ValueError('expected a portable scalar result')
-    results.append(value)
-sys.stdout.buffer.write(json.dumps({'results': results}, ensure_ascii=False, separators=(',', ':')).encode())
-"""
-
-_JS_RUNNER = r"""
-import {readFileSync} from 'node:fs';
-import {pathToFileURL} from 'node:url';
-const [source, name, cases] = JSON.parse(readFileSync(0, 'utf8'));
-const fn = (await import(pathToFileURL(source).href))[name];
-if (typeof fn !== 'function') throw Error('expected a named function export');
-// Function.length alone ignores rest parameters and everything after a default.
-const signature = Function.prototype.toString.call(fn).split(/=>|\)/, 1)[0];
-if (/\.\.\.|=/.test(signature) || cases.some(args => args.length !== fn.length))
-    throw Error('wrong arity or unsupported signature');
-const results = cases.map(args => {
-    const v = fn(...args);
-    if (typeof v !== 'boolean' && typeof v !== 'string' &&
-        !(Number.isInteger(v) && !Object.is(v, -0) && v >= -2147483648 && v <= 2147483647))
-        throw Error('expected a portable scalar result');
-    return v;
-});
-process.stdout.write(JSON.stringify({results}));
-"""
-
-
 def _scalar(value):
     return type(value) in (bool, str) or (
         type(value) is int and -(2**31) <= value < 2**31
@@ -301,23 +250,20 @@ def observe(source: Path, name: str, cases: list[list], timeout: float = 10) -> 
     if not math.isfinite(timeout) or timeout <= 0:
         raise ValueError("expected a finite positive timeout")
     source = source.resolve()
+    token = secrets.token_hex(12)
+    driver = Path(__file__).with_name("drivers")
     if source.suffix in {".rb", ".go"}:
-        values = adapters.observe(source, name, cases, timeout)
-        if (
-            not isinstance(values, list)
-            or len(values) != len(cases)
-            or not all(map(_scalar, values))
-        ):
-            raise ValueError("expected one portable scalar result per call")
-        _encode(values)
-        return values
+        data = adapters.observe(source, name, cases, timeout, token)
+        return _decode(data, token, len(cases))
     if source.suffix == ".py":
-        command = [sys.executable, "-I", "-B", "-c", _PY_RUNNER]
+        command = [sys.executable, "-I", "-B", str(driver / "observe.py")]
     elif source.suffix in _JS:
         flags = (
-            ["--experimental-strip-types"] if source.suffix in {".ts", ".mts"} else []
+            ["--experimental-strip-types", "--disable-warning=ExperimentalWarning"]
+            if source.suffix in {".ts", ".mts"}
+            else []
         )
-        command = ["node", *flags, "--input-type=module", "-e", _JS_RUNNER]
+        command = ["node", *flags, str(driver / "node.mjs")]
     else:
         raise ValueError(f"unsupported source extension: {source.suffix}")
     try:
@@ -327,7 +273,7 @@ def observe(source: Path, name: str, cases: list[list], timeout: float = 10) -> 
             cwd=source.parent,
             capture_output=True,
             timeout=timeout,
-            input=_encode([str(source), name, cases]),
+            input=_encode([str(source), name, cases, token]),
         )
     except subprocess.TimeoutExpired as exc:
         raise ValueError(f"observation timed out after {timeout}s") from exc
@@ -336,20 +282,26 @@ def observe(source: Path, name: str, cases: list[list], timeout: float = 10) -> 
     if child.returncode:
         detail = child.stderr[-1000:].decode(errors="replace").strip()
         raise ValueError(f"observation failed (exit {child.returncode}): {detail}")
+    if child.stderr:
+        raise ValueError("source must not write to stderr")
+    return _decode(child.stdout, token, len(cases))
+
+
+def _decode(data, token, size):
+    frame = token.encode()
+    if not data.startswith(frame + b"[") or not data.endswith(b"]" + frame):
+        raise ValueError("invalid observation output; source must not write to stdout")
     try:
-        results = json.loads(child.stdout.decode())["results"]
-        # Exact framing rejects even extra whitespace, logging or partial output.
+        results = json.loads(data[len(frame) : -len(frame)].decode())
         if (
             not isinstance(results, list)
-            or len(results) != len(cases)
+            or len(results) != size
             or not all(map(_scalar, results))
-            or child.stdout != _encode({"results": results})
         ):
             raise ValueError
-    except (ValueError, RecursionError, KeyError, TypeError) as exc:
-        raise ValueError(
-            "invalid observation output; source must not write to stdout"
-        ) from exc
+        _encode(results)
+    except (UnicodeError, ValueError, RecursionError) as exc:
+        raise ValueError("expected one portable scalar result per call") from exc
     return results
 
 

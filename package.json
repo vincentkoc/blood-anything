@@ -19,7 +19,12 @@
     "cli/",
     "skills/blood-anything/",
     "examples/",
-    "docs/"
+    "docs/",
+    "blood_anything/drivers/*.py",
+    "blood_anything/drivers/*.mjs",
+    "blood_anything/drivers/*.go.txt",
+    "blood_anything/drivers/*.rb",
+    "blood_anything/binding.mjs"
   ],
   "scripts": {
     "test": "node --test tests/node/*.test.mjs",

@@ -1,0 +1,59 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"reflect"
+	"unicode/utf8"
+)
+
+func main() {
+	fn := reflect.ValueOf(FUNCTION)
+	t := fn.Type()
+	if t.Kind() != reflect.Func || t.IsVariadic() || t.NumOut() != 1 {
+		panic("expected one result and fixed positional arguments")
+	}
+	check := func(arg reflect.Type) {
+		switch arg {
+		case reflect.TypeOf(0), reflect.TypeOf(int32(0)), reflect.TypeOf(int64(0)),
+			reflect.TypeOf(false), reflect.TypeOf(""):
+		default:
+			panic("unsupported type: " + arg.String())
+		}
+	}
+	check(t.Out(0))
+	var request struct {
+		Rows  [][]json.RawMessage
+		Token string
+	}
+	if err := json.NewDecoder(os.Stdin).Decode(&request); err != nil {
+		panic(err)
+	}
+	rows := request.Rows
+	values := make([]any, 0, len(rows))
+	for _, row := range rows {
+		if len(row) != t.NumIn() {
+			panic("wrong arity")
+		}
+		args := make([]reflect.Value, len(row))
+		for i, raw := range row {
+			check(t.In(i))
+			v := reflect.New(t.In(i))
+			if err := json.Unmarshal(raw, v.Interface()); err != nil {
+				panic(err)
+			}
+			args[i] = v.Elem()
+		}
+		result := fn.Call(args)[0].Interface()
+		if s, ok := result.(string); ok && !utf8.ValidString(s) {
+			panic("invalid UTF-8")
+		}
+		values = append(values, result)
+	}
+	out, err := json.Marshal(values)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Print(request.Token, string(out), request.Token)
+}
