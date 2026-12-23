@@ -257,11 +257,13 @@ export function render(report) {
       report.rejected +
       "/" +
       report.perturbed +
-      " altered answers rejected"
+      " altered answers rejected" +
+      rangeNotice(report.int_range)
     );
   if (report.mode === "bench" && report.sweep) {
     return [
-      "calls   original ms   Blood ms   Blood pair wins",
+      "calls   original ms   Blood ms   Blood pair wins" +
+        rangeNotice(report.int_range),
       ...report.sweep.map(
         (r) =>
           String(r.calls_per_batch).padEnd(8) +
@@ -288,7 +290,8 @@ export function render(report) {
         report.rounds +
         " pairs, " +
         report.calls_per_batch +
-        " calls per batch",
+        " calls per batch" +
+        rangeNotice(report.int_range),
       "original " +
         report.original_ms.toFixed(3) +
         " ms, Blood " +
@@ -311,7 +314,8 @@ export function render(report) {
         survived +
         " survived, " +
         inconclusive +
-        " inconclusive",
+        " inconclusive" +
+        rangeNotice(report.int_range),
       ...report.trials.map(
         (row) =>
           "line " +

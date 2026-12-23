@@ -34,7 +34,7 @@ Use `--draft` to preview [automatic translation](conversion.md) without running 
 
 ## Measure before switching
 
-The Node CLI requires current approval for `bench`. By default it rechecks and times the entire approved sequence. Use `--cases FILE` to supply reviewed argument arrays. A supplemental comparison runs before timing. A counterexample blocks approval and joins the regression history.
+The Node CLI requires current approval for `bench`. When the approved domain is narrower than signed 32-bit inputs, the first line shows the integer range. The same restriction applies to timing sweeps, mutation trials and canaries. By default it rechecks and times the entire approved sequence. Use `--cases FILE` to supply reviewed argument arrays. A supplemental comparison runs before timing. A counterexample blocks approval and joins the regression history.
 
 Each side gets one unmeasured warm-up, followed by 1–31 measured pairs. The first side alternates. Each driver processes one batch at a time, with a fresh child process per batch. The CLI builds Go and Rust observers before timing. The median includes process startup, serialization, I/O, the driver's own validation and result decoding. The final equality check is outside both timed regions. A wrong answer in any round discards the measurements. `--json` includes each duration, compiler, runtime, gate ID and the ratio of original to native median duration. A ratio above one means this native batch took less time. It says nothing about an individual wrapped call or a deployed service.
 
