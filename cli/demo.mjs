@@ -1,4 +1,5 @@
 import { projectDemo, projectExamples } from "./demo-projects.mjs";
+import { setup } from "./setup.mjs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { prepareDemo, languages } from "./demo-files.mjs";
@@ -25,6 +26,15 @@ export function boundaryFailure(gate) {
 }
 
 export async function demo([dir], flags = {}) {
+  const result = await walkthrough(dir, flags);
+  if (flags["with-skill"]) {
+    setup([dir]);
+    result.skill = ".agents/skills/blood-anything";
+  }
+  return result;
+}
+
+async function walkthrough(dir, flags) {
   if (flags.example !== undefined && flags.example !== "shipping")
     return projectDemo(dir, flags);
   const info = { ...prepareDemo(dir, flags.language), example: "shipping" };
@@ -108,6 +118,9 @@ export function renderDemo(report) {
               " altered answers. Checked the Blood library and standalone Node client.",
           ]
         : ["Prepared files only. No source or compiler ran."]),
+    ...(report.skill
+      ? ["Copied skill into " + join(report.directory, report.skill)]
+      : []),
     "Read " + join(report.directory, "README.md") + " for the commands.",
   ].join("\n");
 }
@@ -124,6 +137,10 @@ export const demoCommands = {
       language: {
         type: "string",
         description: languages.join(", ") + " (default javascript)",
+      },
+      "with-skill": {
+        type: "boolean",
+        description: "Copy the bundled agent skill into this project only",
       },
       "prepare-only": {
         type: "boolean",
