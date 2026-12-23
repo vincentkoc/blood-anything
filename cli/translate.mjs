@@ -3,6 +3,7 @@ import {
   propagate,
   variantMethod,
 } from "./rust/variants.mjs";
+import { variantMatch } from "./rust/variant-match.mjs";
 import { rustMatch } from "./rust/match.mjs";
 import { header, typeName, signature } from "./contract.mjs";
 import { field, js, kids, select } from "./syntax.mjs";
@@ -85,6 +86,7 @@ class Emitter {
     this.dependencies = new Map();
     this.active = new Set();
     this.symbols = new Map();
+    this.bindingIndex = 0;
   }
 
   helper(name, args) {
@@ -359,9 +361,18 @@ class Emitter {
           this.expression(only(node), env),
           this.returnType,
         );
-      case "match_expression":
+      case "match_expression": {
         if (this.lang !== "rust") reject(node);
-        return rustMatch(node, emit);
+        const subject = this.expression(required(node, "value"), env);
+        const tagged = variantMatch(
+          node,
+          subject,
+          env,
+          () => "item_" + this.bindingIndex++,
+          (expr, scope) => this.expression(expr, scope, expected),
+        );
+        return tagged ?? rustMatch(node, emit);
+      }
       case "type_cast_expression": {
         const value = emit(required(node, "value"));
         if (
