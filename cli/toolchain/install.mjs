@@ -1,6 +1,5 @@
 import {
-  constants,
-  copyFileSync,
+  linkSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
@@ -59,7 +58,8 @@ export async function provision(action, dest, archive, pin = release()) {
     const file = join(stage, "compiler.tar.gz");
     await stageArchive(pin, file, archive);
     if (action === "fetch") {
-      copyFileSync(file, target, constants.COPYFILE_EXCL);
+      // Staging is on the destination volume. Publish once, without a partial file.
+      linkSync(file, target);
       return { status: "DOWNLOADED", ...pin, archive: target };
     }
     const directory = join(stage, "verified");

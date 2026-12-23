@@ -15,6 +15,33 @@ import { toolchain, provision } from "../../cli/toolchain/install.mjs";
 import { release } from "../../cli/toolchain/release.mjs";
 import { render } from "../../cli/main.mjs";
 
+test("fetch publishes the exact bytes and leaves a concurrent destination alone", async (t) => {
+  const { base } = project(t);
+  const data = Buffer.from("small pinned fixture");
+  const pin = {
+    ...release("linux", "arm64"),
+    bytes: data.length,
+    sha256: digest(data),
+  };
+  const file = join(base, "release.tar.gz");
+  const other = join(base, "concurrent");
+  const mock = t.mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response(data),
+  );
+  const report = await provision("fetch", file, undefined, pin);
+  assert.equal(report.status, "DOWNLOADED");
+  assert.deepEqual(readFileSync(file), data);
+  mock.mock.mockImplementation(async () => {
+    writeFileSync(other, "keep");
+    return new Response(data);
+  });
+  await assert.rejects(provision("fetch", other, undefined, pin), /EEXIST/);
+  assert.equal(readFileSync(other, "utf8"), "keep");
+  assert.ok(!readdirSync(base).some((x) => x.startsWith(".blood-install-")));
+});
+
 function archive(t, { store = true, banner = "blood 0.0.19" } = {}) {
   const { base, dir } = project(t);
   const staged = join(base, "fixture"),
