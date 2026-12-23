@@ -42,7 +42,16 @@ class RunnerTests(unittest.TestCase):
 
     @patch("blood_anything.native.run")
     def test_native_receipt_needs_a_real_pass(self, run):
+        observation = {"engine": "native", "stop": "Complete", "ran": 1}
+        chosen = {
+            "engine": "native",
+            "cached": False,
+            "refusal": "",
+            "observation": observation,
+        }
         data = {
+            "requested_engine": "native",
+            "choices": [chosen],
             "ok": True,
             "exit_code": 0,
             "picked": 1,
@@ -67,6 +76,19 @@ class RunnerTests(unittest.TestCase):
             {"passed": 1.0},
             {"exit_code": False},
             {"cached": None},
+            {"requested_engine": "vm"},
+            {"choices": []},
+            {"choices": [{**chosen, "cached": True}]},
+            {"choices": [{**chosen, "observation": None}]},
+            *(
+                {"choices": [{**chosen, "observation": {**observation, **wrong}}]}
+                for wrong in (
+                    {"ran": True},
+                    {"ran": 0},
+                    {"stop": "Timeout"},
+                    {"engine": "vm"},
+                )
+            ),
         ):
             run.return_value = json.dumps({**data, **changes})
             with self.assertRaisesRegex(ValueError, "every native test"):

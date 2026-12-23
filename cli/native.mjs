@@ -1,3 +1,4 @@
+import { testCount as verifiedCount } from "./toolchain/receipt.mjs";
 import { compilerEnv } from "./toolchain/environment.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -83,19 +84,7 @@ export function compile(dir, { entry, tests = false, name = "runner" } = {}) {
         env: { ...compilerEnv(), BLOOD_NO_VERDICT_CACHE: "1" },
       }),
     );
-    ensure(
-      report.ok === true &&
-        report.exit_code === 0 &&
-        Number.isSafeInteger(report.picked) &&
-        report.picked > 0 &&
-        report.picked === report.executed &&
-        report.executed === report.passed &&
-        ["cached", "skipped", "refused", "omitted", "failed"].every(
-          (k) => report[k] === 0,
-        ),
-      "expected every native test to run and pass",
-    );
-    testCount = report.passed;
+    testCount = verifiedCount(report);
     ensure(
       binary.equals(readFileSync(path)),
       "executable changed during native tests",
