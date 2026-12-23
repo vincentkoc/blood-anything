@@ -1,3 +1,6 @@
+# frozen_string_literal: true
+
+# Keep the verified compiler and its standard library local to this command.
 class BloodAnything < Formula
   desc "Convert code to Blood and check native behavior against the original"
   homepage "https://github.com/vincentkoc/blood-anything"
@@ -6,8 +9,8 @@ class BloodAnything < Formula
   depends_on "node"
 
   on_macos do
-    depends_on macos: :sequoia
     depends_on arch: :arm64
+    depends_on macos: :sequoia
 
     resource "blood" do
       url "https://github.com/anomalyco/blood/releases/download/v0.0.19/blood-0.0.19-macos-arm64.tar.gz"
@@ -39,7 +42,7 @@ class BloodAnything < Formula
     (libexec/"blood_anything").install "blood_anything/drivers", "blood_anything/binding.mjs"
     resource("blood").stage(libexec/"toolchain")
     paths = [libexec/"toolchain", HOMEBREW_PREFIX/"opt/node/bin"]
-    paths << HOMEBREW_PREFIX/"opt/llvm/bin" if OS.linux?
+    paths << (HOMEBREW_PREFIX/"opt/llvm/bin") if OS.linux?
     (bin/"blood-anything").write_env_script libexec/"bin/blood-anything.mjs", PATH: (paths << "$PATH").join(":")
   end
 
