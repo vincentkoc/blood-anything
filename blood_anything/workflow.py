@@ -1,5 +1,6 @@
 """Capture a baseline once; validate it on each fresh comparison."""
 
+import json
 import secrets
 import tempfile
 from pathlib import Path
@@ -92,20 +93,34 @@ def check(dest, command, count=50, seed=None):
     )
 
 
+def _held_out(target, count, seed):
+    if type(count) is not int or not 1 <= count <= 1000:
+        raise ValueError("--count must be between 1 and 1000")
+    cuts = sources.boundaries(target.source, target.name)
+    fresh, near = cases.generate(
+        target.rows, count, seed, limits=target.limits, boundaries=cuts
+    )
+    return fresh, near, len(cuts)
+
+
+def approved_inputs(target, report):
+    """Recreate the exact calls, including any language-specific cut points."""
+    fresh, near, _ = _held_out(target, report["requested_per_group"], report["seed"])
+    inputs = target.rows + fresh + near
+    if digest(json.dumps(inputs).encode()) != report.get("probes_sha256"):
+        raise ValueError("cannot reproduce the approved inputs; run gate again")
+    return inputs
+
+
 def compare(unit, command, count, seed):
     if b"TODO_PORT" in unit.code:
         raise ValueError("implement port.blood before checking")
     report = {"status": "BUILT", "schema": 1, **unit.hashes}
     fresh, near = [], []
     if command == "gate":
-        if not 1 <= count <= 1000:
-            raise ValueError("--count must be between 1 and 1000")
-        cuts = sources.boundaries(unit.source, unit.name)
-        fresh, near = cases.generate(
-            unit.rows, count, seed, limits=unit.limits, boundaries=cuts
-        )
+        fresh, near, cut_count = _held_out(unit, count, seed)
         size = cases.domain_size(unit.types, unit.limits)
-        report.update(int_range=unit.limits, boundary_count=len(cuts), domain_size=size)
+        report.update(int_range=unit.limits, boundary_count=cut_count, domain_size=size)
         if not fresh and not near and len(set(map(tuple, unit.rows))) != size:
             raise ValueError("no held-out cases generated")
         report.update(
@@ -113,6 +128,8 @@ def compare(unit, command, count, seed):
         )
     groups = {"recorded": len(unit.rows), "fresh": len(fresh), "near": len(near)}
     inputs = unit.rows + fresh + near
+    if command == "gate":
+        report["probes_sha256"] = digest(json.dumps(inputs).encode())
     with tempfile.TemporaryDirectory(prefix="blood-anything-") as tmp:
         directory = Path(tmp)
         if unit.tests is not None:

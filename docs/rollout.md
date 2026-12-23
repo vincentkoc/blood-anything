@@ -57,3 +57,21 @@ printf '%s\n' '[{"a0":4999,"a1":false}]' | .ports/distribution/runner
 The new directory contains the tested `runner`, a public `contract.json` and `index.mjs`. No original source or recorded data is copied. The binary is for the build OS and architecture. Node 24+ validates the binary fingerprint, argument types and recorded integer bounds. Direct executable users must enforce the contract themselves. The runner reads a JSON array of objects keyed by positional index and emits one JSON value per line.
 
 An export is independent. Disabling the Python wrapper or changing a gate does not revoke an existing copy. Keep the previous deployment available for rollback.
+
+## Blood source library
+
+After a passing gate, export the implementation as an independent dependency.
+
+```sh
+blood-anything library .ports/fees packages/fees --name fees
+```
+
+The CLI builds a second Blood package that calls `fees.port`. It checks the entire approved input sequence against the approved binary. If your compiler, inputs or workspace changed, resolve the difference and gate again. The destination must be new.
+
+Add `packages/fees` to the members of your Blood workspace. For a sibling package in `packages/shop`, include this dependency in its `package.blood`.
+
+```blood
+Dep { name: "fees", source: .Path { path: "../fees" }, caps: [] }
+```
+
+Use `fees.port(5000, false)` directly. The library contains `package.blood`, `lib.blood` and `contract.json`. Review the port source, including comments, before sharing. No fixture or test file is packaged. The caller must enforce the argument contract, including signed 32-bit bounds or any narrower range. Run the consuming project's tests with the exported source before shipping. The library is a separate copy and has no live routing.

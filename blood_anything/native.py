@@ -18,7 +18,7 @@ def signature(types, result):
     return f"pub fn port({args}) -> {result}"
 
 
-def harness(code, types, result):
+def harness(code, types, result, *, entry="port"):
     fields = "\n".join(f"    a{i}: {t}" for i, t in enumerate(types))
     args = ", ".join(f"row.a{i}" for i in range(len(types)))
     return f"""namespace replay
@@ -36,7 +36,7 @@ pub fn main() needs {{ std.sys.Stdio }} fails {{ std.sys.IoError, std.Malformed,
     let text = buf.to_str()?
     let rows: Vec<Row> = std.json.decode(text)?
     for row in rows {{
-        let result: {result} = port({args})
+        let result: {result} = {entry}({args})
         std.sys.Stdio.write_out(std.json.encode(result))?
         std.sys.Stdio.write_out("\\n")?
     }}

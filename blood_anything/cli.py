@@ -11,6 +11,7 @@ from . import (
     bridge,
     cases,
     evidence,
+    library,
     planning,
     properties,
     runtime,
@@ -148,6 +149,12 @@ def parser():
     )
     export.add_argument("directory", type=Path)
     export.add_argument("destination", type=Path)
+    lib = commands.add_parser(
+        "library", help="verify and export an independent Blood source package"
+    )
+    lib.add_argument("directory", type=Path)
+    lib.add_argument("destination", type=Path)
+    lib.add_argument("--name", default="converted", help="Blood package and namespace")
     call = commands.add_parser(
         "call", help="run the last passing binary on a JSON batch"
     )
@@ -291,6 +298,8 @@ def dispatch(args):
         return properties.freeze(args.directory, args.rules)
     if args.command == "export":
         return runtime.export(args.directory, args.destination)
+    if args.command == "library":
+        return library.export(args.directory, args.destination, args.name)
     if args.command == "call":
         return {
             "status": "OK",
