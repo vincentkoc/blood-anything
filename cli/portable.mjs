@@ -1,3 +1,4 @@
+import { clientPin, replayClient } from "./portable-client.mjs";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -77,6 +78,7 @@ function summary(doc, sha256) {
     scope: doc.scope,
     sha256,
     approval: false,
+    client_pinned: Boolean(doc.client),
     total: doc.calls.length,
     groups: doc.groups,
     types: doc.types,
@@ -100,6 +102,7 @@ function sample(dir) {
       calls,
       expected,
       gate_id: report.gate_id,
+      client: clientPin({ target, report }),
     };
   }
   ensure(
@@ -122,12 +125,14 @@ function sample(dir) {
 }
 
 export async function saveContract(dir, file) {
-  const { target, scope, groups, calls, expected, gate_id } = sample(dir);
+  const { target, scope, groups, calls, expected, gate_id, client } =
+    sample(dir);
   await unchanged(target);
   const doc = validate({
     schema: 1,
     format: "blood-anything/replay",
     scope,
+    client,
     source_sha256: target.hashes.source_sha256,
     recording_sha256: target.hashes.recording_sha256,
     types: target.types,
@@ -156,6 +161,7 @@ export async function saveContract(dir, file) {
   ensure(
     last.scope === scope &&
       last.gate_id === gate_id &&
+      isDeepStrictEqual(last.client, client) &&
       isDeepStrictEqual(last.target.hashes, target.hashes),
     "workspace changed while saving contract",
   );
@@ -184,6 +190,15 @@ export async function checkContract(file, port, sha256) {
     build.testCount >= doc.min_native_tests,
     "native test count decreased",
   );
+  return verdict(doc, sha256, actual, {
+    candidate: "port",
+    port_sha256: digest(code),
+    native_test_count: build.testCount,
+    compiler: build.compiler,
+  });
+}
+
+async function verdict(doc, sha256, actual, details) {
   const result = compare(
     doc.calls,
     doc.expected,
@@ -201,10 +216,7 @@ export async function checkContract(file, port, sha256) {
   return {
     ...summary(doc, sha256),
     status: violation ? "FAIL" : result.status,
-    candidate: "port",
-    port_sha256: digest(code),
-    native_test_count: build.testCount,
-    compiler: build.compiler,
+    ...details,
     matched: result.matched,
     property_failure: !!violation,
     mismatch: first ? { index: first.index, group: first.group } : null,
@@ -226,6 +238,14 @@ export async function contract([action, source, dest], flags = {}) {
       status: "INSPECTED",
     };
   }
+  if (action === "client") {
+    ensure(dest, "usage: contract client FILE EXPORT_DIR --sha256 HASH");
+    const doc = readContract(source, flags.sha256);
+    return verdict(doc, flags.sha256, replayClient(doc, dest), {
+      candidate: "client",
+      binary_sha256: doc.client.runner,
+    });
+  }
   ensure(
     action === "check" && dest,
     "usage: contract check FILE PORT --sha256 HASH",
@@ -236,12 +256,12 @@ export async function contract([action, source, dest], flags = {}) {
 export const contractCommands = {
   contract: [
     "OPERATION SOURCE [DEST]",
-    "Save a private sample (save DIR NEW_FILE), inspect FILE or check FILE PORT offline",
+    "Save a private sample (save DIR NEW_FILE), inspect FILE, check FILE PORT or test an export (client FILE DIR)",
     {
       sha256: {
         type: "string",
         description:
-          "Required trusted digest from contract save for inspect and check",
+          "Required trusted digest from contract save for inspect, check and client",
       },
     },
     contract,

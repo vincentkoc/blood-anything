@@ -65,7 +65,7 @@ See [installation](install.md), [translation](conversion.md), [project migration
 | `mutate DIR` | Test isolated operator edits against approved calls | `--limit VALUE`, `--strict` |
 | `drift DIR` | Replay a trusted original against its historical answers without rebaselining | `--source VALUE` |
 | `report DIR` | Summarize current function evidence without including call data | `--junit VALUE`, `--markdown VALUE` |
-| `contract OPERATION SOURCE [DEST]` | Save a private sample (save DIR NEW_FILE), inspect FILE or check FILE PORT offline | `--sha256 VALUE` |
+| `contract OPERATION SOURCE [DEST]` | Save a private sample (save DIR NEW_FILE), inspect FILE, check FILE PORT or test an export (client FILE DIR) | `--sha256 VALUE` |
 
 ## Deliver and maintain
 
