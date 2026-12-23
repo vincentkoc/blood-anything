@@ -66,7 +66,11 @@ export function scratch(action) {
   }
 }
 
-export function run(command, args, { cwd, input, timeout = 30000, env } = {}) {
+export function run(
+  command,
+  args,
+  { cwd, input, timeout = 30000, env, quiet = false } = {},
+) {
   const child = spawnSync(command, args, {
     env,
     cwd,
@@ -94,5 +98,7 @@ export function run(command, args, { cwd, input, timeout = 30000, env } = {}) {
         (detail ? ": " + detail : ""),
     );
   }
+  if (quiet && child.stderr.length)
+    throw new Error("unexpected stderr from the observed function");
   return child.stdout;
 }
