@@ -44,7 +44,7 @@ class Workflow(unittest.TestCase):
             check(self.dest, "gate")
 
     def test_refuses_unsupported_draft_without_partial_output(self):
-        self.source.write_text("def shipping(x, y): return abs(x)")
+        self.source.write_text("def shipping(x, y): return round(x)")
         with self.assertRaisesRegex(ValueError, "cannot draft"):
             self.capture(auto=True)
         self.assertFalse(self.dest.exists())
