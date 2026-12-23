@@ -59,7 +59,65 @@ function help(name) {
   ].join("\n");
 }
 
+function quote(arg) {
+  return /^[a-zA-Z0-9_./-]+$/.test(arg)
+    ? arg
+    : "'" + arg.replaceAll("'", "'\\''") + "'";
+}
+
 export function render(report) {
+  if (report.stage)
+    return [
+      report.stage + "  " + report.directory,
+      report.reason,
+      report.next?.map(quote).join(" "),
+    ]
+      .filter(Boolean)
+      .join("\n");
+  if (report.units && report.counts)
+    return (
+      report.units
+        .map((unit) => unit.stage.padEnd(18) + unit.directory)
+        .join("\n") || "no workspaces"
+    );
+  if (report.results && Array.isArray(report.results))
+    return "results " + JSON.stringify(report.results);
+  if (report.gate && report.domain) {
+    return [
+      render(report.gate),
+      "domain: " + report.domain,
+      ...report.warnings.map((note) => "warning: " + note),
+    ].join("\n");
+  }
+  if (report.groups && typeof report.matched === "number") {
+    const verb = report.translation ? "convert" : report.mode;
+    const groups = Object.entries(report.groups)
+      .map(([group, n]) => n + " " + group)
+      .join(", ");
+    const lines = [
+      verb +
+        ": " +
+        report.status +
+        "  " +
+        report.matched +
+        "/" +
+        report.total +
+        " match (" +
+        groups +
+        ")",
+    ];
+    if (report.seed !== undefined)
+      lines.push(
+        "--seed " + report.seed + " --count " + report.requested_per_group,
+      );
+    if (report.first_mismatch)
+      lines.push(JSON.stringify(report.first_mismatch));
+    if (report.first_violation)
+      lines.push(JSON.stringify(report.first_violation));
+    if (report.directory) lines.push(report.directory);
+    for (const note of report.warnings ?? []) lines.push("warning: " + note);
+    return lines.join("\n");
+  }
   if (report.status === "ERROR") return "error: " + report.error;
   if (report.entries && report.counts) {
     const lines = report.entries.map(
