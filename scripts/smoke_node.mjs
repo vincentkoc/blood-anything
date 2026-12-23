@@ -224,6 +224,21 @@ try {
     103,
   );
   assert.equal(run(["export", "fast", "offline"]).status, "EXPORTED");
+  const contract = run(["contract", "save", "fast", "sample.json"]);
+  assert.equal(contract.scope, "gate");
+  assert.equal(contract.total, 103);
+  assert.equal(contract.approval, false);
+  assert.equal(contract.client_pinned, true);
+  const pinArgs = ["--sha256", contract.sha256];
+  assert.equal(
+    run(["contract", "inspect", "sample.json", ...pinArgs]).status,
+    "INSPECTED",
+  );
+  assert.equal(
+    run(["contract", "inspect", "sample.json", "--sha256", "0".repeat(64)], 2)
+      .status,
+    "ERROR",
+  );
   const failure = run(
     [
       "convert",
@@ -253,6 +268,29 @@ try {
   assert.equal(run(["gate", "broken", "--seed", "42"]).matched, 103);
   rmSync(join(cwd, "pricing.mjs"));
   assert.equal(run(["brief", "fast"]).stage, "blocked");
+  // Verify the candidate and export without the source or the original workspace.
+  renameSync(join(cwd, "fast"), join(cwd, "archived"));
+  const replayed = run([
+    "contract",
+    "check",
+    "sample.json",
+    "shipping.blood",
+    ...pinArgs,
+  ]);
+  assert.equal(replayed.matched, 103);
+  assert.equal(replayed.approval, false);
+  assert.equal(replayed.native_test_count, 1);
+  const distribution = run([
+    "contract",
+    "client",
+    "sample.json",
+    "offline",
+    ...pinArgs,
+  ]);
+  assert.equal(distribution.status, "PASS");
+  assert.equal(distribution.matched, 103);
+  assert.equal(distribution.candidate, "client");
+  assert.equal(existsSync(join(cwd, "fast")), false);
   const { batch } = await import(
     pathToFileURL(join(cwd, "offline", "index.mjs"))
   );
