@@ -493,6 +493,25 @@ class Emitter {
             reject(stmt, "mutable local");
           name = required(stmt, "pattern");
           rhs = required(stmt, "value");
+          const fallback = field(stmt, "alternative");
+          if (fallback) {
+            if (this.lang !== "rust" || field(stmt, "type"))
+              reject(stmt, "expected unannotated Rust let else");
+            const checked = this.expression(rhs, env);
+            const { label, scope } = bindVariant(
+              name,
+              checked,
+              env,
+              () => "item_" + this.bindingIndex++,
+            );
+            output.push(
+              indent + "let " + label + " = " + checked.text + " else {",
+              ...this.block(fallback, new Map(env), result, depth + 1, false),
+              indent + "}",
+            );
+            env = scope;
+            continue;
+          }
         } else if (stmt.type === "lexical_declaration") {
           const binding = only(stmt);
           name = required(binding, "name");
