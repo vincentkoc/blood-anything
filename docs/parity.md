@@ -79,5 +79,6 @@ The [verification scenarios](verifier.md) apply the Mojo retrospective to the fa
 - [x] Compare HTTP status, selected headers and body bytes on loopback.
 - [x] Replay a native app with the original offline.
 - [x] Rehearse a complete small application migration from source to independent distribution.
-- [ ] Expose a bounded project summary for agents without running arbitrary code.
+- [x] Expose a [bounded project summary](agents.md) for agents without running arbitrary code.
+- [x] Exercise the read-only MCP tools with a real client across two negotiated protocol versions.
 - [x] Preserve the distinction between a working sample, a port and a deployed application.
