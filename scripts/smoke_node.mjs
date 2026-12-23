@@ -198,6 +198,9 @@ try {
   ]);
   assert.equal(timing.calls_per_batch, 3);
   assert.equal(timing.samples_ms.native.length, 2);
+  const sweep = run(["bench", "fast", "--batch-sizes", "1,8", "--rounds", "1"]);
+  assert.equal(sweep.sweep.length, 2);
+  assert.equal(sweep.sustained_from, null);
   assert.equal(run(["shadow", "fast"]).mode, "shadow");
   assert.equal(run(["route", "fast"]).gate_id, port.gate_id);
   assert.equal(run(["enable", "fast"]).mode, "native");
@@ -285,8 +288,13 @@ try {
     [45, 43],
   );
   run(["app", "record", "shop/commands.json", "app-check"]);
+  const inspected = run(["app", "inspect", "app-check", "--limit", "2"]);
+  assert.equal(inspected.total, 8);
+  assert.equal(inspected.rows.length, 2);
+  assert.equal(inspected.next_offset, 2);
   const appGate = run(["app", "gate", "app-check", "--package", "checkout"]);
   assert.equal(appGate.matched, 8);
+  assert.equal(run(["app", "drift", "app-check"]).matched, 8);
   assert.equal(
     run(["app", "export", "app-check", "release"]).binary_sha256,
     appGate.binary_sha256,
