@@ -10,7 +10,7 @@ Preserve the original as the behavioral reference. Deliver readable Blood source
 ## Choose the job
 
 - **Assess a project.** Run `blood-anything plan ROOT --json`. Inspect the source, dependencies, skipped files and risk flags. A static decision says whether a draft can be generated. It does not establish purity, correctness or speed. For an assessment alone, stop before executing project code.
-- **Resume a function.** Run `blood-anything brief DIR --json`. Read `PORT.md`, inspect the files, and use the suggested argv for the next check. Respect existing work. A running gate needs one writer. A changed baseline needs a new recording in a different directory.
+- **Resume a function.** Run `blood-anything brief DIR --json`. Read `PORT.md`, inspect the files, and use the suggested argv for the next check. Review coverage warnings even after a pass. For string lengths, check multibyte and supplementary characters at each threshold. Respect existing work. A running gate needs one writer. A changed baseline needs a new recording in a different directory.
 - **Convert a function.** Follow the steps below. Read [language semantics](references/semantics.md) when reviewing generated code, writing a manual port or diagnosing a mismatch.
 - **Port an entire command or HTTP server.** Follow [app contracts](references/apps.md). Implement the Blood application and check its observable behavior. A passing function alone cannot establish application parity.
 - **Package, benchmark or switch callers.** Follow [delivery and rollback](references/delivery.md). Only change routing when explicitly requested.
@@ -45,7 +45,7 @@ blood-anything gate .ports/review --seed 42 --count 100 --json
 ```
 
 5. Implement the exact `pub fn port` signature without a namespace or entry point. Replace the stub entirely. Preserve branch order and edge cases. Never call the original, memorize examples, weaken checks or edit frozen inputs and answers. Add native tests in namespace `replay`. For a stated invariant, check and freeze it with `blood-anything props DIR RULES.json` before the gate. See [examples and diagnostics](references/semantics.md).
-6. Treat `diff` as a fast check on recorded calls. Require `gate` for a verdict. Exit 1 means a mismatch or blocked result, 2 a tool or input error. For a failure, inspect the first local counterexample or failing property. Correct the implementation. Rerun the same seed **and count**, then a fresh seed. If the source itself violates the contract, report the conflict and stop. Never drop a probe to get a pass.
+6. Treat `diff` as a fast check on recorded calls. Require `gate` for a verdict. Exit 1 means a mismatch or blocked result, 2 a tool or input error, including a failing native test. For a failure, inspect the first local counterexample or failing property. Correct the implementation. Rerun the same seed **and count**, then a fresh seed. If the source itself violates the contract, report the conflict and stop. Never drop a probe to get a pass.
 7. Check `blood-anything confidence DIR --json` against the current files. If the user wants a standalone Blood package, run `blood-anything library DIR NEW_PACKAGE --name fees` and test its consumer. Keep caller routing unchanged by default.
 
 ## Hand back

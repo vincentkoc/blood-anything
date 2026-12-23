@@ -4,7 +4,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from . import bridge, draft, native, parsers, runtime, sources, unit
+from . import bridge, draft, evidence, native, parsers, runtime, sources, unit
 
 
 def _classify(path, row, explicit):
@@ -102,6 +102,7 @@ def brief(root):
         int_range=target.limits,
         properties=list(target.properties or {}),
         native_tests=target.tests is not None,
+        coverage_warnings=evidence.coverage(root)["warnings"],
     )
     if b"TODO_PORT" in target.code:
         return step("implement", "read PORT.md and implement port.blood")

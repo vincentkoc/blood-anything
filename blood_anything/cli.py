@@ -350,6 +350,8 @@ def main(argv=None):
         )
     elif "stage" in report:
         print(f"{report['function']}  {report['stage']}  {report['reason']}")
+        for warning in report.get("coverage_warnings", []):
+            print(f"recording: {warning}")
         if report["argv"]:
             import shlex
 

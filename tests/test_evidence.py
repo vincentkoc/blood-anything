@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from blood_anything import bridge, evidence, workflow
+from blood_anything import bridge, evidence, planning, workflow
 
 
 class Evidence(unittest.TestCase):
@@ -15,6 +15,23 @@ class Evidence(unittest.TestCase):
         self.source.write_text("def flip(x: bool) -> bool: return not x")
         self.dest = self.base / "flip"
         bridge.create(self.source, "flip", self.dest, auto=True)
+
+    @unittest.skipUnless(shutil.which("node"), "requires Node")
+    def test_text_coverage_warnings_reach_the_resuming_agent(self):
+        js = self.base / "echo.mjs"
+        js.write_text("export const echo = s => s;")
+        inputs = self.base / "cases.json"
+        inputs.write_text('[["private"],[""]]')
+        dest = self.base / "echo"
+        workflow.record(js, "echo", inputs, dest)
+        info = planning.brief(dest)
+        self.assertNotIn("private", str(info))
+        self.assertTrue(any("ASCII" in w for w in info["coverage_warnings"]))
+        self.assertTrue(any("UTF-16" in w for w in info["coverage_warnings"]))
+        inputs.write_text('[["🙂"],[""]]')
+        richer = self.base / "unicode"
+        workflow.record(js, "echo", inputs, richer)
+        self.assertEqual(planning.brief(richer)["coverage_warnings"], [])
 
     def test_inventory_requires_gated_ports(self):
         self.assertEqual(evidence.status(self.base)["ports"][0]["status"], "BRIDGED")

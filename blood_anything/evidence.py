@@ -21,7 +21,26 @@ def coverage(root):
         if kind == "i64":
             col.update(min=min(values), max=max(values), includes_zero=0 in values)
         elif kind == "str":
-            col.update(empty="" in values, unicode=any(not s.isascii() for s in values))
+            col.update(
+                empty="" in values,
+                unicode=any(not s.isascii() for s in values),
+                supplementary=any(any(ord(c) > 0xFFFF for c in s) for s in values),
+            )
+            if not col["empty"]:
+                warnings.append(f"a{i} has no recorded empty string")
+            if not col["unicode"]:
+                warnings.append(
+                    f"a{i} has only ASCII recordings; check length thresholds with multibyte text"
+                )
+            if not col["supplementary"] and target.source.suffix in {
+                ".js",
+                ".mjs",
+                ".ts",
+                ".mts",
+            }:
+                warnings.append(
+                    f"a{i} has no recorded UTF-16 surrogate pair; check a supplementary character"
+                )
         columns.append(col)
     if len(set(target.expected)) == 1:
         warnings.append("only one result observed")
