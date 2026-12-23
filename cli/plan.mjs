@@ -70,6 +70,7 @@ export async function plan([path = "."], flags = {}, visit) {
       }
     },
     typeof visit === "function" ? visit : undefined,
+    flags.maxFiles,
   );
   const entries = result.entries.filter(Boolean);
   ensure(!flags.function || entries.length, "no matching top-level export");

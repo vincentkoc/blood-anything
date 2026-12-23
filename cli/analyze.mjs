@@ -3,7 +3,7 @@ import { dirname, relative, resolve } from "node:path";
 import { ensure } from "./system.mjs";
 import { files, functions, languageFor, parseFile } from "./syntax.mjs";
 
-export async function scan(input, inspect, visit) {
+export async function scan(input, inspect, visit, maxFiles = Infinity) {
   const path = resolve(input);
   const info = lstatSync(path);
   ensure(
@@ -14,7 +14,14 @@ export async function scan(input, inspect, visit) {
   const base = info.isFile() ? dirname(path) : path;
   const entries = [],
     skipped = [];
+  let seen = 0,
+    truncated = false;
   for (const file of files(path)) {
+    if (seen === maxFiles) {
+      truncated = true;
+      break;
+    }
+    seen++;
     const name = relative(base, file);
     try {
       const rows = await parseFile(file, (parsed) => {
@@ -42,7 +49,13 @@ export async function scan(input, inspect, visit) {
       skipped.push({ path: name, reason: e.message });
     }
   }
-  return { status: "OK", schema: 1, entries, skipped };
+  return {
+    status: "OK",
+    schema: 1,
+    entries,
+    skipped,
+    ...(truncated ? { truncated } : {}),
+  };
 }
 
 export const analysisCommands = {

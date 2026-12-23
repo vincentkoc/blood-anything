@@ -10,6 +10,7 @@ import { libraryCommands } from "./library.mjs";
 import { confidenceCommands } from "./confidence.mjs";
 import { statusCommands } from "./status.mjs";
 import { setupCommands } from "./setup.mjs";
+import { projectsCommands, renderProjects } from "./projects.mjs";
 import { projectCommands } from "./project.mjs";
 import { obligationCommands } from "./obligations.mjs";
 import { nextCommands } from "./next.mjs";
@@ -54,6 +55,7 @@ const commands = {
   ...statusCommands,
   ...setupCommands,
   ...projectCommands,
+  ...projectsCommands,
   ...obligationCommands,
   ...nextCommands,
   ...profileCommands,
@@ -149,6 +151,7 @@ function quote(arg) {
 }
 
 export function render(report) {
+  if (report.mode === "projects") return renderProjects(report);
   if (report.mode === "demo") return renderDemo(report);
   if (report.mode === "app-inspect") return renderInspection(report);
   if (report.mode === "app-drift")

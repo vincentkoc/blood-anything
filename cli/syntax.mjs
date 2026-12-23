@@ -42,6 +42,8 @@ export const kids = (node) =>
 export const line = (node) => node.startPosition.row + 1;
 export const js = (lang) => lang === "javascript" || lang === "typescript";
 
+export const sourceName = (name) => !name.startsWith(".") && !ignore.has(name);
+
 export function* files(root) {
   const stat = lstatSync(root);
   if (stat.isSymbolicLink()) return;
@@ -57,8 +59,7 @@ export function* files(root) {
   }
   if (!stat.isDirectory()) return;
   for (const name of readdirSync(root).sort()) {
-    if (!name.startsWith(".") && !ignore.has(name))
-      yield* files(join(root, name));
+    if (sourceName(name)) yield* files(join(root, name));
   }
 }
 
