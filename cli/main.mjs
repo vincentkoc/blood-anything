@@ -33,6 +33,7 @@ import { mcpCommands } from "./agent/mcp.mjs";
 import { guideCommands } from "./agent/guide.mjs";
 import { exerciseCommands } from "./agent/exercises.mjs";
 import { toolchainCommands } from "./toolchain/install.mjs";
+import { driftCommands } from "./drift.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
 import { ensure, version } from "./system.mjs";
@@ -73,6 +74,7 @@ const commands = {
   ...guideCommands,
   ...exerciseCommands,
   ...toolchainCommands,
+  ...driftCommands,
   doctor: [
     "",
     "Check Blood, Clang and optional source runtimes",
@@ -327,6 +329,14 @@ export function render(report) {
       lines.push(JSON.stringify(report.first_mismatch));
     if (report.first_violation)
       lines.push(JSON.stringify(report.first_violation));
+    if (report.mode === "drift") {
+      lines.push(
+        report.changes.length
+          ? "changed: " + report.changes.join(", ")
+          : "source identity unchanged",
+      );
+      lines.push("Historical answers only. No port was approved.");
+    }
     if (report.directory) lines.push(report.directory);
     for (const note of report.warnings ?? []) lines.push("warning: " + note);
     return lines.join("\n");
