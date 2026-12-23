@@ -1,0 +1,5 @@
+{
+  "zero iff nonpositive": "(result == 0) == (a1 <= 0)",
+  "bounded fee": "0 <= result <= 1150",
+  "membership ceiling": "not a2 or result <= 1100"
+}

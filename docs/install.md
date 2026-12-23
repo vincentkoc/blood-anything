@@ -1,6 +1,6 @@
 # Install Blood Anything
 
-Node 24 or later runs the CLI. The five source grammars ship as WebAssembly. Planning and editing workspaces need no compiler. Verification needs [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19) with its matching `std-store` and Clang 16 or later. Put the release directory on `PATH` so the compiler can find its standard library. Install Python 3.11+, Ruby 2.6+ or Go 1.19+ only to execute those originals.
+Node 24 or later runs the CLI. The six source grammars ship as WebAssembly. Planning and editing workspaces need no compiler. Verification needs [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19) with its matching `std-store` and Clang 16 or later. Put the release directory on `PATH` so the compiler can find its standard library. Install Python 3.11+, Ruby 2.6+, Go 1.19+ or `rustc` 1.63+ only to execute those originals.
 
 ## Run with npx
 

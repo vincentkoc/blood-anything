@@ -32,20 +32,28 @@ blood-anything library .ports/js packages/fees --name fees
 
 ## How much is automatic?
 
-The Node CLI reads all five languages with bundled Tree-sitter grammars. The Python SDK uses the Python AST and optional Tree-sitter grammars for the other languages. It lowers supported syntax into a common statement tree, checks scalar types and emits Blood. It only visits the requested function and supported local helpers.
+The Node CLI reads all six languages with bundled Tree-sitter grammars. The Python SDK uses the Python AST and optional Tree-sitter grammars for JavaScript, TypeScript, Ruby and Go. Rust sources use the Node CLI. It lowers supported syntax into a common statement tree, checks scalar types and emits Blood. It only visits the requested function and supported local helpers.
 
 - Shared forms include scalar literals, arguments, straight-line local bindings, explicit returns, guards, returning branches, conditionals, comparisons, boolean operators, addition, subtraction, multiplication and string concatenation.
 - Python adds annotated nonrecursive helpers from the same file, chained comparisons, `abs`, two-argument `min` and `max`, string membership, prefix and suffix tests, literal replacement and length. Python floor division and modulo with nonzero literal divisors retain negative operand behavior.
 - JavaScript and TypeScript support named exported functions and arrow functions, simple local declarations, `Math.min`, `Math.max`, `Math.abs`, string length, `startsWith`, `endsWith` and `includes`. Check that numeric inputs really are integers and avoid coercions.
 - Ruby supports simple top-level methods, implicit final results, postfix return guards, string length and predicates, and integer floor division or modulo by a nonzero literal.
 - Go supports simple single-file functions, short declarations, selected `strings` helpers, byte length and integer division or remainder by a nonzero literal.
+- Rust supports public standalone functions, immutable bindings, tail expressions, returning guards, widening to `i64`, signed division and remainder by a nonzero literal, string predicates, replacement and simple `match` expressions on a local name. Keep a final wildcard after literal, alternative or integer range arms. Guarded patterns and mutable locals require a hand port. Try the [postage example](../examples/rust).
+- Rust, Go and TypeScript can use nonrecursive same-file helpers with concrete scalar signatures. Private Rust and TypeScript helpers remain internal to the generated port.
 
 Loops, dynamic dispatch, exceptions, complex scopes, unsupported calls and side effects need review. Unsupported syntax can still have a precise scalar boundary. For example, [the HTML port](../examples/escape) translates Python's standard-library behavior by hand. A static translation can be wrong when a name is rebound or intermediate arithmetic differs.
 
+### Standalone Rust
+
+The observer compiles a fresh Rust 2021 module with `rustc -C overflow-checks=yes`. Use `pub fn` and an ASCII identifier. Arguments can be `i32`, `i64`, `bool`, `String` or `&str`. Results can also be `usize`. Inputs and results still obey the signed 32-bit wire limit for integers. The same restriction applies when a hand port uses `--types`. The observer frames strings by byte count and checks the whole answer stream. A panic, extra output, or a wide result stops the recording.
+
+Use a self-contained source file. The observer does not resolve a Cargo workspace, conditional features, build scripts or external crates. The planner catches common external imports and file inclusions. Compilation is the final check. Choose a compiler that supports your source syntax. Review [Rust overflow checks](https://doc.rust-lang.org/rustc/codegen-options/index.html#overflow-checks) and [string length](https://doc.rust-lang.org/std/primitive.str.html#method.len) when the production build differs.
+
 ## What a pass means
 
-String length varies by source. For `"a🙂"` Python and Ruby count two code points, JavaScript and TypeScript count three UTF-16 code units, and Go counts five UTF-8 bytes. Check multibyte examples near each length threshold.
+String length varies by source. For `"a🙂"` Python and Ruby count two code points, JavaScript and TypeScript count three UTF-16 code units, and Go and Rust `str::len` count five UTF-8 bytes. Rust `.chars().count()` returns two. Check multibyte examples near each length threshold.
 
-The integer wire domain is signed 32-bit even though Blood uses `i64`. Where the source contract already limits all integer inputs, set `--int-range LOW HIGH` when creating the workspace. Inspect intermediate overflow, JavaScript precision and fixed-width Go arithmetic separately. Unsupported results, exceptions and out-of-domain values block approval.
+The integer wire domain is signed 32-bit even though Blood uses `i64`. Where the source contract already limits all integer inputs, set `--int-range LOW HIGH` when creating the workspace. Inspect intermediate overflow, JavaScript precision and fixed-width Go or Rust arithmetic separately. Unsupported results, exceptions and out-of-domain values block approval.
 
 `brief DIR --json` gives a local next step without printing the recorded calls. A failed differential check should lead to a focused regression test and the same seed and count, then a fresh seed. `confidence DIR` verifies current artifacts and reports missing evidence. See [the gate](gate.md) and [delivery](rollout.md).

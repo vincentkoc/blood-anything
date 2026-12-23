@@ -1,5 +1,6 @@
-import { header, typeName } from "./contract.mjs";
-import { field, functions, js, kids, select } from "./syntax.mjs";
+import { rustMatch } from "./rust/match.mjs";
+import { header, typeName, signature } from "./contract.mjs";
+import { field, js, kids, select } from "./syntax.mjs";
 import {
   helpers,
   literal,
@@ -27,6 +28,12 @@ const methods = {
     "start_with?": "starts_with",
     "end_with?": "ends_with",
     "include?": "contains",
+  },
+  rust: {
+    starts_with: "starts_with",
+    ends_with: "ends_with",
+    contains: "contains",
+    replace: "replace",
   },
   go: {
     HasPrefix: "starts_with",
@@ -103,7 +110,7 @@ class Emitter {
             left.text,
             right.text,
           ]);
-        if (this.lang === "go" || (js(this.lang) && op === "%"))
+        if (["rust", "go"].includes(this.lang) || (js(this.lang) && op === "%"))
           return int(join(op));
         reject(node, "fractional division");
       }
@@ -113,7 +120,8 @@ class Emitter {
 
   length(node, receiver) {
     if (receiver.type !== "str") reject(node, "expected a string");
-    if (this.lang === "go") return int(receiver.text + ".len().to_i64()");
+    if (["go", "rust"].includes(this.lang))
+      return int(receiver.text + ".len().to_i64()");
     return this.helper(js(this.lang) ? "utf16_units" : "code_points", [
       receiver.text,
     ]);
@@ -139,6 +147,25 @@ class Emitter {
       const raw = required(node, "object");
       if (required(node, "property").text !== "length") reject(node);
       return this.length(node, this.expression(raw, env));
+    } else if (this.lang === "rust" && fn?.type === "field_expression") {
+      receiver = required(fn, "value");
+      method = required(fn, "field").text;
+      if (
+        method === "count" &&
+        !nodes.length &&
+        receiver.type === "call_expression"
+      ) {
+        const inner = required(receiver, "function");
+        if (
+          inner.type === "field_expression" &&
+          required(inner, "field").text === "chars" &&
+          !kids(required(receiver, "arguments")).length
+        ) {
+          const text = this.expression(required(inner, "value"), env);
+          if (text.type === "str")
+            return this.helper("code_points", [text.text]);
+        }
+      }
     } else if (fn?.type === "identifier") {
       target = fn.text;
     } else if (this.lang === "go" && fn?.type === "selector_expression") {
@@ -160,6 +187,13 @@ class Emitter {
     const kinds = types.join(",");
     if (receiver) {
       const value = this.expression(receiver, env);
+      if (this.lang === "rust" && !args.length && value.type === "str") {
+        if (["clone", "to_owned", "to_string", "as_str"].includes(method))
+          return value;
+        if (method === "len") return this.length(node, value);
+        if (method === "is_empty")
+          return bool("(" + this.length(node, value).text + " == 0)");
+      }
       if (
         this.lang === "ruby" &&
         ["length", "size"].includes(method) &&
@@ -174,7 +208,9 @@ class Emitter {
       if (mapped === "replace") {
         if (
           kinds !== "str,str" ||
-          !["string", "interpreted_string_literal"].includes(nodes[0].type) ||
+          !["string", "interpreted_string_literal", "string_literal"].includes(
+            nodes[0].type,
+          ) ||
           !stringValue(nodes[0], this.lang)
         )
           reject(node, "replacement needs a nonempty literal search string");
@@ -184,13 +220,19 @@ class Emitter {
       reject(node, "invalid method arguments");
     }
     if (!target || env.has(target)) reject(node, "dynamic call");
-    if (
-      this.lang === "python" &&
-      functions(this.parsed).some((f) => f.name === target)
-    ) {
+    const definition =
+      fn?.type === "identifier" &&
+      ["python", "rust", "go", "typescript"].includes(this.lang)
+        ? select(this.parsed, target, true)
+        : null;
+    if (definition) {
       if (this.active.has(target)) reject(node, "recursive helper");
-      const definition = select(this.parsed, target);
-      const result = typeName(definition.result);
+      const shape = signature(definition);
+      if (!shape && this.lang !== "python")
+        reject(node, "local helper needs a scalar signature");
+      if (shape && shape.types.join(",") !== kinds)
+        reject(node, "local helper argument types differ");
+      const result = shape?.result ?? typeName(definition.result);
       const key = [target, ...types].join(":");
       if (!this.symbols.has(key)) {
         const symbol = "helper_" + this.symbols.size;
@@ -236,12 +278,16 @@ class Emitter {
       }
       case "integer":
       case "number":
+      case "integer_literal":
       case "int_literal":
         return int(String(numberValue(node)));
+      case "boolean_literal":
+        return bool(node.text);
       case "true":
       case "false":
         return bool(node.type);
       case "string":
+      case "string_literal":
       case "interpreted_string_literal":
         return str(literal(stringValue(node, this.lang)));
       case "not_operator":
@@ -249,7 +295,11 @@ class Emitter {
       case "unary_expression":
       case "unary": {
         const op =
-          node.type === "not_operator" ? "!" : required(node, "operator").text;
+          node.type === "not_operator"
+            ? "!"
+            : this.lang === "rust"
+              ? node.firstChild.text
+              : required(node, "operator").text;
         const child = only(node);
         if (op === "-" && child.text === "2147483648")
           return int("-2147483648");
@@ -279,6 +329,20 @@ class Emitter {
           parts.length === 1 ? parts[0] : "(" + parts.join(" && ") + ")",
         );
       }
+      case "match_expression":
+        if (this.lang !== "rust") reject(node);
+        return rustMatch(node, emit);
+      case "type_cast_expression": {
+        const value = emit(required(node, "value"));
+        if (
+          this.lang !== "rust" ||
+          value.type !== "i64" ||
+          required(node, "type").text !== "i64"
+        )
+          reject(node, "only widening integer casts are supported");
+        return value;
+      }
+      case "if_expression":
       case "conditional_expression":
       case "conditional":
       case "ternary_expression": {
@@ -288,9 +352,14 @@ class Emitter {
             : ["consequence", "condition", "alternative"].map((k) =>
                 required(node, k),
               );
-        const a = emit(yes),
+        const branch = (n) =>
+          node.type === "if_expression" &&
+          ["block", "else_clause"].includes(n.type)
+            ? branch(only(n))
+            : emit(n);
+        const a = branch(yes),
           condition = emit(test),
-          b = emit(no);
+          b = branch(no);
         if (condition.type !== "bool" || a.type !== b.type)
           reject(node, "incompatible conditional");
         return val(
@@ -349,12 +418,20 @@ class Emitter {
       )
         continue;
       if (
-        ["lexical_declaration", "short_var_declaration", "assignment"].includes(
-          stmt.type,
-        )
+        [
+          "lexical_declaration",
+          "short_var_declaration",
+          "assignment",
+          "let_declaration",
+        ].includes(stmt.type)
       ) {
         let name, rhs;
-        if (stmt.type === "lexical_declaration") {
+        if (stmt.type === "let_declaration") {
+          if (kids(stmt).some((n) => n.type === "mutable_specifier"))
+            reject(stmt, "mutable local");
+          name = required(stmt, "pattern");
+          rhs = required(stmt, "value");
+        } else if (stmt.type === "lexical_declaration") {
           const binding = only(stmt);
           name = required(binding, "name");
           rhs = required(binding, "value");
@@ -374,9 +451,14 @@ class Emitter {
         continue;
       }
       if (
-        ["if", "if_statement", "if_modifier", "elsif", "elif_clause"].includes(
-          stmt.type,
-        )
+        [
+          "if",
+          "if_expression",
+          "if_statement",
+          "if_modifier",
+          "elsif",
+          "elif_clause",
+        ].includes(stmt.type)
       ) {
         if (
           field(stmt, "initializer") ||
@@ -408,7 +490,11 @@ class Emitter {
         output.push(indent + "}");
         continue;
       }
-      const returning = ["return", "return_statement"].includes(stmt.type);
+      const returning = [
+        "return",
+        "return_statement",
+        "return_expression",
+      ].includes(stmt.type);
       if (!returning && !(last && implicit)) reject(stmt);
       if (!last) reject(stmt, "unreachable statement after return");
       const value = this.expression(returning ? only(stmt) : stmt, env);
@@ -431,7 +517,7 @@ class Emitter {
     );
     this.active.add(fn.name);
     const implicit =
-      this.lang === "ruby" ||
+      ["ruby", "rust"].includes(this.lang) ||
       (fn.node.type === "arrow_function" && fn.body.type !== "statement_block");
     const code = this.block(fn.body, env, contract.result, 1, implicit);
     this.active.delete(fn.name);

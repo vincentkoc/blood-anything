@@ -11,6 +11,9 @@
 | TypeScript | Named export with types erasable by Node 24+ | A `number` annotation does not establish integral inputs. Check the real caller |
 | Ruby 2.6+ | Top-level method with required positional arguments | Implicit return, truthiness of zero and empty strings, floor division, mutable strings |
 | Go 1.19+ | Single self-contained file, named function, one scalar result | `len(s)` counts UTF-8 bytes. Signed division truncates toward zero. Preserve int32 overflow rules where relevant |
+| Rust 2021 | Standalone `pub fn` with `rustc` 1.63+ on the Node CLI | Check `.len()` in bytes, `.chars().count()` in Unicode scalars, truncating division, ordered patterns and overflow. No Cargo resolution |
+
+For Rust, inspect private helpers as well as the public function. Inputs can use `i32`, `i64`, `bool`, `String` or `&str`. A result may also use `usize`. Keep integers in the signed 32-bit wire range. The observer enables overflow checks. Review the actual build profile. Exercise both endpoints and neighbors for each range arm, each literal alternative and the wildcard. A panic stops verification. Never suppress it to accept a port.
 
 `--types 'str,i64,bool->str'` defines the positional schema. Use explicit types for a manual unannotated bridge. `convert --cases FILE` can infer a missing signature from observed calls. Only Python supports `--from-tests`. The workload must call the real function on the main thread. Capture preserves repeats, up to 10,000 calls. Starter samples are a starting point. Inspect `blood-anything coverage DIR` for constant columns and missing outcomes.
 

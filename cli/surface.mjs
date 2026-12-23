@@ -57,6 +57,24 @@ export function otherExports(parsed) {
         field(kids(node)[0], "left")?.text === "__all__"
       )
         add(node, "explicit public namespace requires review", "__all__");
+    } else if (language === "rust") {
+      const publicItem = (item) =>
+        kids(item).some(
+          (n) => n.type === "visibility_modifier" && n.text === "pub",
+        );
+      if (node.type === "impl_item") {
+        const body = field(node, "body");
+        if (body)
+          for (const item of kids(body))
+            if (publicItem(item))
+              add(item, "associated Rust item", field(item, "name")?.text);
+      } else if (publicItem(node) && !handled.has(node.startIndex)) {
+        add(
+          node,
+          "Rust " + node.type.replaceAll("_", " "),
+          field(node, "name")?.text,
+        );
+      }
     } else if (language === "go") {
       if (node.type === "method_declaration")
         add(node, "method with receiver", field(node, "name")?.text);

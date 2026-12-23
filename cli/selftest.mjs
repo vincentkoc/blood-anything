@@ -15,6 +15,7 @@ const drivers = {
   python: "py",
   ruby: "rb",
   go: "go",
+  rust: "rs",
 };
 
 export function expectedError(action, rule) {
@@ -196,7 +197,7 @@ export const selftestCommands = {
     {
       all: {
         type: "boolean",
-        description: "Require complete drills for all five source runtimes",
+        description: "Require complete drills for all six source runtimes",
       },
     },
     selftest,
