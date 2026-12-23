@@ -205,6 +205,6 @@ python3 scripts/check_skill.py     # project-scoped installation in a temporary 
 
 Run the smoke script with a virtual environment on `PATH` containing the installed wheel. It works in a fresh directory and tests failure, repair, cutover, rollback, export, the HTML example and a full CLI build.
 
-See [the migration checklist](docs/parity.md) and [verifier scenarios](docs/verifier.md) for coverage and open work.
+See [the migration checklist](docs/parity.md), [verifier scenarios](docs/verifier.md) and [contributor guide](https://github.com/vincentkoc/blood-anything/blob/main/CONTRIBUTING.md) for coverage, open work and how to test a change.
 
 Inspired by [rust-anything](https://github.com/erkamyaman/rust-anything) and [lean-anything](https://github.com/saviorand/lean-anything). Independent implementation, unaffiliated with the Blood authors.
