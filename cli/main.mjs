@@ -24,6 +24,7 @@ import { markdown, reportCommands } from "./report.mjs";
 import { canaryCommands } from "./canary.mjs";
 import { mutationCommands } from "./mutation.mjs";
 import { selftestCommands } from "./selftest.mjs";
+import { routeCommands } from "./route.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
 import { ensure, version } from "./system.mjs";
@@ -55,6 +56,7 @@ const commands = {
   ...canaryCommands,
   ...mutationCommands,
   ...selftestCommands,
+  ...routeCommands,
   doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
 };
 
@@ -161,6 +163,15 @@ export function render(report) {
         (report.budget_exhausted ? " (budget exhausted)" : ""),
       JSON.stringify(report.best),
     ].join("\n");
+  if (
+    report.status === "OK" &&
+    ["native", "original", "shadow"].includes(report.mode)
+  )
+    return (
+      "JavaScript route: " +
+      report.mode +
+      (report.gate_id ? "  " + report.gate_id : "")
+    );
   if (report.stage)
     return [
       report.stage + "  " + report.directory,
