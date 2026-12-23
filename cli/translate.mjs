@@ -1,4 +1,4 @@
-import { constructorValue } from "./rust/variants.mjs";
+import { constructorValue, propagate } from "./rust/variants.mjs";
 import { rustMatch } from "./rust/match.mjs";
 import { header, typeName, signature } from "./contract.mjs";
 import { field, js, kids, select } from "./syntax.mjs";
@@ -344,6 +344,13 @@ class Emitter {
           parts.length === 1 ? parts[0] : "(" + parts.join(" && ") + ")",
         );
       }
+      case "try_expression":
+        if (this.lang !== "rust") reject(node);
+        return propagate(
+          node,
+          this.expression(only(node), env),
+          this.returnType,
+        );
       case "match_expression":
         if (this.lang !== "rust") reject(node);
         return rustMatch(node, emit);
@@ -534,9 +541,15 @@ class Emitter {
     const implicit =
       ["ruby", "rust"].includes(this.lang) ||
       (fn.node.type === "arrow_function" && fn.body.type !== "statement_block");
-    const code = this.block(fn.body, env, contract.result, 1, implicit);
-    this.active.delete(fn.name);
-    return header(contract, name) + " {\n" + code.join("\n") + "\n}";
+    const previous = this.returnType;
+    this.returnType = contract.result;
+    try {
+      const code = this.block(fn.body, env, contract.result, 1, implicit);
+      return header(contract, name) + " {\n" + code.join("\n") + "\n}";
+    } finally {
+      this.returnType = previous;
+      this.active.delete(fn.name);
+    }
   }
 }
 

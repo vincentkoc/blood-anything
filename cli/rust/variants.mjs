@@ -2,6 +2,16 @@ import { field, kids, select } from "../syntax.mjs";
 import { reject } from "../scalars.mjs";
 import { outcome } from "../outcomes.mjs";
 
+// Blood's postfix ? propagates the same absence or error. Avoid inferring
+// a conversion when the failure payloads belong to different wire types.
+export function propagate(node, value, result) {
+  const inner = outcome(value.type),
+    outer = outcome(result);
+  if (!inner || !outer || inner.kind !== outer.kind || inner.err !== outer.err)
+    reject(node, "? requires matching Option or Result error types");
+  return { text: "(" + value.text + ")?", type: inner.some ?? inner.ok };
+}
+
 // Use the declared return slot. An untyped local or nested variant needs a hand port.
 export function constructorValue(parsed, node, env, type, emit) {
   const shape = outcome(type);
