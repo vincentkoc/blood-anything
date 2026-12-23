@@ -348,7 +348,7 @@ export function render(report) {
     );
   if (report.stage && report.directory)
     return [
-      report.stage + "  " + report.directory,
+      report.stage + "  " + report.directory + rangeNotice(report.int_range),
       report.routing
         ? "route: " + report.routing.mode + " (" + report.routing.status + ")"
         : null,
@@ -361,7 +361,12 @@ export function render(report) {
     return [
       report.status,
       ...report.units.map((row) =>
-        [row.id, row.status ?? row.decision, row.action, row.error]
+        [
+          row.id,
+          (row.status ?? row.decision) + rangeNotice(row.int_range),
+          row.action,
+          row.error,
+        ]
           .filter(Boolean)
           .join("  "),
       ),
@@ -370,7 +375,12 @@ export function render(report) {
   if (report.units && report.counts)
     return (
       report.units
-        .map((unit) => unit.stage.padEnd(18) + unit.directory)
+        .map(
+          (unit) =>
+            unit.stage.padEnd(18) +
+            unit.directory +
+            rangeNotice(unit.int_range),
+        )
         .join("\n") || "no workspaces"
     );
   if (report.results && Array.isArray(report.results))
