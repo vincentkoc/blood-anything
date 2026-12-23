@@ -5,6 +5,12 @@ import { stable } from "./gate.mjs";
 import { bindingFiles, bundleContract } from "./deliver.mjs";
 import { outcome } from "./outcomes.mjs";
 
+export function clientNames(result) {
+  const files = ["index.mjs", "contract.json", "runner"];
+  if (outcome(result)) files.push("outcomes.mjs");
+  return files;
+}
+
 export function clientPin(approval) {
   const contract = bundleContract(approval);
   const files = Object.fromEntries(
@@ -39,9 +45,7 @@ export function replayClient(doc, client) {
   );
   return scratch((cwd) => {
     // Only a fixed list of verified regular files enters the temporary directory.
-    const files = ["index.mjs", "contract.json", "runner"];
-    if (outcome(doc.result)) files.push("outcomes.mjs");
-    for (const name of files) {
+    for (const name of clientNames(doc.result)) {
       const path = join(client, name);
       ensure(
         lstatSync(path).isFile(),

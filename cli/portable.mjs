@@ -1,4 +1,4 @@
-import { clientPin, replayClient } from "./portable-client.mjs";
+import { clientNames, clientPin, replayClient } from "./portable-client.mjs";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -15,6 +15,8 @@ import { outcome } from "./outcomes.mjs";
 const hash = (value) =>
   typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
 const scalar = (t) => ["str", "i64", "bool"].includes(t);
+
+const encode = (doc) => Buffer.from(JSON.stringify(doc) + "\n");
 
 function validate(doc) {
   ensure(
@@ -40,6 +42,30 @@ function validate(doc) {
       (!doc.min_native_tests || doc.tests !== null),
     "invalid replay test requirement",
   );
+  const names = clientNames(doc.result);
+  ensure(
+    doc.scope === "gate"
+      ? doc.client &&
+          Object.keys(doc.client).length === names.length &&
+          names.every((name) => hash(doc.client[name]))
+      : doc.client === undefined,
+    "invalid replay client pins",
+  );
+  if (doc.properties !== undefined)
+    ensure(
+      doc.properties &&
+        typeof doc.properties === "object" &&
+        !Array.isArray(doc.properties) &&
+        Object.keys(doc.properties).length &&
+        Object.entries(doc.properties).every(
+          ([key, expr]) =>
+            key.trim() &&
+            typeof expr === "string" &&
+            expr.trim() &&
+            expr.length <= 512,
+        ),
+      "invalid replay properties",
+    );
   inputs(doc.calls, doc, doc.int_range);
   results(doc.expected, doc.calls.length, doc.result);
   const allowed =
@@ -165,7 +191,7 @@ export async function saveContract(dir, file) {
       isDeepStrictEqual(last.target.hashes, target.hashes),
     "workspace changed while saving contract",
   );
-  const bytes = JSON.stringify(doc) + "\n";
+  const bytes = encode(doc);
   saveNew(file, bytes);
   return { ...summary(doc, digest(bytes)), status: "SAVED" };
 }
@@ -177,9 +203,15 @@ export function readContract(file, sha256) {
     digest(bytes) === sha256,
     "contract digest differs from the trusted source job",
   );
-  return validate(
-    JSON.parse(new TextDecoder("utf8", { fatal: true }).decode(bytes)),
-  );
+  let doc;
+  try {
+    doc = JSON.parse(new TextDecoder("utf8", { fatal: true }).decode(bytes));
+  } catch {
+    throw new Error("invalid replay encoding");
+  }
+  // Retain the exact wire spelling, including tags and integer tokens.
+  ensure(encode(doc).equals(bytes), "noncanonical replay encoding");
+  return validate(doc);
 }
 
 export async function checkContract(file, port, sha256) {
