@@ -68,6 +68,7 @@ export function compile(dir, { entry, tests = false, name = "runner" } = {}) {
     ensure(
       report.ok === true &&
         report.exit_code === 0 &&
+        Number.isSafeInteger(report.picked) &&
         report.picked > 0 &&
         report.picked === report.executed &&
         report.executed === report.passed &&

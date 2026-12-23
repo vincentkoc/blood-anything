@@ -95,8 +95,21 @@ def test_port(directory):
             env={**os.environ, "BLOOD_NO_VERDICT_CACHE": "1"},
         )
     )
+    counts = (
+        "exit_code",
+        "picked",
+        "executed",
+        "passed",
+        "cached",
+        "skipped",
+        "refused",
+        "omitted",
+        "failed",
+    )
     if not (
-        data["ok"] is True
+        isinstance(data, dict)
+        and data.get("ok") is True
+        and all(type(data.get(key)) is int for key in counts)
         and data["exit_code"] == 0
         and data["picked"] > 0
         and data["picked"] == data["executed"] == data["passed"]

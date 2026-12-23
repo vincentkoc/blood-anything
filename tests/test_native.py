@@ -27,27 +27,31 @@ class RunnerTests(unittest.TestCase):
 
     @patch("blood_anything.native.run")
     def test_native_receipt_needs_a_real_pass(self, run):
-        data = dict(
-            ok=True,
-            exit_code=0,
-            picked=1,
-            executed=1,
-            passed=1,
-            cached=0,
-            skipped=0,
-            refused=0,
-            omitted=0,
-            failed=0,
-        )
+        data = {
+            "ok": True,
+            "exit_code": 0,
+            "picked": 1,
+            "executed": 1,
+            "passed": 1,
+            "cached": 0,
+            "skipped": 0,
+            "refused": 0,
+            "omitted": 0,
+            "failed": 0,
+        }
         run.return_value = json.dumps(data)
         self.assertEqual(native.test_port(Path.cwd()), 1)
         for changes in (
-            dict(picked=0, executed=0, passed=0),
-            dict(cached=1, executed=0),
-            dict(skipped=1),
-            dict(refused=1),
-            dict(omitted=1),
-            dict(failed=1),
+            {"picked": 0, "executed": 0, "passed": 0},
+            {"cached": 1, "executed": 0},
+            {"skipped": 1},
+            {"refused": 1},
+            {"omitted": 1},
+            {"failed": 1},
+            {"picked": True, "executed": True, "passed": True},
+            {"passed": 1.0},
+            {"exit_code": False},
+            {"cached": None},
         ):
             run.return_value = json.dumps({**data, **changes})
             with self.assertRaisesRegex(ValueError, "every native test"):
