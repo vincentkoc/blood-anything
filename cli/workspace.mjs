@@ -345,7 +345,15 @@ export async function record(dir, trace) {
 export function recording(dir) {
   const { meta: bridge, source } = readBridge(dir);
   const path = join(dir, "record.json");
-  const baseline = readJson(join(dir, "baseline.json"));
+  let baseline;
+  try {
+    baseline = readJson(join(dir, "baseline.json"));
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    throw new Error(
+      "no baseline recorded; run blood-anything record DIR first",
+    );
+  }
   ensure(
     baseline?.schema === 1 &&
       Number.isInteger(baseline.min_count) &&
