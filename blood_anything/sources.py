@@ -158,7 +158,13 @@ def _javascript(code):
             r"\b(?:globalThis|process|console|window|document|Date|fetch)\b", body
         ):
             risks.add("external state")
-        if re.search(r"\+\+|--|(?<![=!<>])=(?![=>])", body):
+        # Initializing a local is not a write to caller or module state.
+        writes = re.sub(
+            rf"\b(?:const|let|var)\s+{_IDENT}\s*(?::\s*{_IDENT}\s*)?=(?![=>])",
+            "",
+            body,
+        )
+        if re.search(r"\+\+|--|(?<![=!<>])=(?![=>])", writes):
             risks.add("mutation")
         if re.search(r"\b(?:for|while)\b", body):
             risks.add("loop")
@@ -172,10 +178,17 @@ def _javascript(code):
         )
 
 
-def analyze(root: Path) -> list[dict]:
+def analyze(root: Path, *, diagnostics=None) -> list[dict]:
     """List candidates, with fewer heuristic risk flags first. Never import code."""
     rows = []
-    for path in _files(root):
+    if root.is_file() and not root.is_symlink():
+        if root.suffix not in _JS | {".py", ".rb", ".go"}:
+            raise ValueError(f"unsupported source extension: {root.suffix}")
+        paths = [root]
+        root = root.parent
+    else:
+        paths = _files(root)
+    for path in paths:
         try:
             code = path.read_bytes()
             if _GENERATED_HEADER.search(code[:1024]):
@@ -196,8 +209,15 @@ def analyze(root: Path) -> list[dict]:
                         "line": line,
                     }
                 )
-        except (OSError, SyntaxError, UnicodeError, ValueError, RecursionError):
-            # One unreadable or malformed file must not hide other candidates.
+        except (OSError, SyntaxError, UnicodeError, ValueError, RecursionError) as exc:
+            if diagnostics is not None:
+                diagnostics.append(
+                    {
+                        "path": path.relative_to(root).as_posix(),
+                        "reason": type(exc).__name__,
+                        "line": getattr(exc, "lineno", None),
+                    }
+                )
             continue
     return sorted(
         rows, key=lambda row: (len(row["risks"]), row["path"], row["line"], row["name"])

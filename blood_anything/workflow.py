@@ -85,7 +85,10 @@ def check(dest, command, count=50, seed=None):
     if not (dest / "record.json").is_file():
         raise ValueError("no recording; run record before gate")
     return publish(
-        receipt, lambda: compare(load(dest), command, count, seed), seed=seed
+        receipt,
+        lambda: compare(load(dest), command, count, seed),
+        seed=seed,
+        requested_per_group=count,
     )
 
 

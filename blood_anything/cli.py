@@ -11,6 +11,7 @@ from . import (
     bridge,
     cases,
     evidence,
+    planning,
     properties,
     runtime,
     selftest,
@@ -34,6 +35,17 @@ def parser():
     )
     scan = commands.add_parser("analyze", help="rank candidates without running them")
     scan.add_argument("root", type=Path, nargs="?", default=Path.cwd())
+    inspect = commands.add_parser(
+        "plan",
+        help="classify automatic, assisted and unsupported functions without executing them",
+    )
+    inspect.add_argument("root", type=Path, nargs="?", default=Path.cwd())
+    inspect.add_argument("--function")
+    inspect.add_argument("--types", help="scalar signature for a selected function")
+    resume = commands.add_parser(
+        "brief", help="inspect a port and its next step without running it"
+    )
+    resume.add_argument("directory", type=Path)
     profile = commands.add_parser(
         "worth-it", help="profile Python candidates and estimate speedup ceilings"
     )
@@ -218,8 +230,12 @@ def dispatch(args):
                 },
             },
         }
+    if args.command == "plan":
+        return planning.plan(args.root, args.function, args.types)
+    if args.command == "brief":
+        return planning.brief(args.directory)
     if args.command == "analyze":
-        if not args.root.is_dir():
+        if not args.root.exists():
             raise ValueError(f"not found: {args.root}")
         return {"status": "OK", "candidates": sources.analyze(args.root)}
     if args.command == "worth-it":
@@ -310,6 +326,25 @@ def main(argv=None):
         print(json.dumps(report))
     elif status == "ERROR":
         print(f"error: {report['error']}", file=sys.stderr)
+    elif "entries" in report:
+        for note in report["skipped"]:
+            print(
+                f"skipped           {note['path']}  {note['reason']}", file=sys.stderr
+            )
+        for entry in report["entries"]:
+            print(
+                f"{entry['decision']:<17} {entry['path']}:{entry['line']} {entry['name']}  {entry['reason']}"
+            )
+        print(
+            ", ".join(f"{n} {key}" for key, n in report["counts"].items())
+            or "no candidates"
+        )
+    elif "stage" in report:
+        print(f"{report['function']}  {report['stage']}  {report['reason']}")
+        if report["argv"]:
+            import shlex
+
+            print(shlex.join(report["argv"]))
     elif "candidates" in report:
         for c in report["candidates"]:
             print(
