@@ -10,19 +10,32 @@ if (
   cases.some((args) => args.length !== fn.length)
 )
   throw Error("wrong arity or unsupported signature");
-const results = cases.map((args) => {
-  const v = fn(...args);
-  if (
-    typeof v !== "boolean" &&
-    (typeof v !== "string" || !v.isWellFormed()) &&
-    !(
-      Number.isInteger(v) &&
-      !Object.is(v, -0) &&
-      v >= -2147483648 &&
-      v <= 2147483647
+const results = cases.map((args, index) => {
+  try {
+    const v = fn(...args);
+    if (
+      typeof v !== "boolean" &&
+      (typeof v !== "string" || !v.isWellFormed()) &&
+      !(
+        Number.isInteger(v) &&
+        !Object.is(v, -0) &&
+        v >= -2147483648 &&
+        v <= 2147483647
+      )
     )
-  )
-    throw Error("expected a portable scalar result");
-  return v;
+      throw Error("expected a portable scalar result");
+    return v;
+  } catch (error) {
+    const input = JSON.stringify(args);
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      "original failed at case " +
+        index +
+        " with input " +
+        (input.length > 240 ? input.slice(0, 240) + "…" : input) +
+        ": " +
+        detail.slice(0, 500),
+    );
+  }
 });
 process.stdout.write(token + JSON.stringify(results) + token);
