@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Point Homebrew and current Git installation examples at the checksum-verified v0.1.1 preview. Anonymous Git npx installation and the prepare-only demo passed; the refreshed public tap smoke remains pending, and scoped npm publication requires two-factor authentication.
+- Point Homebrew and current Git installation examples at the checksum-verified v0.1.1 preview. Anonymous Git npx installation and the prepare-only demo passed. The refreshed [public tap smoke](https://github.com/vincentkoc/blood-anything/actions/runs/51300322954) verified stable Homebrew on Apple Silicon macOS 15. Scoped npm publication requires two-factor authentication.
 
 ## 0.1.1 — 2026-12-23
 
