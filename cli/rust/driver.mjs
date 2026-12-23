@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { run, ensure } from "../system.mjs";
+import { outcome } from "../outcomes.mjs";
 import { wireType } from "./types.mjs";
 import { encode, decode } from "./protocol.mjs";
 
@@ -18,6 +19,20 @@ const append = {
   str: "output.extend_from_slice(&u32::try_from(answer.len()).unwrap().to_le_bytes());\n        output.extend_from_slice(answer.as_bytes());",
 };
 
+function observation(type) {
+  const shape = outcome(type);
+  if (!shape) return append[type];
+  // A panic still aborts the process. Only ordinary returned values take this path.
+  const arm = (variant, tag, kind) =>
+    variant + "(answer) => { output.push(" + tag + "); " + append[kind] + " },";
+  return (
+    "match answer { " +
+    (shape.kind === "option"
+      ? "None => output.push(0), " + arm("Some", 1, shape.some)
+      : arm("Ok", 0, shape.ok) + arm("Err", 1, shape.err)) +
+    " }"
+  );
+}
 function driver(name, shape) {
   ensure(/^[a-zA-Z_]\w*$/.test(name), "invalid Rust function name");
   ensure(shape?.rust, "Rust requires a declared scalar signature");
@@ -36,7 +51,7 @@ function driver(name, shape) {
     .replace("/* ARGS */", args.join("\n        "))
     .replace("FUNCTION", name)
     .replace("CALL", call.join(", "))
-    .replace("/* RESULT */", append[shape.result]);
+    .replace("/* RESULT */", observation(shape.result));
 }
 
 export function rustDriver(source, name, shape, dir) {

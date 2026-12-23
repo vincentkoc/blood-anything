@@ -1,4 +1,4 @@
-import { unpack } from "./outcomes.mjs";
+import { outcome, unpack } from "./outcomes.mjs";
 import { rustSignature } from "./rust/types.mjs";
 import { ensure, digest } from "./system.mjs";
 
@@ -31,7 +31,8 @@ export function signature(fn, explicit) {
       types.length === fn.params.length,
       "signature arity differs from source",
     );
-    const result = typeName(parts[1]);
+    const text = parts[1].trim().replace(/,\s*/g, ", ");
+    const result = rust && outcome(text) ? text : typeName(text);
     if (rust)
       ensure(
         types.every((v, i) => v === rust.types[i]) && result === rust.result,
