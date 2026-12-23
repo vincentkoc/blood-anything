@@ -71,7 +71,9 @@ The [verification scenarios](verifier.md) apply the Mojo retrospective to the fa
 
 - [x] Offer batch calls and standalone Node bindings.
 - [x] Shadow, enable and disable wrapped Python functions.
-- [ ] Shadow and roll back JS callers without changing the original export.
+- [x] Shadow and roll back JS callers without changing the original export.
+- [x] Refuse cutover after a shadow mismatch and remember examples only on request.
+- [x] Benchmark prebuilt drivers on identical serial batches, discarding any mismatched run.
 - [x] Verify CLI exit codes and both output streams.
 - [x] Compare HTTP status, selected headers and body bytes on loopback.
 - [x] Replay a native app with the original offline.

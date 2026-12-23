@@ -11,7 +11,7 @@ blood-anything gate .ports/fees --seed 42
 blood-anything bench .ports/fees --rounds 5
 ```
 
-`analyze` scans files without loading them. It ranks functions by heuristic risk flags. It skips hidden, generated and dependency directories and ignores symlinks. Python discovery uses the AST. JavaScript, TypeScript, Go and Ruby discovery is approximate.
+The Node CLI uses bundled Tree-sitter grammars. `analyze` lists top-level candidates and risk flags without loading source modules. It skips hidden, generated and dependency directories and ignores symlinks. `plan` adds the translation decision.
 
 `worth-it` runs a trusted Python script with profiling enabled. The speedup ceiling divides the whole run time by the time left if the function and its callees took zero time. Inclusive times overlap. Never add the ceilings. A short test script is useful for testing capture, but timing an actual workload better informs a migration decision.
 
@@ -19,11 +19,54 @@ blood-anything bench .ports/fees --rounds 5
 
 Use `--draft` to preview [automatic translation](conversion.md) without running the project. For other functions, omit it and implement the generated signature. Check integer overflow and string semantics by hand.
 
-`bench` alternates original and native batches and excludes a warm-up pair. Every answer must match. Use `--cases FILE` for another workload. The medians include process startup and transport. Go observation also includes compilation. These numbers describe this batch driver. Measure the real application separately.
+## Measure before switching
+
+The Node CLI requires current approval for `bench`. By default it rechecks and times the entire approved sequence. Use `--cases FILE` to supply reviewed argument arrays. A supplemental comparison runs before timing. A counterexample blocks approval and joins the regression history.
+
+Each side gets one unmeasured warm-up, followed by 1–31 measured pairs. The first side alternates. Each driver processes one batch at a time, with a fresh child process per batch. The CLI builds Go and Rust observers before timing. The median includes process startup, serialization, I/O, the driver's own validation and result decoding. The final equality check is outside both timed regions. A wrong answer in any round discards the measurements. `--json` includes each duration, compiler, runtime, gate ID and the ratio of original to native median duration. A ratio above one means this native batch took less time. It says nothing about an individual wrapped call or a deployed service.
+
+## JavaScript and TypeScript switch and rollback
+
+Install the [private package](install.md#run-with-npx) in the consumer. A Homebrew or npx executable alone does not add a module to the application's dependencies. For the sample below, put `consumer.mjs` next to `pricing.mjs` and create the workspace with this Node CLI.
+
+```sh
+blood-anything convert pricing.mjs shipping .ports/fees --cases cases.json
+```
+
+```js
+import { bind } from "blood-anything";
+
+const shipping = await bind(
+  new URL("./pricing.mjs", import.meta.url),
+  "shipping",
+  new URL("./.ports/fees/", import.meta.url),
+);
+console.log(shipping(4999, false));
+```
+
+The import loads the trusted original. Keep a stable source tree and restart the caller after changing modules. The returned function is synchronous. TypeScript callers can use `bind<typeof import("./pricing.mjs").shipping>` for a typed export. Runtime checks still apply.
+
+```sh
+node consumer.mjs
+blood-anything shadow .ports/fees
+node consumer.mjs
+blood-anything route .ports/fees
+# Only after approval to switch callers
+blood-anything enable .ports/fees
+node consumer.mjs
+blood-anything disable .ports/fees
+node consumer.mjs
+```
+
+Each invocation reads the route. Only the wrapper changes. A new gate has a different ID, even when it passes. Disable the route before a recheck. A native error or an out-of-contract call fails closed in native mode. Use `call(dir, rows)` for batches.
+
+Shadow mode returns the original answer or rethrows the original exception. Use it only on pure functions. A mismatch or an in-domain execution failure blocks the current implementation. Disable, investigate and repair before gating again. By default the local marker stores only the gate ID and event kind. `shadow --keep` explicitly records a mismatching call and original answer in the private regression history. Review privacy requirements first. A call outside the contract triggers a warning and leaves the approval unchanged. An optional `onWarning(code)` handler receives a category only. If saving fails, disable the route immediately and inspect the workspace.
+
+See [verifier controls](verifier.md) for the trust model. An exported copy has its own lifecycle.
 
 ## Python switch and rollback
 
-Install the package into the application environment. Wrap the function in the consumer, keeping the original module intact. Use an absolute workspace path if the working directory varies.
+Use the Python SDK for this section, including the workspace. Install the package into the application environment. Wrap the function in the consumer, keeping the original module intact. Use an absolute workspace path if the working directory varies.
 
 ```python
 from blood_anything import bind
@@ -36,9 +79,9 @@ print(shipping(4999, member=False))
 The wrapper reads the route on each call. Exercise the consumer after each change.
 
 ```sh
-blood-anything shadow .ports/fees   # return original answers, warn on differences
-blood-anything enable .ports/fees   # require the current passing gate and run Blood
-blood-anything disable .ports/fees  # return to the original even after a failed gate
+python3 -m blood_anything shadow .ports/fees   # return original answers, warn on differences
+python3 -m blood_anything enable .ports/fees   # require the current passing gate and run Blood
+python3 -m blood_anything disable .ports/fees  # return to the original even after a failed gate
 ```
 
 Only wrapped callers change. The native route rejects stale approvals, invalid arguments and runner failures. Every new gate has a new ID. Disable before rechecking a live port, review the result, then explicitly re-enable. Shadow runs both implementations, so restrict it to pure functions. The wrapper starts a process per call. To batch calls, use `blood_anything.call(".ports/fees", [[4999, False], [5000, False]])`.
@@ -56,7 +99,7 @@ printf '%s\n' '[{"a0":4999,"a1":false}]' | .ports/distribution/runner
 
 The new directory contains the tested `runner`, a public `contract.json` and `index.mjs`. No original source or recorded data is copied. The binary is for the build OS and architecture. Node 24+ validates the binary fingerprint, argument types and recorded integer bounds. Direct executable users must enforce the contract themselves. The runner reads a JSON array of objects keyed by positional index and emits one JSON value per line.
 
-An export is independent. Disabling the Python wrapper or changing a gate does not revoke an existing copy. Keep the previous deployment available for rollback.
+An export is independent. Disabling a wrapper or changing a gate does not revoke an existing copy. Keep the previous deployment available for rollback.
 
 ## Blood source library
 
