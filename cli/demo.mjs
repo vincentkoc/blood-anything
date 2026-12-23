@@ -1,3 +1,4 @@
+import { projectDemo, projectExamples } from "./demo-projects.mjs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { prepareDemo, languages } from "./demo-files.mjs";
@@ -24,7 +25,9 @@ export function boundaryFailure(gate) {
 }
 
 export async function demo([dir], flags = {}) {
-  const info = prepareDemo(dir, flags.language);
+  if (flags.example !== undefined && flags.example !== "shipping")
+    return projectDemo(dir, flags);
+  const info = { ...prepareDemo(dir, flags.language), example: "shipping" };
   if (flags["prepare-only"]) return info;
   const path = (name) => join(dir, name);
   const args = [path(info.source), info.name];
@@ -86,23 +89,25 @@ export async function demo([dir], flags = {}) {
 export function renderDemo(report) {
   return [
     report.language + " demo  " + report.status + "  " + report.directory,
-    ...(report.status === "PASS"
-      ? [
-          "Wrong port matched " +
-            report.recorded +
-            " examples, then failed at [5000,false] (expected 0, got 795).",
-          "Generated port matched " +
-            report.matched +
-            " calls, passed " +
-            report.tests +
-            " native test and " +
-            report.properties +
-            " properties.",
-          "Rejected " +
-            report.rejected +
-            " altered answers. Checked the Blood library and standalone Node client.",
-        ]
-      : ["Prepared files only. No source or compiler ran."]),
+    ...(report.result
+      ? [report.result]
+      : report.status === "PASS"
+        ? [
+            "Wrong port matched " +
+              report.recorded +
+              " examples, then failed at [5000,false] (expected 0, got 795).",
+            "Generated port matched " +
+              report.matched +
+              " calls, passed " +
+              report.tests +
+              " native test and " +
+              report.properties +
+              " properties.",
+            "Rejected " +
+              report.rejected +
+              " altered answers. Checked the Blood library and standalone Node client.",
+          ]
+        : ["Prepared files only. No source or compiler ran."]),
     "Read " + join(report.directory, "README.md") + " for the commands.",
   ].join("\n");
 }
@@ -110,8 +115,12 @@ export function renderDemo(report) {
 export const demoCommands = {
   demo: [
     "NEW_DIR",
-    "Catch a shipping bug and verify a new port with two independent callers",
+    "Run an installed example and verify the result with native consumers",
     {
+      example: {
+        type: "string",
+        description: "shipping (default), " + projectExamples.join(", "),
+      },
       language: {
         type: "string",
         description: languages.join(", ") + " (default javascript)",
