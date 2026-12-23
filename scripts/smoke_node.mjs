@@ -9,12 +9,12 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
-  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { isolateTools } from "./isolate_tools.mjs";
 const repo = fileURLToPath(new URL("../", import.meta.url));
 const cwd = mkdtempSync(join(tmpdir(), "blood-install-"));
 const npmEnv = {
@@ -98,23 +98,7 @@ try {
   }
   const tools = join(cwd, "tools");
   mkdirSync(tools);
-  symlinkSync(process.execPath, join(tools, "node"));
-  for (const tool of [
-    "blood",
-    "clang",
-    "ld",
-    "as",
-    "xcrun",
-    "ar",
-    "gcc",
-    "cc",
-    "ld.lld",
-  ]) {
-    const full = process.env.PATH.split(delimiter)
-      .map((dir) => join(dir, tool))
-      .find(existsSync);
-    if (full) symlinkSync(full, join(tools, tool));
-  }
+  isolateTools(tools);
   const env = { ...process.env, PATH: tools };
   const run = (args, status = 0) =>
     JSON.parse(invoke(binary, [...args, "--json"], env, status));

@@ -141,7 +141,7 @@ export function appSample(dir) {
 
 export function loadApp(dir) {
   const meta = appSample(dir);
-  const path = resolve(dir, meta.manifest);
+  const path = resolve(realpathSync(dir), meta.manifest);
   ensure(
     fileHash(path) === meta.sha256,
     "application manifest changed; make a new recording",

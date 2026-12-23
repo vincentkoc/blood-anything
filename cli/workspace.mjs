@@ -198,10 +198,12 @@ export async function prepare(
   }
   const tests = flags.tests ? readUtf8(flags.tests) : null;
   const rules = flags.props ? readJson(flags.props) : undefined;
+  verifyFiles(source, snapshot);
+  newDirectory(directory);
   const meta = {
     schema: 1,
     format: "blood-anything/node@1",
-    source: relative(resolve(directory), source),
+    source: relative(realpathSync(directory), source),
     function: name,
     language: read.language,
     sha256: read.sha256,
@@ -212,8 +214,6 @@ export async function prepare(
     translation,
     ...(rules !== undefined ? { required_properties: rules } : {}),
   };
-  verifyFiles(source, snapshot);
-  newDirectory(directory);
   write(join(directory, "port.blood"), code);
   write(join(directory, "PORT.md"), guide(meta));
   if (tests !== null) write(join(directory, "port_tests.blood"), tests);
@@ -240,7 +240,7 @@ function readBridge(dir) {
     "expected a Node bridge; create a new workspace for a different format",
   );
   limits(meta.int_range, meta.types);
-  return { meta, source: resolve(dir, meta.source) };
+  return { meta, source: resolve(realpathSync(dir), meta.source) };
 }
 
 function checkSource({ meta, source }) {
@@ -385,13 +385,14 @@ export function load(dir) {
   const frozen = recording(dir);
   const { meta, source, baseline } = frozen;
   checkSource({ meta, source });
+  const directory = realpathSync(dir);
   if (meta.workload_file !== undefined)
     ensure(
-      fileHash(resolve(dir, meta.workload_file)) === meta.workload_sha256,
+      fileHash(resolve(directory, meta.workload_file)) === meta.workload_sha256,
       "workload changed since capture",
     );
   if (meta.workload_snapshot)
-    verifyFiles(resolve(dir, meta.workload_file), meta.workload_snapshot);
+    verifyFiles(resolve(directory, meta.workload_file), meta.workload_snapshot);
   const code = readUtf8(join(dir, "port.blood"));
   const testFile = join(dir, "port_tests.blood");
   const tests = existsSync(testFile) ? readUtf8(testFile) : null;

@@ -64,7 +64,15 @@ brew test vincentkoc/blood-anything/blood-anything
 blood-anything doctor --build --language typescript
 ```
 
-The stable formula builds version 0.1.0 from its checksum-verified GitHub release archive with `npm ci --ignore-scripts --omit=dev`. Use `brew install --HEAD vincentkoc/blood-anything/blood-anything` only to test current `main`. It installs the Node CLI, its parsers and a private copy of Blood and the standard library. It supports Apple Silicon on macOS 15+ with the Command Line Tools, and Linux ARM64 or x86-64 with Homebrew LLVM. Only `blood-anything` goes on your path. Use `blood-anything toolchain guide list` or `blood-anything toolchain guide std` for the installed compiler’s own reference. To exercise the formula without touching a tap or the Cellar, run `brew ruby scripts/test_formula.rb /path/to/blood-release.tgz /path/to/blood-anything-0.1.0-source.tar.gz` from the checkout with a matching archive. The test verifies and extracts the stable archive, then exercises both stable and HEAD in separate temporary prefixes. Both run a complete JS port.
+The stable formula builds version 0.1.0 from its checksum-verified GitHub release archive with `npm ci --ignore-scripts --omit=dev`. Use `brew install --HEAD vincentkoc/blood-anything/blood-anything` only to test current `main`. It installs the Node CLI, its parsers and a private copy of Blood and the standard library. It supports Apple Silicon on macOS 15+ with the Command Line Tools, and Linux ARM64 or x86-64 with Homebrew LLVM. Only `blood-anything` goes on your path. Use `blood-anything toolchain guide list` or `blood-anything toolchain guide std` for the installed compiler’s own reference.
+
+To exercise the formula without touching a tap or the Cellar, use a checkout with matching Blood and stable source archives and Node 24+ with npm. The harness needs Homebrew's formula test gems and an explicit Node directory because Homebrew sanitizes PATH. It verifies and extracts the stable archive, then exercises stable and HEAD in separate temporary prefixes. Both run a complete JS port.
+
+```sh
+brew install-bundler-gems --add-groups=formula_test
+brew ruby -- scripts/test_formula.rb --check-tools "$(dirname "$(command -v node)")"
+brew ruby -- scripts/test_formula.rb /path/to/blood-release.tgz /path/to/blood-anything-0.1.0-source.tar.gz "$(dirname "$(command -v node)")"
+```
 
 ## Run without a checkout
 
@@ -132,6 +140,8 @@ Run `blood-anything doctor --build --language javascript` using the invocation y
 | Node reports that `NO_COLOR` is ignored because `FORCE_COLOR` is set | Unset `FORCE_COLOR` and keep only `NO_COLOR=1`, or unset both. The extra stderr warning is observable output and correctly blocks strict replay checks. |
 | Demo directory already exists | Choose a fresh name. A prepared directory contains instructions, not a completed build. Use the existing result for inspection rather than overwriting it. |
 | A compiled function disagrees with the original | Keep its workspace and [replay the failing input](first-port.md#2-try-nearby-inputs). Reinstalling the CLI won’t fix a logic error. |
+
+Prerelease workspaces created through symlinks that change directory depth can contain incorrect source references. Preserve the original workspace and source files, then re-record affected ports in a fresh directory. The CLI does not automatically migrate those recordings.
 
 ## Verify an installation
 

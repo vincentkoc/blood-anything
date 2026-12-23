@@ -6,7 +6,7 @@ class BloodAnything < Formula
   homepage "https://github.com/vincentkoc/blood-anything"
   url "https://github.com/vincentkoc/blood-anything/releases/download/v0.1.0/blood-anything-0.1.0-source.tar.gz"
   version "0.1.0"
-  sha256 "656867a1f171d0f8dbca538b4716a3e4ca388a12adedb9f1726fbdecfa2dc8cc"
+  sha256 "4249303ac5215e1c316ac0012a1ea5f6d82ab3aa46c9a5bfc044877b8c5cb714"
   license "MIT"
   head "https://github.com/vincentkoc/blood-anything.git", branch: "main"
 

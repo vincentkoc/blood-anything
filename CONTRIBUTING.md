@@ -57,6 +57,14 @@ ruff format --check blood_anything tests examples scripts
 python3 scripts/verify.py
 ```
 
+The isolated Homebrew harness needs Homebrew's optional `formula_test` gem group, which supplies `minitest`. Install it before running the harness on a fresh macOS development environment. Homebrew sanitizes PATH, so pass the directory containing Node 24+ and its executable npm sibling explicitly. The tools-only check validates those executables and loads the Homebrew assertion libraries before installation. CI performs this preflight on its disposable macOS runner before the native suites.
+
+```sh
+brew install-bundler-gems --add-groups=formula_test
+brew ruby -- scripts/test_formula.rb --check-tools "$(dirname "$(command -v node)")"
+brew ruby -- scripts/test_formula.rb /path/to/verified-blood.tar.gz /path/to/blood-anything-0.1.0-source.tar.gz "$(dirname "$(command -v node)")"
+```
+
 See [the native workflow](.github/workflows/test.yml) for the macOS and Linux matrix, isolated Homebrew test and installed wheel check. Report skipped checks, tool versions and whether the host was emulated. Include only a sanitized summary from `report` in a shared review. Keep recordings, private sample files, logs and absolute paths out of commits.
 
 Use a scoped commit message such as `fix(rust): preserve the first error in a reservation`. Explain the failure or use case in the pull request and identify the exact tests that exercise it. Keep registry publication, repository visibility and directory listing decisions separate from merging code.

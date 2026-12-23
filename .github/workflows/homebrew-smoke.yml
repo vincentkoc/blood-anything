@@ -13,20 +13,26 @@ jobs:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_ANALYTICS: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
       HOMEBREW_NO_ENV_HINTS: "1"
       GIT_CONFIG_NOSYSTEM: "1"
       GIT_CONFIG_GLOBAL: /dev/null
       GIT_TERMINAL_PROMPT: "0"
       GIT_ASKPASS: /usr/bin/false
       EXPECTED_TAP_SHA: ${{ github.sha }}
-      RELEASE_COMMIT: c850e3a01e4046e255bf24ba5dc1a4551f109796
-      SOURCE_SHA256: 656867a1f171d0f8dbca538b4716a3e4ca388a12adedb9f1726fbdecfa2dc8cc
+      RELEASE_COMMIT: 9af7d172ba0d620be88ad6efda6dec012ce3e910
+      SOURCE_SHA256: 4249303ac5215e1c316ac0012a1ea5f6d82ab3aa46c9a5bfc044877b8c5cb714
     steps:
       - name: Install and exercise the public stable formula
         shell: bash
         run: |
           set -euo pipefail
           unset FORCE_COLOR NO_COLOR
+          HOMEBREW_CACHE=$(mktemp -d "$RUNNER_TEMP/blood-brew-cache.XXXXXXXX")
+          export HOMEBREW_CACHE
+          sw_vers
+          uname -m
+          brew --version
           test "$(uname -m)" = arm64
           test "${GITHUB_REPOSITORY}" = vincentkoc/blood-anything
           test "${GITHUB_REF}" = refs/heads/main
@@ -79,6 +85,7 @@ jobs:
             "$RUNNER_TEMP/formula-before.json"
           brew install --formula "$formula"
           brew test "$formula"
+          "$(brew --prefix node)/bin/node" --version
           prefix=$(brew --prefix "$formula")
           test "$(realpath "$prefix")" = "$(brew --cellar)/blood-anything/0.1.0"
           test -x "$prefix/bin/blood-anything"

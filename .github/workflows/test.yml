@@ -42,6 +42,14 @@ jobs:
           node bin/blood-anything.mjs toolchain fetch "$RUNNER_TEMP/blood-release.tgz"
           node bin/blood-anything.mjs toolchain install "$RUNNER_TEMP/blood" --archive "$RUNNER_TEMP/blood-release.tgz"
           echo "$RUNNER_TEMP/blood" >> "$GITHUB_PATH"
+      - name: Prepare Homebrew formula test tools
+        if: runner.os == 'macOS'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_ANALYTICS: "1"
+        run: |
+          brew install-bundler-gems --add-groups=formula_test
+          brew ruby -- scripts/test_formula.rb --check-tools "$(dirname "$(command -v node)")"
       - name: Check locked Node CLI and npx from the packed archive
         run: |
           node bin/blood-anything.mjs doctor --build --language rust
@@ -61,7 +69,7 @@ jobs:
           curl --fail --location --silent --show-error \
             https://github.com/vincentkoc/blood-anything/releases/download/v0.1.0/blood-anything-0.1.0-source.tar.gz \
             --output "$RUNNER_TEMP/blood-anything-source.tar.gz"
-          brew ruby scripts/test_formula.rb "$RUNNER_TEMP/blood-release.tgz" "$RUNNER_TEMP/blood-anything-source.tar.gz"
+          brew ruby -- scripts/test_formula.rb "$RUNNER_TEMP/blood-release.tgz" "$RUNNER_TEMP/blood-anything-source.tar.gz" "$(dirname "$(command -v node)")"
       - name: Check tools, formatting and tests
         run: |
           python -m pip install ruff==0.17.8 '.[convert]'
