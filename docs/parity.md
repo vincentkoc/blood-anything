@@ -1,0 +1,77 @@
+# What a Blood migration needs
+
+An item is complete when a test exercises the user-visible behavior. A feature present in another converter is a design input. Blood has its own type system, toolchain and failure modes.
+
+## What the reference projects taught us
+
+| Pattern | Evidence | Blood decision |
+| --- | --- | --- |
+| One installable CLI | [Rust launcher](https://github.com/erkamyaman/rust-anything/blob/b6bc1c31c7d68382ffc10ae0a1c32036d4b0efae/npm/rust-anything/bin/rust-anything.js), [Homebrew generator](https://github.com/erkamyaman/rust-anything/blob/b6bc1c31c7d68382ffc10ae0a1c32036d4b0efae/scripts/homebrew-formula.sh) | Give npm and Homebrew the same CLI and test the installed artifact. Use local Blood to compile native ports. |
+| Source adapters behind one wire contract | [Lean drivers](https://github.com/saviorand/lean-anything/blob/fef5baa2a4d212587ea894cef4fc6158e121f461/docs/new-language.md), [Rust language modules](https://github.com/erkamyaman/rust-anything/tree/b6bc1c31c7d68382ffc10ae0a1c32036d4b0efae/src/lang) | Keep discovery, observation and translation separate. Reject lossy or unencodable values before a comparison. |
+| Plan from source and workload evidence | [Rust decisions](https://github.com/erkamyaman/rust-anything/blob/b6bc1c31c7d68382ffc10ae0a1c32036d4b0efae/DECISIONS.md), [next steps](https://github.com/erkamyaman/rust-anything/blob/b6bc1c31c7d68382ffc10ae0a1c32036d4b0efae/src/analyze/next.rs) | Order dependencies, expose blockers, keep the user in control of scope. Never execute a directory just because discovery found it. |
+| Stable verification obligations | [Lean gate](https://github.com/saviorand/lean-anything/blob/fef5baa2a4d212587ea894cef4fc6158e121f461/src/lean_anything/gate.py), [Lean planted faults](https://github.com/saviorand/lean-anything/blob/fef5baa2a4d212587ea894cef4fc6158e121f461/src/lean_anything/selftest.py) | Preserve the recording and user requirements. Challenge the checker with broken ports. Blood assertions and sampled predicates do not produce Lean proofs. |
+| Evidence that survives inspection | [Rust confidence](https://github.com/erkamyaman/rust-anything/blob/b6bc1c31c7d68382ffc10ae0a1c32036d4b0efae/docs/verification-confidence.md), [mutation trials](https://github.com/erkamyaman/rust-anything/blob/b6bc1c31c7d68382ffc10ae0a1c32036d4b0efae/src/mutation.rs) | Name uncovered cases and stale files. Test whether a known bad implementation would pass. Keep mutation results separate from the actual gate. |
+| Application contracts | [Rust whole-app workflow](https://github.com/erkamyaman/rust-anything/blob/b6bc1c31c7d68382ffc10ae0a1c32036d4b0efae/skills/rust-anything/whole-app.md), [rollout](https://github.com/erkamyaman/rust-anything/blob/b6bc1c31c7d68382ffc10ae0a1c32036d4b0efae/docs/rollout.md) | Record explicit fixtures. Compare whole program output. Keep caller routing reversible and separate from approval. |
+| A skill judged by its work | [Rust skill evaluation](https://github.com/erkamyaman/rust-anything/blob/b6bc1c31c7d68382ffc10ae0a1c32036d4b0efae/scripts/skill-eval/README.md), [Lean semantics](https://github.com/saviorand/lean-anything/blob/fef5baa2a4d212587ea894cef4fc6158e121f461/skills/lean-anything/SKILL.md) | Test an installed skill in a separate project. Inspect the resulting port and gate, including failures the agent did not anticipate. |
+
+## Delivery checklist
+
+### Install and start
+
+- [ ] Run the packed CLI through `npx` in an empty project.
+- [ ] Run the same commands from a Homebrew formula in this repository.
+- [ ] Show the tool version and source-language prerequisites without loading a project.
+- [ ] Diagnose missing or incompatible native tools with an actionable fix.
+- [ ] Complete a JS or TS conversion, gate and library export without a Python executable.
+- [ ] Exercise a clean installation on macOS and Linux.
+- [x] Copy the repo skill with the skills CLI and verify all its resources.
+- [ ] Preview a local project skill installation and preserve existing edits.
+- [ ] Verify the public directory entry after the owner makes the repository public.
+
+### Select a boundary
+
+- [x] Discover candidates without executing modules.
+- [x] Separate missing types, missing parsers, hand ports and unsupported contracts.
+- [x] Capture real Python calls and estimate the workload ceiling.
+- [ ] Group cyclic dependencies and order source files by their dependencies.
+- [ ] Inventory skipped and unresolved exports instead of counting them as converted.
+- [ ] Choose the next action across a project using actual workspace state.
+- [ ] Convert an explicit list of units, preserving partial work on failure.
+
+### Produce Blood
+
+- [x] Translate scalar Python, JavaScript, TypeScript, Ruby and Go examples.
+- [x] Explain unsupported syntax with source context.
+- [x] Support a hand-written replacement and native tests.
+- [x] Model Unicode length, borrowed strings and negative division by source.
+- [x] Produce an independently checked Blood source library.
+- [ ] Validate compiler-generated code in a multi-package Blood consumer.
+- [ ] Support richer boundary types only with lossless observation and replay.
+- [ ] Compare error outcomes as part of a declared contract.
+
+### Establish confidence
+
+- [x] Compare recorded, fresh and nearby inputs without overlap.
+- [x] Probe integer cut points, string literals and length thresholds.
+- [x] Reverse and repeat original calls to detect order dependence.
+- [x] Freeze sampled properties and run Blood assertions.
+- [x] Bind approval to exact source, cases, tests, port and runner bytes.
+- [x] Invalidate approval on failed or interrupted rechecks.
+- [ ] Record the runtime and local dependency fingerprints.
+- [ ] Preserve a baseline that detects weaker settings or removed checks.
+- [ ] Reduce a failed input to a smaller reproducer.
+- [ ] Challenge the recording and the gate with altered implementations.
+- [ ] Check custom inputs without replacing a recording.
+- [ ] Generate a shareable report with no call data and a CI result file.
+
+### Integrate and maintain
+
+- [x] Offer batch calls and standalone Node bindings.
+- [x] Shadow, enable and disable wrapped Python functions.
+- [ ] Shadow and roll back JS callers without changing the original export.
+- [x] Verify CLI exit codes and both output streams.
+- [x] Compare HTTP status, selected headers and body bytes on loopback.
+- [x] Replay a native app with the original offline.
+- [ ] Rehearse a complete small application migration from source to independent distribution.
+- [ ] Expose a bounded project summary for agents without running arbitrary code.
+- [ ] Preserve the distinction between a working sample, a port and a deployed application.
