@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { realpathSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { results } from "./contract.mjs";
 import { ensure, scratch } from "./system.mjs";
@@ -12,7 +13,9 @@ export async function unchanged(target) {
   if (target.workload_snapshot)
     ensure(
       isDeepStrictEqual(
-        await sourceSnapshot(resolve(target.dir, target.workload_file)),
+        await sourceSnapshot(
+          resolve(realpathSync(target.dir), target.workload_file),
+        ),
         target.workload_snapshot,
       ),
       "workload dependencies changed since capture",

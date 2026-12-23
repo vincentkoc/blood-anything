@@ -1,4 +1,22 @@
-# Run with brew ruby scripts/test_formula.rb /path/to/verified-blood.tar.gz
+# Run with brew ruby scripts/test_formula.rb BLOOD_ARCHIVE NODE_BIN
+require "open3"
+
+abort "usage: test_formula.rb BLOOD_ARCHIVE|--check-tools NODE_BIN" unless ARGV.length == 2
+node_bin = Pathname(ARGV.fetch(1)).expand_path
+abort "Node bin directory does not exist" unless node_bin.directory?
+node_bin = node_bin.realpath
+abort "Node bin directory contains a PATH separator" if node_bin.to_s.include?(File::PATH_SEPARATOR)
+%w[node npm].each do |name|
+  tool = node_bin/name
+  abort "Node bin directory must contain executable #{name}" unless tool.file? && tool.executable?
+end
+ENV["PATH"] = [node_bin, ENV.fetch("PATH")].join(File::PATH_SEPARATOR)
+node_version, _, node_status = Open3.capture3((node_bin/"node").to_s, "--version")
+major = node_version.strip[/\Av(\d+)\./, 1]&.to_i
+abort "Node 24 or newer is required by the formula harness" unless node_status.success? && major && major >= 24
+npm_version, _, npm_status = Open3.capture3((node_bin/"npm").to_s, "--version")
+abort "npm failed its version check" unless npm_status.success?
+
 $LOAD_PATH.unshift(*Dir[File.join(HOMEBREW_LIBRARY_PATH, "vendor/bundle/ruby/*/gems/minitest-*/lib")])
 require "formula_assertions"
 require "formulary"
@@ -6,7 +24,9 @@ require "json"
 require "tmpdir"
 require "fileutils"
 
-ENV["PATH"] = "#{HOMEBREW_PREFIX}/opt/node/bin:#{ENV.fetch("PATH")}"
+puts "Checked Node #{node_version.strip} and npm #{npm_version.strip}"
+exit if ARGV.first == "--check-tools"
+
 repo = Pathname(__dir__).parent
 Dir.mktmpdir("blood-formula-") do |base|
   sandbox = Pathname(base)

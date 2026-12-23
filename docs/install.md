@@ -64,7 +64,15 @@ brew test vincentkoc/blood-anything/blood-anything
 blood-anything doctor --build --language typescript
 ```
 
-The HEAD formula builds from `main` with `npm ci --ignore-scripts --omit=dev`. It installs the Node CLI, its parsers and a private copy of Blood and the standard library. It supports Apple Silicon on macOS 15+ with the Command Line Tools, and Linux ARM64 or x86-64 with Homebrew LLVM. Only `blood-anything` goes on your path. Use `blood-anything toolchain guide list` or `blood-anything toolchain guide std` for the installed compiler’s own reference. To exercise the formula without touching a tap or the Cellar, run `brew ruby scripts/test_formula.rb /path/to/blood-release.tgz` from the checkout with a matching archive. The test uses a temporary prefix and runs a complete JS port.
+The HEAD formula builds from `main` with `npm ci --ignore-scripts --omit=dev`. It installs the Node CLI, its parsers and a private copy of Blood and the standard library. It supports Apple Silicon on macOS 15+ with the Command Line Tools, and Linux ARM64 or x86-64 with Homebrew LLVM. Only `blood-anything` goes on your path. Use `blood-anything toolchain guide list` or `blood-anything toolchain guide std` for the installed compiler’s own reference.
+
+To exercise the formula without touching a tap or the Cellar, use a checkout with a matching Blood archive and Node 24+ with npm. The harness needs Homebrew's formula test gems and an explicit Node directory because Homebrew sanitizes PATH. It uses a temporary prefix and runs a complete JS port.
+
+```sh
+brew install-bundler-gems --add-groups=formula_test
+brew ruby -- scripts/test_formula.rb --check-tools "$(dirname "$(command -v node)")"
+brew ruby -- scripts/test_formula.rb /path/to/blood-release.tgz "$(dirname "$(command -v node)")"
+```
 
 ## Run without a checkout
 
