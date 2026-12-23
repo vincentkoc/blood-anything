@@ -239,6 +239,7 @@ function readBridge(dir) {
     meta?.schema === 1 && meta.format === "blood-anything/node@1",
     "expected a Node bridge; create a new workspace for a different format",
   );
+  limits(meta.int_range, meta.types);
   return { meta, source: resolve(dir, meta.source) };
 }
 
