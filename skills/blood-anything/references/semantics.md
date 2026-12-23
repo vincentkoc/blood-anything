@@ -1,4 +1,4 @@
-# Translate and review a scalar function
+# Translate and review a function
 
 ## Read the contract
 
@@ -14,6 +14,8 @@
 | Rust 2021 | Standalone `pub fn` with `rustc` 1.63+ on the Node CLI | Check `.len()` in bytes, `.chars().count()` in Unicode scalars, truncating division, ordered patterns and overflow. No Cargo resolution |
 
 For Rust, inspect private helpers as well as the public function. Inputs can use `i32`, `i64`, `bool`, `String` or `&str`. A result may also use `usize`. Keep integers in the signed 32-bit wire range. The observer enables overflow checks. Review the actual build profile. Exercise both endpoints and neighbors for each range arm, each literal alternative and the wildcard. A panic stops verification. Never suppress it to accept a port.
+
+For Rust `Option<T>` and `Result<T, E>` returns, use a single layer with supported scalar payloads. Include each variant and every failure reason. The wire distinguishes `null` from zero, false and an empty string. Compare `{ok: value}` and `{err: reason}` by tag and exact payload. Inspect `checked.variants` in `confidence --json`. Use `is_some(result)`, `is_none(result)` or `some_is(result, a0)` for options. Use `is_ok(result)`, `is_err(result)`, `ok_is(result, a0)` or `err_is(result, "too heavy")` for results. In Blood, preserve `.Some(x)`, `.None`, `.Ok(x)` and `.Err(e)`. Never turn a panic into a declared error.
 
 `--types 'str,i64,bool->str'` defines the positional schema. Use explicit types for a manual unannotated bridge. `convert --cases FILE` can infer a missing signature from observed calls. Use `--from-tests` with Python or a named JS or TypeScript ESM import. The workload must call the real function on the main thread. For Node, use a separate script, avoid query strings and make sure it finishes normally. Internal calls in the same module, other exports of the function, worker threads and subprocesses can escape capture. Inspect the recorded rows. Check aliasing and cycles if the tests behave differently with instrumentation. Capture preserves repeats, up to 10,000 calls. Starter samples are a starting point. Inspect `blood-anything coverage DIR` for constant columns and missing outcomes.
 

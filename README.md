@@ -117,7 +117,7 @@ blood-anything gate .ports/js --json
 | TypeScript | Node 24+, erasable types | Simple annotated exported functions or `--types` |
 | Ruby | Ruby 2.6+, top-level methods | `--types` |
 | Go | Go 1.19+, standalone source file | Named parameters and one scalar return |
-| Rust | `rustc` 1.63+, standalone Rust 2021 module | Public `fn`, scalar parameters and one scalar result |
+| Rust | `rustc` 1.63+, standalone Rust 2021 module | Public `fn` with scalar parameters and a scalar, `Option` or `Result` return |
 
 ```sh
 blood-anything convert examples/pricing.mts shipping .ports/ts
@@ -126,7 +126,7 @@ blood-anything convert examples/pricing.go Shipping .ports/go
 blood-anything convert examples/pricing.rs shipping .ports/rs
 ```
 
-The [Rust postage example](examples/rust) includes a private helper, string and integer patterns, branch thresholds and a separate Blood consumer.
+The [Rust postage example](examples/rust) includes a private helper, string and integer patterns, branch thresholds and a separate Blood consumer. [Port a fallible quote](docs/rust-results.md) to check both the success and exact error payloads.
 
 For a trusted JS or TypeScript workload, the Node CLI can rank observed exports and record calls directly. Review [the limits of capture](docs/rollout.md#choose-and-record) first.
 
@@ -137,7 +137,7 @@ blood-anything convert examples/pricing.mjs shipping .ports/traced --from-tests 
 
 For a Python workload, try `blood-anything convert examples/pricing.py shipping .ports/py --from-tests examples/exercise.py`. The optional Python SDK offers a separate entry point via `python3 -m blood_anything`. Keep each workspace on the frontend that created it.
 
-The function contract covers synchronous calls of fixed positive arity, with one exact type per column and a single return type. Use booleans, UTF-8 strings without NUL inputs or signed 32-bit integers carried in Blood `i64`. For partial integer domains set `--int-range LOW HIGH` on `bridge` or `go`. The gate records the restriction and the bindings enforce it on every integer input. Exceptions, side effects, objects, floats and stateful behavior are outside this contract. Throws and unsupported probes block the check.
+The function contract covers synchronous calls of fixed positive arity, with one exact type per column and a single return type. Use booleans, UTF-8 strings without NUL inputs or signed 32-bit integers carried in Blood `i64`. The Rust frontend also accepts one layer of `Option` or `Result` around these return values. For partial integer domains set `--int-range LOW HIGH` on `bridge` or `go`. The gate records the restriction and the bindings enforce it on every integer input. Exceptions, side effects, objects, floats and stateful behavior are outside this contract. Throws and unsupported probes block the check.
 
 ## Try the port in a caller
 

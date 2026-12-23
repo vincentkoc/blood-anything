@@ -46,7 +46,7 @@ Loops, dynamic dispatch, exceptions, complex scopes, unsupported calls and side 
 
 ### Standalone Rust
 
-The observer compiles a fresh Rust 2021 module with `rustc -C overflow-checks=yes`. Use `pub fn` and an ASCII identifier. Arguments can be `i32`, `i64`, `bool`, `String` or `&str`. Results can also be `usize`. Inputs and results still obey the signed 32-bit wire limit for integers. The same restriction applies when a hand port uses `--types`. The observer frames strings by byte count and checks the whole answer stream. A panic, extra output, or a wide result stops the recording.
+The observer compiles a fresh Rust 2021 module with `rustc -C overflow-checks=yes`. Use `pub fn` and an ASCII identifier. Arguments can be `i32`, `i64`, `bool`, `String` or `&str`. Results can also be `usize`. For a declared absence or failure, review [Rust Option and Result contracts](rust-results.md). Inputs and results still obey the signed 32-bit wire limit for integers. The same restriction applies when a hand port uses `--types`. The observer frames strings by byte count and checks the whole answer stream. A panic, extra output, or a wide result stops the recording.
 
 Use a self-contained source file. The observer does not resolve a Cargo workspace, conditional features, build scripts or external crates. The planner catches common external imports and file inclusions. Compilation is the final check. Choose a compiler that supports your source syntax. Review [Rust overflow checks](https://doc.rust-lang.org/rustc/codegen-options/index.html#overflow-checks) and [string length](https://doc.rust-lang.org/std/primitive.str.html#method.len) when the production build differs.
 

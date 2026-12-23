@@ -39,6 +39,8 @@ blood-anything gate .ports/html --count 200 --seed 42
 
 A rules file maps names to predicates such as `"len(result) >= len(a0)"` and `"result in [0, 795]"`. Predicates may use `result`, `a0`, `a1` and so on, scalar literals, lists or tuples for membership, comparisons, `len`, `and`, `or` and `not`. Boolean operands are all evaluated. There is no arbitrary Python execution. Each expression must reference the result and return a boolean.
 
+For a Rust `Option` or `Result`, [use the typed predicate forms](rust-results.md#state-a-rule). Test which arm returned and the precise value inside it.
+
 The command checks the recorded answers and adds the rules once to `record.json`, invalidating any previous gate. The recorded calls and answers stay unchanged. A property that fails on a fresh original answer fails the gate even if the port matches every call. Review the proposed rule with the owner. A property that holds on every sample can still be wrong.
 
 ## Limits
