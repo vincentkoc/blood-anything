@@ -1,5 +1,6 @@
 import { realpathSync, lstatSync } from "node:fs";
 import { relative, resolve } from "node:path";
+import { otherExports } from "./surface.mjs";
 import { order } from "./order.mjs";
 import { plan } from "./plan.mjs";
 import { ensure, digest } from "./system.mjs";
@@ -9,7 +10,8 @@ import { js } from "./syntax.mjs";
 export async function project([path = "."]) {
   ensure(lstatSync(path).isDirectory(), "project requires a directory");
   const root = realpathSync(path);
-  const modules = new Map();
+  const modules = new Map(),
+    unhandled = [];
   const result = await plan([root], {}, (name, parsed, generated) => {
     const module = {
       path: name,
@@ -20,6 +22,9 @@ export async function project([path = "."]) {
     };
     if (!generated) {
       try {
+        unhandled.push(
+          ...otherExports(parsed).map((item) => ({ path: name, ...item })),
+        );
         module.refs = imports(parsed);
       } catch (e) {
         module.issue = e.message;
@@ -76,6 +81,7 @@ export async function project([path = "."]) {
     steps,
     sources,
     unresolved,
+    unhandled,
     scope:
       "Static file imports in supported sources. Review external dependencies and runtime wiring separately.",
   };
