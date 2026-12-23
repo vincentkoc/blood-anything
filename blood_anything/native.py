@@ -21,27 +21,15 @@ def signature(types, result):
 def harness(code, types, result, *, entry="port"):
     fields = "\n".join(f"    a{i}: {t}" for i, t in enumerate(types))
     args = ", ".join(f"row.a{i}" for i in range(len(types)))
-    return f"""namespace replay
-
-{code}
-
-@derive(std.Json)
-priv struct Row {{
-{fields}
-}}
-
-pub fn main() needs {{ std.sys.Stdio }} fails {{ std.sys.IoError, std.Malformed, std.json.Bad }} {{
-    let buf = std.bytes.Bytes.new()
-    while std.sys.Stdio.read_in(mut buf)? > 0 {{}}
-    let text = buf.to_str()?
-    let rows: Vec<Row> = std.json.decode(text)?
-    for row in rows {{
-        let result: {result} = {entry}({args})
-        std.sys.Stdio.write_out(std.json.encode(result))?
-        std.sys.Stdio.write_out("\\n")?
-    }}
-}}
-"""
+    template = (Path(__file__).with_name("drivers") / "runner.blood.in").read_text()
+    parts = {
+        "ARGS": args,
+        "CODE": code,
+        "FIELDS": fields,
+        "ENTRY": entry,
+        "RESULT": result,
+    }
+    return re.sub(r"@(ARGS|CODE|FIELDS|ENTRY|RESULT)@", lambda m: parts[m[1]], template)
 
 
 def run(cmd, cwd, timeout, payload=b""):

@@ -1,0 +1,114 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { ensure, digest, root, run } from "./system.mjs";
+import { results } from "./contract.mjs";
+
+export function harness(code, shape, entry = "port") {
+  const content = readFileSync(
+    join(root, "blood_anything/drivers/runner.blood.in"),
+    "utf8",
+  );
+  const parts = {
+    CODE: code,
+    ENTRY: entry,
+    RESULT: shape.result,
+    ARGS: shape.types.map((_, i) => "row.a" + i).join(", "),
+    FIELDS: shape.types.map((t, i) => "    a" + i + ": " + t).join("\n"),
+  };
+  return content.replace(
+    /@(CODE|ENTRY|RESULT|ARGS|FIELDS)@/g,
+    (_, key) => parts[key],
+  );
+}
+
+export function checkCode(code) {
+  const body = code.replace(
+    /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"/g,
+    " ",
+  );
+  ensure(!/\bTODO_PORT\b/.test(body), "implement port.blood before checking");
+  ensure(
+    !/\b(needs|provide|extern|namespace)\b|\bstd\s*\.\s*(sys|os|ffi|Unsafe)\b|@(export|c_fn)\b/.test(
+      body,
+    ),
+    "pure ports cannot request effects, FFI or another namespace",
+  );
+}
+
+export function compilerVersion() {
+  const version = run("blood", ["--version"], { timeout: 10000 })
+    .toString()
+    .trim();
+  ensure(
+    /^blood 0\.0\.19(?:\s|$)/.test(version),
+    "expected Blood 0.0.19, found " + version,
+  );
+  return version;
+}
+
+export function compile(dir, { entry, tests = false, name = "runner" } = {}) {
+  const compiler = compilerVersion();
+  const execute = (...args) =>
+    run("blood", args, { cwd: dir, timeout: 120000 });
+  execute("check");
+  execute("lint");
+  execute("build", ...(entry ? [entry] : []), "-o", name);
+  const path = resolve(dir, name);
+  const binary = readFileSync(path);
+  ensure(binary.length > 0, "empty native executable");
+  if (tests) {
+    execute("test");
+    ensure(
+      binary.equals(readFileSync(path)),
+      "executable changed during native tests",
+    );
+  }
+  return { compiler, path, binary, binary_sha256: digest(binary) };
+}
+
+export function compilePort(dir, target, test) {
+  checkCode(target.code);
+  writeFileSync(
+    join(dir, "package.blood"),
+    'Package {\n    name: "replay"\n    version: "0.1.0"\n    entry: "replay.main"\n}\n',
+  );
+  writeFileSync(join(dir, "main.blood"), harness(target.code, target));
+  if (target.tests !== null)
+    writeFileSync(join(dir, "port_tests.blood"), target.tests);
+  return compile(dir, { tests: test && target.tests !== null });
+}
+
+export function decode(stdout, count, result) {
+  const text = new TextDecoder("utf-8", {
+    fatal: true,
+    ignoreBOM: true,
+  }).decode(stdout);
+  ensure(text.endsWith("\n"), "incomplete native output");
+  const lines = text.slice(0, -1).split("\n");
+  ensure(
+    count > 0 && lines.length === count,
+    "expected one native output line per call",
+  );
+  const values = lines.map((line) => {
+    if (result === "i64")
+      ensure(
+        /^-?(?:0|[1-9][0-9]*)$/.test(line),
+        "expected integral native output",
+      );
+    return JSON.parse(line);
+  });
+  results(values, count, result);
+  return values;
+}
+
+export function replay(path, rows, result) {
+  const data = rows.map((row) =>
+    Object.fromEntries(row.map((v, i) => ["a" + i, v])),
+  );
+  const output = run(path, [], {
+    input: JSON.stringify(data),
+    timeout: 15000,
+    quiet: true,
+  });
+  return decode(output, rows.length, result);
+}

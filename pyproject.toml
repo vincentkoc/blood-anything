@@ -26,4 +26,4 @@ blood-anything = "blood_anything.cli:main"
 packages = ["blood_anything"]
 
 [tool.setuptools.package-data]
-blood_anything = ["binding.mjs", "drivers/*.py", "drivers/*.go.txt", "drivers/*.rb", "drivers/*.mjs"]
+blood_anything = ["binding.mjs", "drivers/*.blood.in", "drivers/*.py", "drivers/*.go.txt", "drivers/*.rb", "drivers/*.mjs"]
