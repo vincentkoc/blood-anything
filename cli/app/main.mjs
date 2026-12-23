@@ -1,3 +1,4 @@
+import { exportApp } from "./export.mjs";
 import { randomUUID } from "node:crypto";
 import { lstatSync, mkdirSync, realpathSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -112,6 +113,11 @@ export function checkApp(dir, flags, gate) {
         ...(await inspect(loadApp(dir), flags, true)),
       };
       save(file, result);
+      if (result.status === "PASS" && result.candidate === "package")
+        save(join(dir, ".blood", "app-approval.json"), {
+          gate_id: result.gate_id,
+          receipt_sha256: fileHash(file),
+        });
       return result;
     } catch (e) {
       save(file, { ...start, status: "ERROR", error: e.message });
@@ -121,16 +127,18 @@ export function checkApp(dir, flags, gate) {
 }
 
 export async function app([operation, path, output], flags = {}) {
-  if (operation === "record") {
+  if (operation === "record" || operation === "export") {
     ensure(
       output && !flags.package && !flags.binary && flags.port === undefined,
-      "use app record MANIFEST NEW_DIR",
+      "use app record MANIFEST NEW_DIR or app export DIR NEW_DIR",
     );
-    return recordApp(path, output);
+    return operation === "record"
+      ? recordApp(path, output)
+      : exportApp(path, output);
   }
   ensure(
     !output && ["replay", "gate"].includes(operation),
-    "use app record, replay or gate",
+    "use app record, replay, gate or export",
   );
   return checkApp(path, flags, operation === "gate");
 }
@@ -138,7 +146,7 @@ export async function app([operation, path, output], flags = {}) {
 export const appCommands = {
   app: [
     "OP SOURCE_OR_DIR [NEW_DIR]",
-    "Record, replay or gate a whole app. Use app record MANIFEST NEW_DIR, then app gate DIR.",
+    "Record, replay, gate or export a whole CLI or HTTP app.",
     {
       package: {
         type: "string",

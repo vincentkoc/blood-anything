@@ -110,12 +110,16 @@ export function loadApp(dir) {
   };
 }
 
-export async function checkOriginal(target) {
-  const { spec, cwd, expected, sources } = target;
+export async function sourceCurrent({ spec, cwd, sources }) {
   ensure(
     isDeepStrictEqual(await originals(spec, cwd), sources),
     "original application source changed; record again",
   );
+}
+
+export async function checkOriginal(target) {
+  const { spec, cwd, expected, sources } = target;
+  await sourceCurrent(target);
   const observed = await observeOriginal(spec, cwd);
   const comparison = differences(expected, observed);
   ensure(
