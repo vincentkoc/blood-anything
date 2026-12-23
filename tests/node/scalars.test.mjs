@@ -14,6 +14,7 @@ test("boundary discovery preserves variable positions and Unicode widths", async
   const base = mkdtempSync(join(tmpdir(), "blood-cuts-"));
   t.after(() => rmSync(base, { recursive: true, force: true }));
   for (const [ext, code] of Object.entries({
+    rs: 'pub fn price(s:&str,n:i32)->bool {n>=5000 || s.len()>4 || s.starts_with("x")}',
     py: 'def price(s,n): return n>=5000 or len(s)>4 or s.startswith("x")',
     mjs: 'export function price(s,n) { return n>=5000 || s.length>4 || s.startsWith("x"); }',
     mts: 'export function price(s:string,n:number):boolean {return n>=5000 || s.length>4 || s.startsWith("x");}',
@@ -26,6 +27,8 @@ test("boundary discovery preserves variable positions and Unicode widths", async
     for (const [i, value] of [
       [1, 5000],
       [0, "🙂🙂"],
+      [0, "🙂a"],
+      [0, "猫a"],
       [0, "éééé"],
       [0, "x"],
     ]) {

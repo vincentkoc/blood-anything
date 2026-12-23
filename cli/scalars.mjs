@@ -86,7 +86,7 @@ function member(node) {
   if (node.type === "call" || node.type === "call_expression")
     node = field(node, "function") ?? node;
   return [
-    field(node, "object") ?? field(node, "operand"),
+    field(node, "object") ?? field(node, "operand") ?? field(node, "value"),
     (
       field(node, "property") ??
       field(node, "attribute") ??
@@ -97,7 +97,11 @@ function member(node) {
 
 function asLength(node) {
   const [receiver, method] = member(node);
-  if (["length", "size"].includes(method)) return receiver;
+  if (["length", "size", "len"].includes(method)) return receiver;
+  if (method === "count" && receiver?.type === "call_expression") {
+    const [text, operation] = member(receiver);
+    if (operation === "chars") return text;
+  }
   if (field(node, "function")?.text === "len" && field(node, "arguments"))
     return kids(field(node, "arguments"))[0];
 }
@@ -125,7 +129,9 @@ function* targets(fn) {
           yield [length, text];
     } else if (
       i >= 0 &&
-      ["string", "interpreted_string_literal"].includes(other.type)
+      ["string", "interpreted_string_literal", "string_literal"].includes(
+        other.type,
+      )
     ) {
       try {
         yield* strings(i, stringValue(other, fn.language));
@@ -149,7 +155,9 @@ function* targets(fn) {
       const needle = args[0];
       if (
         needle &&
-        ["string", "interpreted_string_literal"].includes(needle.type)
+        ["string", "interpreted_string_literal", "string_literal"].includes(
+          needle.type,
+        )
       ) {
         try {
           yield* strings(index(arg), stringValue(needle, fn.language));

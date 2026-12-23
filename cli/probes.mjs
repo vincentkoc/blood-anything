@@ -88,6 +88,10 @@ export function lengthEdges(n) {
     if (m < 0) continue;
     for (const ch of ["a", "é", "🙂"]) out.add(ch.repeat(m));
     out.add("🙂".repeat(Math.floor(m / 2)) + "a".repeat(m % 2));
+    for (const ch of ["🙂", "猫", "é"]) {
+      const width = Buffer.byteLength(ch);
+      out.add(ch.repeat(Math.floor(m / width)) + "a".repeat(m % width));
+    }
     out.add("e\u0301".repeat(Math.floor(m / 2)) + "a".repeat(m % 2));
   }
   return [...out];
