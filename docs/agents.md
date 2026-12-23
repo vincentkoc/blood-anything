@@ -6,6 +6,12 @@ Read the installed workflow anywhere with `blood-anything guide`. Choose `semant
 
 For a repeatable trial, [grade a submitted port](skill-evaluation.md) in a disposable project. The three tasks cover Unicode, recovery from a failed gate and a Rust port with native tests.
 
+## Check an independent build
+
+> Use $blood-anything to check the trusted sample and candidate I supplied. Use the digest from the original job. Report the scope, calls checked and any mismatch group. Leave the live workspace and routing untouched.
+
+See [the two-job walkthrough](contracts.md) for how to create, transfer and verify these inputs. Only the source job can tell you whether the live gate is still current.
+
 ## Ask for an assessment
 
 > Use $blood-anything to list unsupported exports, propose the first small boundary and identify missing checks. Do not execute project code.

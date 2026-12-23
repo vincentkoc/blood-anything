@@ -20,7 +20,11 @@ Only `gate DIR` publishes a runner for callers. It first marks `gate.json` as ru
 
 `bridge.json` identifies the original and the local files resolved through supported imports. `record.json` adds the original runtime, input digest, recorded answers and frozen rules. `baseline.json` binds those two files and remembers the strongest successful probe budget and number of executed native tests. Removing tests or requesting fewer probes cannot renew approval. The default count automatically rises to the saved minimum.
 
+Delivery requires a regular file with execute permission at the approved runner path. The same rule applies to the checked app executable. A matching digest alone cannot compensate for a lost mode bit. Rebuild and gate the candidate again if an executable was lost in transit.
+
 The gate requires a real, uncached native test run whenever `port_tests.blood` is present. The passing `.blood/probes.json` holds the exact private comparison rows and answers. A separate receipt ties the gate to that sequence, the implementation and the executable. A library export compiles its own package consumer and replays the same rows. Exports contain no recording files.
+
+To [check a candidate in another job](contracts.md), use `contract save` to copy a private sample and communicate its digest separately. Replay results cannot authorize a new export.
 
 ## Repair a failure
 

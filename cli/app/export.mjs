@@ -1,4 +1,4 @@
-import { lstatSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { requireCleanRecheck } from "../recheck.mjs";
 import { currentVerifier } from "../verifier.mjs";
@@ -6,6 +6,7 @@ import { loadApp, sourceCurrent } from "./record.mjs";
 import { locked, fileHash } from "../workspace.mjs";
 import {
   ensure,
+  requireExecutable,
   newDirectory,
   readJson,
   write,
@@ -37,10 +38,7 @@ export function exportApp(dir, output) {
     );
     await sourceCurrent(target);
     const path = join(dir, ".blood", "app");
-    ensure(
-      lstatSync(path).isFile(),
-      "expected an approved application executable",
-    );
+    requireExecutable(path);
     const bytes = readFileSync(path);
     ensure(
       digest(bytes) === gate.binary_sha256 &&

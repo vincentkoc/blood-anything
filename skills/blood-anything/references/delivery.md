@@ -11,6 +11,12 @@ Read `blood-anything confidence DIR --json` before handing off. Preserve its dom
 
 Exports are independent copies. Disabling a live wrapper does not revoke a copied executable or source library. Keep a rollback copy of the previous deployment for an authorized rollout.
 
+## Check a pinned sample
+
+Use `contract save DIR NEW_FILE --json` on a trusted Node workspace. The status must be `SAVED`. Keep the sample private. It includes arguments, answers, native tests and properties. Send the digest through a separate trusted job output. The `recording` scope covers captured rows and retained failures. A current passing gate saves `gate` scope with all probes and exact client pins.
+
+In the checking job, inspect with `contract inspect FILE --sha256 HASH`. For trusted code, run `contract check FILE PORT_BLOOD --sha256 HASH` to compile and test a candidate. For the exported Node bundle, use `contract client FILE EXPORT_DIR --sha256 HASH` on the export's OS and architecture. This requires a gate sample and checks the existing files without rebuilding. Report `scope`, `candidate`, `matched`, `total`, any mismatch group, and `approval: false`. Recheck the live gate before delivery. If the trusted digest is missing, obtain it from the source job before executing the sample.
+
 ## Evaluate cost
 
 Use `blood-anything worth-it ROOT SCRIPT` on a trusted representative Python or ESM workload before optimizing. Inclusive times overlap. Do not add speedup ceilings. `blood-anything bench DIR --rounds 5 --cases cases.json` compares paired, verified batches including startup and transport. The Node CLI builds Rust and Go observers outside timed regions. It alternates which side goes first, checks every answer and omits a warm-up pair. Without `--cases` the full approved sequence is timed. A bad custom case can invalidate a sampled pass. The separate Python SDK includes Go compilation. Report the measured workload and cost scope. Measure the actual application before claiming an end-to-end speedup.

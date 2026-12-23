@@ -1,6 +1,6 @@
 ---
 name: blood-anything
-description: Convert Python, JavaScript, TypeScript, Ruby, Go or Rust functions to the Blood programming language. Use for planning a migration, translating or repairing a port, verifying native behavior against the original, exporting Blood libraries, or comparing CLI and local HTTP apps.
+description: Convert Python, JavaScript, TypeScript, Ruby, Go or Rust functions to the Blood programming language. Use for planning a migration, translating or repairing a port, verifying native behavior against the original, checking pinned samples across build jobs, exporting Blood libraries, or comparing CLI and local HTTP apps.
 ---
 
 # Port code to Blood
@@ -12,6 +12,7 @@ Preserve the original as the behavioral reference. Deliver readable Blood source
 - **Try an installed example.** Use `blood-anything demo NEW_DIR --prepare-only` to inspect a shipping port, or add `--example inventory` for Rust or `--example shop` for a whole command. Read the generated README. Omit `--prepare-only` in a fresh directory to exercise the native checks. Example results apply only to their fixtures.
 - **Assess a project.** Start with `blood-anything summary ROOT --json` or the read-only `blood_summary` MCP tool. Use `project` and `plan` for local detail. For a portfolio or multi-package application follow [project planning](references/projects.md). Inspect the source, dependencies, skipped files and risk flags. A static decision says whether a draft can be generated. It does not establish purity, correctness or speed. For an assessment alone, stop before executing project code.
 - **Resume a function.** Run `blood-anything brief DIR --json`. Read `PORT.md`, inspect the files, and use the suggested argv for the next check. Review coverage warnings even after a pass. For string lengths, check multibyte and supplementary characters at each threshold. Respect existing work. Check the recorded runtime and local imports. Respect a busy writer and the strongest successful test budget. A changed baseline needs a new recording in a different directory.
+- **Verify an artifact in another job.** Read “Check a pinned sample” in [the delivery guide](references/delivery.md). Obtain the expected SHA-256 through a separate trusted channel. Check the requested artifact and report the sample scope. Never promote an offline result to a live gate.
 - **Check a revision.** For a trusted replacement, run `blood-anything drift DIR --source FILE`. For a live recheck use `drift DIR`. A changed answer blocks delivery of the live port. Preserve the original recording. Use `fuzz DIR` to challenge an approved port beyond its sample. See [verification](references/verification.md) for how to count and report the extra calls.
 - **Convert a function.** Follow the steps below. Read [language semantics](references/semantics.md) when reviewing generated code, writing a manual port or diagnosing a mismatch.
 - **Port an entire command or HTTP server.** Follow [app contracts](references/apps.md). Implement the Blood application and check its observable behavior. A passing function alone cannot establish application parity.

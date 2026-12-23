@@ -28,6 +28,9 @@ test("native verifier drill requires specific fault classifications and successf
     "correct implementation",
     "approved repair",
     "interrupted approval",
+    "independent client replay",
+    "altered offline evidence",
+    "offline threshold mismatch",
   ]) {
     assert.ok(result.checks.some((row) => row.scenario === scenario));
   }

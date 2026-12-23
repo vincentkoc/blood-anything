@@ -33,16 +33,31 @@ export function wireContract({ target, report }) {
   };
 }
 
-export function bundle(dir, destination) {
-  const approval = approved(dir);
-  const data = readFileSync(approval.path);
-  const binding = readFileSync(join(root, "blood_anything", "binding.mjs"));
-  const contract = {
+export function bundleContract(approval) {
+  return {
     ...wireContract(approval),
     binary_sha256: approval.report.binary_sha256,
     platform: process.platform,
     arch: process.arch,
   };
+}
+
+export function bindingFiles(contract) {
+  const files = {
+    "index.mjs": readFileSync(join(root, "blood_anything", "binding.mjs")),
+  };
+  if (contract.schema === 2)
+    files["outcomes.mjs"] = readFileSync(
+      new URL("./outcomes.mjs", import.meta.url),
+    );
+  return files;
+}
+
+export function bundle(dir, destination) {
+  const approval = approved(dir);
+  const data = readFileSync(approval.path);
+  const contract = bundleContract(approval);
+  const bindings = bindingFiles(contract);
   ensure(
     digest(data) === contract.binary_sha256 &&
       approved(dir).report.gate_id === contract.gate_id,
@@ -50,12 +65,8 @@ export function bundle(dir, destination) {
   );
   newDirectory(destination);
   write(join(destination, "runner"), data, 0o700);
-  write(join(destination, "index.mjs"), binding);
-  if (contract.schema === 2)
-    write(
-      join(destination, "outcomes.mjs"),
-      readFileSync(new URL("./outcomes.mjs", import.meta.url)),
-    );
+  for (const [name, bytes] of Object.entries(bindings))
+    write(join(destination, name), bytes);
   save(join(destination, "contract.json"), contract);
   return { status: "EXPORTED", directory: destination, ...contract };
 }

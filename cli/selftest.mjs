@@ -1,3 +1,5 @@
+import { contract, readContract } from "./portable.mjs";
+import { bundle } from "./deliver.mjs";
 import { outcomeControls } from "./rust/controls.mjs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -31,6 +33,38 @@ function change(file, data, verify) {
   }
 }
 
+async function offlineControls(base, dir, check) {
+  const captured = join(base, "contract.json");
+  const client = join(base, "exported");
+  const { sha256 } = await contract(["save", dir, captured]);
+  bundle(dir, client);
+  const approvedClient = await contract(["client", captured, client], {
+    sha256,
+  });
+  check(
+    "independent client replay",
+    approvedClient.status === "PASS" &&
+      approvedClient.matched === 27 &&
+      approvedClient.approval === false,
+  );
+  check(
+    "altered offline evidence",
+    change(captured, "{}", () =>
+      expectedError(() => readContract(captured, sha256), /digest differs/),
+    ),
+  );
+  const wrong = await contract(["check", captured, sample("wrong.blood")], {
+    sha256,
+  });
+  check(
+    "offline threshold mismatch",
+    wrong.status === "FAIL" &&
+      wrong.matched === 26 &&
+      wrong.mismatch?.group === "near" &&
+      wrong.approval === false,
+  );
+}
+
 async function drill(base, language, controls) {
   const { source, name } = pricing(language);
   const src = join(base, source),
@@ -55,6 +89,7 @@ async function drill(base, language, controls) {
   );
   check("altered answers", canary([dir]).rejected === 27);
   if (language === "javascript") {
+    await offlineControls(base, dir, check);
     const corrupt = (file, data, rule) =>
       change(path(file), data, () => expectedError(() => approved(dir), rule));
     check(

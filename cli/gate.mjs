@@ -10,7 +10,15 @@ import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { existsSync, mkdirSync, lstatSync } from "node:fs";
 import { join } from "node:path";
-import { ensure, readJson, save, scratch, write, version } from "./system.mjs";
+import {
+  ensure,
+  readJson,
+  save,
+  scratch,
+  write,
+  version,
+  requireExecutable,
+} from "./system.mjs";
 import { inputDigest, inputs, results } from "./contract.mjs";
 import { fileHash, load, locked } from "./workspace.mjs";
 import {
@@ -270,10 +278,8 @@ export function approved(dir) {
     );
   }
   const path = join(runtime, "runner");
-  ensure(
-    lstatSync(path).isFile() && fileHash(path) === report.binary_sha256,
-    "approved runner changed",
-  );
+  requireExecutable(path);
+  ensure(fileHash(path) === report.binary_sha256, "approved runner changed");
   ensure(
     !existsSync(join(dir, ".writer")) &&
       isDeepStrictEqual(readJson(join(runtime, "approval.json")), proof) &&

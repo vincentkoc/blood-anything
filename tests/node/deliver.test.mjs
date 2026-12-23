@@ -2,7 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 import { join } from "node:path";
-import { readdirSync, writeFileSync, rmSync } from "node:fs";
+import {
+  readdirSync,
+  writeFileSync,
+  rmSync,
+  chmodSync,
+  existsSync,
+} from "node:fs";
 import { bundle, call } from "../../cli/deliver.mjs";
 import { gate } from "../../cli/gate.mjs";
 import { fixture } from "./fixture.mjs";
@@ -16,6 +22,12 @@ test("host bundle works offline and only includes a binding, executable and wire
   await gate(dir, { seed: 17, count: 5 });
   assert.deepEqual(call(dir, [[-1], [3]]), [false, true]);
   assert.throws(() => call(dir, [[5]]), /outside/);
+  const runner = join(dir, ".blood", "runner");
+  chmodSync(runner, 0o600);
+  assert.throws(() => bundle(dir, out), /execution permission/);
+  assert.throws(() => call(dir, [[4]]), /execution permission/);
+  assert(!existsSync(out));
+  chmodSync(runner, 0o700);
   const receipt = bundle(dir, out);
   assert.equal(receipt.arch, process.arch);
   assert.deepEqual(readdirSync(out).sort(), [
