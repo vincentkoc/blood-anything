@@ -13,3 +13,4 @@ Initial release preparation. Registry publication and a stable Homebrew formula 
 - Resolve stored source, workload and application references from the physical workspace directory so symlinked project paths work across recording, native calls and grading.
 - Match workload facade hooks to Node's physical module URLs so imports through symlinked paths retain capture and profiling without changing the original module's exports or URL.
 - Install Homebrew's optional formula test gems on fresh macOS CI runners before isolated formula verification.
+- Pass and validate the harness's Node and npm directory explicitly across Homebrew's environment filtering, with a tools-only preflight before the native suites.
