@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 import { approved, compileAndRun } from "./gate.mjs";
 import { load, readUtf8 } from "./workspace.mjs";
 import { required, compare, compareProperties, unchanged } from "./compare.mjs";
-import { inputs, results } from "./contract.mjs";
+import { inputs, results, rangeNotice } from "./contract.mjs";
 import { verifyRegressions, regressions } from "./regressions.mjs";
 import { evaluate, validateRules } from "./properties.mjs";
 import { saveNew } from "./junit.mjs";
@@ -91,6 +91,7 @@ function summary(doc, sha256) {
     sha256,
     approval: false,
     client_pinned: Boolean(doc.client),
+    int_range: doc.int_range,
     total: doc.calls.length,
     groups: doc.groups,
     types: doc.types,
@@ -294,7 +295,8 @@ export function renderContract(report) {
       report.scope +
       " sample  " +
       report.total +
-      " calls",
+      " calls" +
+      rangeNotice(report.int_range),
     "SHA-256 " + report.sha256,
   ];
   if (report.status === "SAVED") {

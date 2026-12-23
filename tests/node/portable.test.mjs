@@ -9,11 +9,11 @@ import {
   writeFileSync,
   lstatSync,
 } from "node:fs";
-import { project } from "./fixture.mjs";
+import { fixture, project } from "./fixture.mjs";
 import { prepare, record } from "../../cli/workspace.mjs";
 import { convert } from "../../cli/convert.mjs";
 import { root, save, digest, readJson } from "../../cli/system.mjs";
-import { contract } from "../../cli/portable.mjs";
+import { contract, renderContract } from "../../cli/portable.mjs";
 
 async function recording(t) {
   const { base, dir, src } = project(t);
@@ -126,4 +126,23 @@ test("approved samples include every probe and keep tests, predicates and tagged
   assert.equal(result.native_test_count, 2);
   assert.equal(result.property_failure, false);
   assert(!existsSync(dir));
+});
+
+test("private contract receipts disclose the range at every replay stage", async (t) => {
+  const { base, dir } = await fixture(t, undefined, { "int-range": "-1..1" });
+  const path = join(base, "sample.json");
+  const saved = await contract(["save", dir, path]);
+  const flags = { sha256: saved.sha256 };
+  for (const report of [
+    saved,
+    await contract(["inspect", path], flags),
+    await contract(["check", path, join(dir, "port.blood")], flags),
+  ]) {
+    assert.deepEqual(report.int_range, [-1, 1]);
+    assert.match(
+      renderContract(report).split("\n")[0],
+      /\[integer inputs -1\.\.1\]/,
+    );
+    assert.equal(report.approval, false);
+  }
 });
