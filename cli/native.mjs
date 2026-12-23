@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { ensure, digest, root, run } from "./system.mjs";
+import { nativeValue } from "./outcomes.mjs";
 import { results } from "./contract.mjs";
 
 export function harness(code, shape, entry = "port") {
@@ -109,14 +110,7 @@ export function decode(stdout, count, result) {
     count > 0 && lines.length === count,
     "expected one native output line per call",
   );
-  const values = lines.map((line) => {
-    if (result === "i64")
-      ensure(
-        /^-?(?:0|[1-9][0-9]*)$/.test(line),
-        "expected integral native output",
-      );
-    return JSON.parse(line);
-  });
+  const values = lines.map((line) => nativeValue(line, result));
   results(values, count, result);
   return values;
 }
