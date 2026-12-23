@@ -1,3 +1,4 @@
+import { rustObserve } from "./rust/driver.mjs";
 import { randomBytes } from "node:crypto";
 import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -18,7 +19,8 @@ const programs = {
 
 export function runtimeVersion(lang) {
   if (js(lang)) return "node " + process.version;
-  const cmd = lang === "go" ? "go" : programs[lang]?.[0];
+  const cmd =
+    lang === "rust" ? "rustc" : lang === "go" ? "go" : programs[lang]?.[0];
   ensure(cmd, "unsupported language");
   return run(cmd, [lang === "go" ? "version" : "--version"], { timeout: 10000 })
     .toString()
@@ -52,6 +54,11 @@ export function observe(source, name, rows, shape, range) {
   inputs(rows, shape, range);
   const path = realpathSync(source);
   const lang = languageFor(path);
+  if (lang === "rust") {
+    const values = rustObserve(path, name, rows, shape);
+    results(values, rows.length, shape.result);
+    return values;
+  }
   const token = randomBytes(16).toString("hex");
   const exec = (exe, args, payload) =>
     run(exe, args, {

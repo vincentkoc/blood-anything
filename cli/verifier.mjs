@@ -32,7 +32,7 @@ export function verifier() {
   const inputs = Object.create(null);
   for (const dir of ["cli", "blood_anything/drivers"]) {
     for (const file of readdirSync(join(root, dir), { recursive: true })) {
-      if (!/\.(mjs|py|rb|go\.txt|blood\.in)$/.test(file)) continue;
+      if (!/\.(mjs|py|rb|go\.txt|rs\.in|blood\.in)$/.test(file)) continue;
       inputs[dir + "/" + file] = digest(readFileSync(join(root, dir, file)));
     }
   }
