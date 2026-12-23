@@ -1,3 +1,4 @@
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { digest, ensure } from "./system.mjs";
@@ -71,13 +72,17 @@ function packageRoots(path) {
   return { dirs, base: dir };
 }
 
+function localURL(spec) {
+  return typeof spec === "string" && /^(?:\.{1,2}\/|\/|file:)/.test(spec);
+}
+
 export function resolveLocal(path, ref) {
   if (!ref.spec) return null;
   const lang = languageFor(path);
   const base = dirname(path);
   let paths = [];
-  if (js(lang) && ref.spec.startsWith(".")) {
-    const target = resolve(base, ref.spec);
+  if (js(lang) && localURL(ref.spec)) {
+    const target = fileURLToPath(new URL(ref.spec, pathToFileURL(path)));
     paths = [
       target,
       ...[".js", ".mjs", ".ts", ".mts"].flatMap((ext) => [
@@ -145,7 +150,7 @@ export async function sourceSnapshot(source) {
       if (resolved) pending.add(resolved);
       else if (ref.kind === "dynamic")
         warnings.add("dynamic imports are not fingerprinted");
-      else if (ref.spec?.startsWith(".") && js(languageFor(path)))
+      else if (localURL(ref.spec) && js(languageFor(path)))
         throw new Error("unresolved local dependency at line " + ref.line);
       else if (!ref.spec?.startsWith("node:"))
         warnings.add(
