@@ -1,6 +1,8 @@
 import { join } from "node:path";
 import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
+import { app } from "./app/main.mjs";
+import { compose } from "./compose.mjs";
 import { batch } from "./batch.mjs";
 import { call } from "./deliver.mjs";
 import { approved } from "./gate.mjs";
@@ -44,9 +46,85 @@ async function inventory(dir, work) {
   };
 }
 
+async function shop(dir, work) {
+  const path = (...parts) => join(dir, ...parts);
+  const checkout = path("checkout"),
+    receipt = path("app-check"),
+    release = path("release");
+  const project = compose([work, path("source", "checkout.blood"), checkout], {
+    name: "checkout",
+  });
+  const counts = project.libraries.map((row) => row.consumer_matches);
+  ensure(
+    isDeepStrictEqual(counts, [45, 43]),
+    "expected both independent callers to match 88 calls",
+  );
+  await app(["record", path("source", "commands.json"), receipt]);
+  const gate = await app(["gate", receipt], { package: checkout });
+  ensure(
+    gate.status === "PASS" && gate.total === 8 && gate.matched === 8,
+    "checkout did not match the original command",
+  );
+  const output = await app(["export", receipt, release]);
+  ensure(
+    output.binary_sha256 === gate.binary_sha256,
+    "export differs from the tested checkout",
+  );
+  const replay = await app(["replay", receipt], {
+    binary: join(release, "app"),
+  });
+  ensure(
+    replay.status === "PASS" && replay.matched === gate.matched,
+    "exported app failed offline replay",
+  );
+  return {
+    consumer_matches: counts[0] + counts[1],
+    app_matches: replay.matched,
+    exports: ["release"],
+    result:
+      "Checked two libraries on 88 calls. The exported checkout matched all 8 command cases.",
+  };
+}
+
 const examples = {
+  shop: {
+    path: "shop",
+    language: "typescript + javascript",
+    files: [
+      "accounts.json",
+      "benefits.mts",
+      "checkout.blood",
+      "commands.json",
+      "coupons.json",
+      "entry.mjs",
+      "fees.mjs",
+      "manifest.json",
+    ],
+    outputs: ["work", "checkout", "app-check", "release"],
+    instructions: [
+      "# Convert a checkout command",
+      "",
+      "The TypeScript account check counts UTF-16 units. Four emoji qualify even though there are only four Unicode code points. JavaScript computes the fee. Review source/checkout.blood, which connects both translated libraries.",
+      "",
+      "```sh",
+      "blood-anything project source",
+      "blood-anything batch source/manifest.json work",
+      "blood-anything compose work source/checkout.blood checkout --name checkout",
+      "blood-anything app record source/commands.json app-check",
+      "blood-anything app gate app-check --package checkout",
+      "blood-anything app export app-check release",
+      "blood-anything app replay app-check --binary release/app",
+      "./release/app guest expired",
+      "./release/app '🙂🙂🙂🙂'",
+      "```",
+      "",
+      "The last two invocations print 795 and 0. The exported binary runs on this platform without the sources or the converter.",
+    ],
+    run: shop,
+  },
   inventory: {
     path: "rust/inventory",
+    outputs: ["work", "stock"],
     language: "rust",
     files: [
       "reserve.rs",
@@ -92,7 +170,10 @@ export async function projectDemo(dir, flags) {
   newDirectory(dir);
   newDirectory(source);
   for (const [name, data] of files) write(join(source, name), data);
-  write(join(dir, ".gitignore"), "/*\n!/source/\n!/README.md\n!/.gitignore\n");
+  write(
+    join(dir, ".gitignore"),
+    scenario.outputs.map((name) => "/" + name + "/\n").join(""),
+  );
   write(
     join(dir, "README.md"),
     [
