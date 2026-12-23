@@ -1,3 +1,4 @@
+import { rustMatch } from "./rust/match.mjs";
 import { header, typeName } from "./contract.mjs";
 import { field, functions, js, kids, select } from "./syntax.mjs";
 import {
@@ -322,6 +323,9 @@ class Emitter {
           parts.length === 1 ? parts[0] : "(" + parts.join(" && ") + ")",
         );
       }
+      case "match_expression":
+        if (this.lang !== "rust") reject(node);
+        return rustMatch(node, emit);
       case "type_cast_expression": {
         const value = emit(required(node, "value"));
         if (

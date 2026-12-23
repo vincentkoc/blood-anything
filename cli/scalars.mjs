@@ -48,7 +48,7 @@ export function stringValue(node, language) {
 }
 
 export function numberValue(node) {
-  if (!/^(0|[1-9][0-9]*)$/.test(node.text) || !int32(Number(node.text)))
+  if (!/^-?(0|[1-9][0-9]*)$/.test(node.text) || !int32(Number(node.text)))
     reject(node, "expected a signed 32-bit decimal integer");
   return Number(node.text);
 }
