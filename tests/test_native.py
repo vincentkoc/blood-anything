@@ -8,6 +8,16 @@ from blood_anything import native
 
 
 class RunnerTests(unittest.TestCase):
+    @patch("platform.system", return_value="Linux")
+    def test_compiler_target_is_scoped_to_x86_64(self, system):
+        env = {"LANG": "C"}
+        with patch("platform.machine", return_value="x86_64"):
+            self.assertEqual(native.compiler_env(env), {**env, "BLOOD_CPU": "generic"})
+            selected = {**env, "BLOOD_CPU": "custom"}
+            self.assertIs(native.compiler_env(selected), selected)
+        with patch("platform.machine", return_value="aarch64"):
+            self.assertIs(native.compiler_env(env), env)
+
     def test_shared_template_emits_scalars_and_leaves_user_markers_alone(self):
         text = native.harness("// @WRITE@", ["bool"], "i64")
         self.assertEqual(text.count("@WRITE@"), 1)

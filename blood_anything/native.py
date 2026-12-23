@@ -2,6 +2,7 @@
 
 import json
 import os
+import platform
 import re
 import subprocess
 from pathlib import Path
@@ -36,7 +37,19 @@ def harness(code, types, result, *, entry="port"):
     )
 
 
+def compiler_env(env):
+    if (
+        platform.system() == "Linux"
+        and platform.machine().lower() in ("x86_64", "amd64")
+        and not env.get("BLOOD_CPU")
+    ):
+        return {**env, "BLOOD_CPU": "generic"}
+    return env
+
+
 def run(cmd, cwd, timeout, payload=b"", *, env=None):
+    if cmd[0] == "blood":
+        env = compiler_env(os.environ if env is None else env)
     p = subprocess.run(
         cmd,
         check=False,

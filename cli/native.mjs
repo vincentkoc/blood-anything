@@ -1,3 +1,4 @@
+import { compilerEnv } from "./toolchain/environment.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { ensure, digest, root, run } from "./system.mjs";
@@ -66,7 +67,7 @@ export function compilerVersion() {
 export function compile(dir, { entry, tests = false, name = "runner" } = {}) {
   const compiler = compilerVersion();
   const execute = (...args) =>
-    run("blood", args, { cwd: dir, timeout: 120000 });
+    run("blood", args, { cwd: dir, timeout: 120000, env: compilerEnv() });
   execute("check");
   execute("lint");
   execute("build", ...(entry ? [entry] : []), "-o", name);
@@ -79,7 +80,7 @@ export function compile(dir, { entry, tests = false, name = "runner" } = {}) {
       run("blood", ["test", "--json", "--engine", "native"], {
         cwd: dir,
         timeout: 120000,
-        env: { ...process.env, BLOOD_NO_VERDICT_CACHE: "1" },
+        env: { ...compilerEnv(), BLOOD_NO_VERDICT_CACHE: "1" },
       }),
     );
     ensure(
