@@ -1,3 +1,5 @@
+![Blood’s red mascot points to a taller pulse on one of two otherwise matching monitors.](docs/assets/signal-check.jpg)
+
 # Blood Anything
 
 Port a function to [Blood](https://github.com/anomalyco/blood) and check the native binary against the program it replaces. Start with Python, JavaScript or TypeScript. No model API, no runtime dependencies beyond the tools below, no automatic cutover.
