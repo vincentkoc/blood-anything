@@ -28,7 +28,36 @@ def main():
                 )
             return json.loads(result.stdout)
 
-        cli("doctor")
+        doctor = cli("doctor")
+        if not all(doctor["automatic_translation"].values()):
+            raise SystemExit("wheel smoke requires the convert extra")
+        plan = cli(
+            "plan",
+            "examples/pricing.mjs",
+            "--function",
+            "shipping",
+            "--types",
+            "i64,bool->i64",
+        )
+        if plan["counts"] != {"automatic": 1}:
+            raise SystemExit("could not plan JavaScript conversion")
+        generated = cli(
+            "convert",
+            "examples/pricing.mjs",
+            "shipping",
+            "js",
+            "--cases",
+            "examples/cases.json",
+            "--seed",
+            "7",
+        )
+        if generated["translation"] != "automatic" or generated["matched"] != 103:
+            raise SystemExit("incomplete automatic conversion")
+        if cli("brief", "js")["stage"] != "passed":
+            raise SystemExit("failed to resume approved conversion")
+        package = cli("library", "js", "fees", "--name", "fees")
+        if package["consumer_matches"] != 103:
+            raise SystemExit("independent library output differed")
         cli(
             "bridge",
             "examples/pricing.py",
@@ -96,7 +125,7 @@ def main():
         cli("app", "record", "examples/app/cli.json", "greeter")
         cli("app", "gate", "greeter", "--package", "examples/app/blood")
         print(
-            "Installed wheel passed: counterexample, repair, properties, native tests, routing, export, html.escape, app"
+            "Installed wheel passed: planning, automatic JS, Blood library, counterexample, repair, properties, native tests, routing, export, html.escape, app"
         )
 
 
