@@ -6,7 +6,7 @@ import { fileHash, objectHash } from "../workspace.mjs";
 import { sourceSnapshot } from "../dependencies.mjs";
 import { languageFor } from "../syntax.mjs";
 import { observeHttp } from "./http.mjs";
-import { observeCli, validate, differences } from "./cases.mjs";
+import { observeCli, validate, differences, checkFields } from "./cases.mjs";
 
 async function originals(spec, cwd) {
   const files = [];
@@ -78,7 +78,47 @@ export async function recordApp(file, dir) {
   };
 }
 
-export function loadApp(dir) {
+function bytes(value) {
+  return (
+    typeof value === "string" &&
+    Buffer.from(value, "base64").toString("base64") === value
+  );
+}
+
+function validateObservation(spec, row) {
+  if (spec.kind === "cli") {
+    checkFields(row, ["exit", "stdout", "stderr"]);
+    ensure(
+      Number.isInteger(row.exit) &&
+        row.exit >= 0 &&
+        row.exit <= 255 &&
+        bytes(row.stdout) &&
+        bytes(row.stderr),
+      "invalid CLI observation",
+    );
+    return;
+  }
+  checkFields(row, ["status", "headers", "body"]);
+  const names = (spec.compare_headers ?? ["content-type", "location"]).map(
+    (n) => n.toLowerCase(),
+  );
+  checkFields(row.headers, names);
+  ensure(
+    Number.isInteger(row.status) &&
+      row.status >= 100 &&
+      row.status <= 999 &&
+      bytes(row.body) &&
+      names.every(
+        (n) =>
+          Object.hasOwn(row.headers, n) &&
+          Array.isArray(row.headers[n]) &&
+          row.headers[n].every((v) => typeof v === "string"),
+      ),
+    "invalid HTTP observation",
+  );
+}
+
+export function appSample(dir) {
   const file = join(dir, "app.json");
   const baseline = readJson(join(dir, "app-baseline.json"));
   ensure(
@@ -97,17 +137,18 @@ export function loadApp(dir) {
       meta.expected.length === baseline.cases,
     "invalid app observations",
   );
+  for (const row of meta.expected) validateObservation(meta.spec, row);
+  return { ...meta, dir, recording_sha256: baseline.recording_sha256 };
+}
+
+export function loadApp(dir) {
+  const meta = appSample(dir);
   const path = resolve(dir, meta.manifest);
   ensure(
     fileHash(path) === meta.sha256,
     "application manifest changed; make a new recording",
   );
-  return {
-    ...meta,
-    dir,
-    cwd: dirname(path),
-    recording_sha256: baseline.recording_sha256,
-  };
+  return { ...meta, cwd: dirname(path) };
 }
 
 export async function sourceCurrent({ spec, cwd, sources }) {
