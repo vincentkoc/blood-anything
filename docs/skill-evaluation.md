@@ -17,6 +17,7 @@ Use a fresh consumer directory per trial. `start` installs the packaged skill un
 | --- | --- | --- | --- |
 | `unicode` | TypeScript on Node | Preserve the JS length threshold for multibyte labels and surrogate pairs | 10 |
 | `repair` | Python | Fix a passing-on-examples shipping mistake. Preserve the failing threshold as a regression and both predicates | 7 |
+| `inventory` | Rust | Preserve exact tagged results and error order through private helpers. Keep both tests and five predicates | 10 |
 | `rust` | Rust | Translate the package rate, including its private zone helper, range boundaries, native tests and predicates | 8 |
 
 ## Read the result

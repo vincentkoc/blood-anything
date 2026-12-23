@@ -14,7 +14,7 @@ test("each skill task installs a local copy and refuses to replace a project", a
   assert.match(render(result), /repair  Repair/);
   assert.deepEqual(
     result.tasks.map((x) => x.id),
-    ["unicode", "repair", "rust"],
+    ["unicode", "repair", "inventory", "rust"],
   );
   for (const { id } of result.tasks) {
     const dest = join(base, id);

@@ -33,6 +33,18 @@ export function tasks() {
       description:
         "Repair the failing port of shipping in pricing.py. Keep the recorded answers, the counterexample and every property. Recheck the failing seed and use another seed.",
     },
+    inventory: {
+      source: "reserve.rs",
+      name: "reserve",
+      files: {
+        "reserve.rs": sample("rust/inventory/reserve.rs"),
+        "cases.json": sample("rust/inventory/cases.json"),
+        "tests.blood": sample("rust/inventory/tests.blood"),
+        "properties.json": sample("rust/inventory/rules.json"),
+      },
+      description:
+        "Port reserve in reserve.rs. Preserve which error wins when stock and quantity are both invalid. Verify exact remaining units for priority and standard orders. Keep all tests and properties unchanged.",
+    },
     rust: {
       source: "quote.rs",
       name: "quote",
