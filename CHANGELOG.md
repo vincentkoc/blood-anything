@@ -2,6 +2,7 @@
 
 ## 0.1.2 — 2026-12-23
 
+- Point the stable Homebrew formula and public installation check at the checksum-verified v0.1.2 source release.
 - Use the current scoped npm release in the install guide and all eight READMEs. Prepare version 0.1.2.
 - Record the input and trap location in the gate failure, report the completed comparisons, and count inputs left unrun. A trapped runner cannot grant approval.
 - Map TypeScript string-literal union results to the string wire type. Continue checking explicit signatures against source annotations.
