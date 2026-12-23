@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
-import { run, ensure, scratch } from "../system.mjs";
+import { run, ensure } from "../system.mjs";
 import { wireType } from "./types.mjs";
 import { encode, decode } from "./protocol.mjs";
 
@@ -39,23 +39,23 @@ function driver(name, shape) {
     .replace("/* RESULT */", append[shape.result]);
 }
 
-export function rustObserve(source, name, rows, shape) {
-  const nonce = randomBytes(16);
-  return scratch((dir) => {
-    copyFileSync(source, join(dir, "subject.rs"));
-    writeFileSync(join(dir, "observer.rs"), driver(name, shape));
-    run(
-      "rustc",
-      [
-        "--edition=2021",
-        "-C",
-        "overflow-checks=yes",
-        "observer.rs",
-        "-o",
-        "observe",
-      ],
-      { cwd: dir, timeout: 120000 },
-    );
+export function rustDriver(source, name, shape, dir) {
+  copyFileSync(source, join(dir, "subject.rs"));
+  writeFileSync(join(dir, "observer.rs"), driver(name, shape));
+  run(
+    "rustc",
+    [
+      "--edition=2021",
+      "-C",
+      "overflow-checks=yes",
+      "observer.rs",
+      "-o",
+      "observe",
+    ],
+    { cwd: dir, timeout: 120000 },
+  );
+  return (rows) => {
+    const nonce = randomBytes(16);
     const values = run(join(dir, "observe"), [], {
       cwd: dirname(source),
       input: encode(rows, nonce),
@@ -63,5 +63,5 @@ export function rustObserve(source, name, rows, shape) {
       timeout: 15000,
     });
     return decode(values, rows.length, shape.result, nonce);
-  });
+  };
 }

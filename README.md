@@ -130,10 +130,22 @@ For a Python workload, try `blood-anything convert examples/pricing.py shipping 
 
 The function contract covers synchronous calls of fixed positive arity, with one exact type per column and a single return type. Use booleans, UTF-8 strings without NUL inputs or signed 32-bit integers carried in Blood `i64`. For partial integer domains set `--int-range LOW HIGH` on `bridge` or `go`. The gate records the restriction and the bindings enforce it on every integer input. Exceptions, side effects, objects, floats and stateful behavior are outside this contract. Throws and unsupported probes block the check.
 
+## Try the port in a caller
+
+For a locally installed Node package, import `bind` from `blood-anything` in the **consumer**. The [rollout guide](docs/rollout.md) shows the complete example. A wrapper starts on the original. `shadow` compares both results, `enable` switches that wrapper to one approved build and `disable` sends it back to the original. Each switch is explicit.
+
+```sh
+blood-anything bench .ports/shipping --rounds 5
+blood-anything shadow .ports/shipping
+blood-anything route .ports/shipping
+# Exercise the wrapped caller. Review any warnings before cutover.
+blood-anything disable .ports/shipping
+```
+
 ## What passed?
 
 - [The gate](docs/gate.md) checks the recording, original, Blood build, optional native tests, fresh and mutated inputs, and any frozen properties. A pass covers the sampled inputs. It provides no theorem about unseen calls.
-- [The rollout guide](docs/rollout.md) covers test capture, profiling, paired measurements, Python shadowing, explicit switch and rollback, and a standalone export with Node bindings.
+- [The rollout guide](docs/rollout.md) covers test capture, profiling, paired measurements, JS, TypeScript and Python shadowing, explicit switch and rollback, and a standalone export with Node bindings.
 - [The app guide](docs/apps.md) checks CLI streams and exit codes or HTTP status, selected headers and body bytes. It includes a [Blood server](examples/app/http) for two loopback routes.
 - [The HTML example](examples/escape) compares a Blood escaper with Python's standard library on 406 calls, checking three properties on both sides.
 
@@ -155,6 +167,8 @@ Use `challenge DIR EXTRA_CASES.json` to try independent inputs against a current
 ```sh
 npm ci --ignore-scripts
 npm test
+npm run test:types
+node bin/blood-anything.mjs selftest --all
 node scripts/smoke_node.mjs        # isolated installation and native export
 python3 -m unittest discover -v    # skips tests with missing runtimes
 python3 scripts/verify.py          # fails on missing tools or skipped tests

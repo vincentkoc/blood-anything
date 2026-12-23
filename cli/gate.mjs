@@ -1,3 +1,4 @@
+import { checkShadow } from "./incidents.mjs";
 import { verifier, currentVerifier } from "./verifier.mjs";
 import {
   includeRegressions,
@@ -18,7 +19,6 @@ import {
   required,
   unchanged,
 } from "./compare.mjs";
-import { observe } from "./observe.mjs";
 import { inspectFile } from "./plan.mjs";
 import { probes, settings } from "./probes.mjs";
 import { compilePort, replay } from "./native.mjs";
@@ -90,15 +90,8 @@ export async function trial(target, options) {
   required(target);
   await unchanged(target);
   const { calls, ...plan } = await planProbes(target, options);
-  const expected = original(target, calls);
+  const expected = original(target, calls, stable);
   verifyRegressions(target, calls, expected);
-  stable(
-    (rows) =>
-      observe(target.source, target.function, rows, target, target.int_range),
-    calls,
-    expected,
-    "original",
-  );
   const { binary, actual, build } = compileAndRun(target, calls);
   const comparison = compare(
     calls,
@@ -152,6 +145,7 @@ export function gate(dir, flags = {}) {
     try {
       start.verifier_id = verifier().verifier_id;
       const target = load(dir);
+      checkShadow(dir, target.hashes.port_sha256);
       const options = settings({
         ...flags,
         count: flags.count ?? Math.max(50, target.baseline.min_count),
@@ -227,6 +221,7 @@ export function approved(dir) {
   );
   const runtime = join(dir, ".blood");
   currentVerifier(report);
+  checkShadow(dir, report.port_sha256);
   const challengeFile = join(dir, "challenge.json");
   if (existsSync(challengeFile)) {
     const extra = readJson(challengeFile);

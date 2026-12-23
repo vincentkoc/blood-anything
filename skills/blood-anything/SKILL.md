@@ -14,7 +14,7 @@ Preserve the original as the behavioral reference. Deliver readable Blood source
 - **Convert a function.** Follow the steps below. Read [language semantics](references/semantics.md) when reviewing generated code, writing a manual port or diagnosing a mismatch.
 - **Port an entire command or HTTP server.** Follow [app contracts](references/apps.md). Implement the Blood application and check its observable behavior. A passing function alone cannot establish application parity.
 - **Test the verifier or reduce a failure.** Follow [verification and counterexamples](references/verification.md) for planted faults, extra cases, shrinking, mutation and redacted CI reports.
-- **Package, benchmark or switch callers.** Follow [delivery and rollback](references/delivery.md). Only change routing when explicitly requested.
+- **Package, benchmark or switch callers.** Follow [delivery and rollback](references/delivery.md). Only change routing when explicitly requested. Keep shadow arguments private and require permission for `--keep`.
 
 ## Prepare
 

@@ -1,4 +1,4 @@
-import { rustObserve } from "./rust/driver.mjs";
+import { rustDriver } from "./rust/driver.mjs";
 import { randomBytes } from "node:crypto";
 import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -50,32 +50,16 @@ function goBinary(source, name, dir) {
   return join(dir, "observe");
 }
 
-export function observe(source, name, rows, shape, range) {
-  inputs(rows, shape, range);
-  const path = realpathSync(source);
-  const lang = languageFor(path);
-  if (lang === "rust") {
-    const values = rustObserve(path, name, rows, shape);
-    results(values, rows.length, shape.result);
-    return values;
-  }
+function jsonBatch(path, name, lang, rows, goPath) {
   const token = randomBytes(16).toString("hex");
-  const exec = (exe, args, payload) =>
-    run(exe, args, {
-      cwd: dirname(path),
-      input: JSON.stringify(payload),
-      timeout: 15000,
-      quiet: true,
-    });
-  let raw;
-  if (lang === "go") {
-    raw = scratch((dir) =>
-      exec(goBinary(path, name, dir), [], { token, rows }),
-    );
-  } else {
-    ensure(programs[lang], "unsupported language");
-    raw = exec(...programs[lang], [path, name, rows, token]);
-  }
+  const [exe, args] = goPath ? [goPath, []] : programs[lang];
+  const payload = goPath ? { token, rows } : [path, name, rows, token];
+  const raw = run(exe, args, {
+    cwd: dirname(path),
+    input: JSON.stringify(payload),
+    timeout: 15000,
+    quiet: true,
+  });
   const text = new TextDecoder("utf-8", {
     fatal: true,
     ignoreBOM: true,
@@ -84,9 +68,34 @@ export function observe(source, name, rows, shape, range) {
     text.startsWith(token + "[") && text.endsWith("]" + token),
     "missing or unexpected observation output; the original must not write to stdout",
   );
-  const values = JSON.parse(text.slice(token.length, -token.length));
-  results(values, rows.length, shape?.result);
-  return values;
+  return JSON.parse(text.slice(token.length, -token.length));
+}
+
+// Build compiled drivers once per comparison. Every batch gets a new child process.
+export function withObserver(source, name, shape, range, consume) {
+  const path = realpathSync(source);
+  const lang = languageFor(path);
+  const use = (driver) =>
+    consume((rows) => {
+      inputs(rows, shape, range);
+      const values = driver(rows);
+      results(values, rows.length, shape?.result);
+      return values;
+    });
+  if (lang === "rust")
+    return scratch((dir) => use(rustDriver(path, name, shape, dir)));
+  if (lang === "go")
+    return scratch((dir) => {
+      const exe = goBinary(path, name, dir);
+      return use((rows) => jsonBatch(path, name, lang, rows, exe));
+    });
+  ensure(programs[lang], "unsupported language");
+  return use((rows) => jsonBatch(path, name, lang, rows));
+}
+
+export function observe(source, name, rows, shape, range) {
+  inputs(rows, shape, range);
+  return withObserver(source, name, shape, range, (runBatch) => runBatch(rows));
 }
 
 export function workload(script, source = "", name = "") {

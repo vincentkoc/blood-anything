@@ -24,6 +24,8 @@ import { markdown, reportCommands } from "./report.mjs";
 import { canaryCommands } from "./canary.mjs";
 import { mutationCommands } from "./mutation.mjs";
 import { selftestCommands } from "./selftest.mjs";
+import { routeCommands } from "./route.mjs";
+import { benchCommands } from "./bench.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
 import { ensure, version } from "./system.mjs";
@@ -55,6 +57,8 @@ const commands = {
   ...canaryCommands,
   ...mutationCommands,
   ...selftestCommands,
+  ...routeCommands,
+  ...benchCommands,
   doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
 };
 
@@ -122,6 +126,22 @@ export function render(report) {
       report.perturbed +
       " altered answers rejected"
     );
+  if (report.mode === "bench") {
+    return [
+      "bench: " +
+        report.rounds +
+        " pairs, " +
+        report.calls_per_batch +
+        " calls per batch",
+      "original " +
+        report.original_ms.toFixed(3) +
+        " ms, Blood " +
+        report.native_ms.toFixed(3) +
+        " ms",
+      "original / Blood " + report.original_over_native.toFixed(3),
+      report.scope,
+    ].join("\n");
+  }
   if (report.mode === "mutation") {
     const { recorded, additional, survived, inconclusive } = report.counts;
     return [
@@ -161,9 +181,21 @@ export function render(report) {
         (report.budget_exhausted ? " (budget exhausted)" : ""),
       JSON.stringify(report.best),
     ].join("\n");
+  if (
+    report.status === "OK" &&
+    ["native", "original", "shadow"].includes(report.mode)
+  )
+    return (
+      "JavaScript route: " +
+      report.mode +
+      (report.gate_id ? "  " + report.gate_id : "")
+    );
   if (report.stage)
     return [
       report.stage + "  " + report.directory,
+      report.routing
+        ? "route: " + report.routing.mode + " (" + report.routing.status + ")"
+        : null,
       report.reason,
       report.next?.map(quote).join(" "),
     ]
@@ -191,6 +223,9 @@ export function render(report) {
     return [
       render(report.gate),
       "domain: " + report.domain,
+      ...(report.routing
+        ? ["route: " + report.routing.mode + " (" + report.routing.status + ")"]
+        : []),
       ...report.warnings.map((note) => "warning: " + note),
     ].join("\n");
   }
