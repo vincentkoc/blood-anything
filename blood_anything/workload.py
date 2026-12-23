@@ -77,6 +77,7 @@ def run(script, source="", name=""):
                 str(source),
                 name,
             ],
+            check=False,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,

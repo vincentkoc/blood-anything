@@ -61,6 +61,7 @@ class BridgeTests(unittest.TestCase):
     def cli(self, *argv):
         proc = subprocess.run(
             [sys.executable, "-m", "blood_anything", *argv, "--json"],
+            check=False,
             capture_output=True,
             text=True,
             timeout=180,

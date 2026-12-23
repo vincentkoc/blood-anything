@@ -91,7 +91,10 @@ def go_types(match):
 def analyze(code, suffix):
     if suffix == ".go":
         code = re.sub(
-            r"//[^\n]*|/\*.*?\*/", lambda m: "\n" * m[0].count("\n"), code, flags=re.S
+            r"//[^\n]*|/\*.*?\*/",
+            lambda m: "\n" * m[0].count("\n"),
+            code,
+            flags=re.DOTALL,
         )
         for match in GO_FN.finditer(code):
             try:
@@ -129,6 +132,7 @@ def build_go(source, name, root):
     proc = subprocess.run(
         ["go", "build", "-o", "observe", "driver.go", "source.go"],
         cwd=root,
+        check=False,
         capture_output=True,
         timeout=120,
         stdin=subprocess.DEVNULL,
@@ -152,6 +156,7 @@ def observe(source, name, rows, timeout):
         child = subprocess.run(
             command,
             cwd=source.parent,
+            check=False,
             capture_output=True,
             timeout=timeout,
             input=json.dumps(payload, ensure_ascii=False).encode(),
