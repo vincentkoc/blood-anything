@@ -205,7 +205,7 @@ export function render(report) {
       report.mode +
       (report.gate_id ? "  " + report.gate_id : "")
     );
-  if (report.stage)
+  if (report.stage && report.directory)
     return [
       report.stage + "  " + report.directory,
       report.routing
@@ -308,6 +308,16 @@ export function render(report) {
       report.path + ":" + report.line + " " + report.name,
       report.decision + "  " + report.stage,
       report.signature,
+      ...(report.verification?.matched !== undefined
+        ? [
+            "checked " +
+              report.verification.matched +
+              "/" +
+              report.verification.total +
+              "  " +
+              report.verification.status,
+          ]
+        : []),
       report.guidance,
     ]
       .filter(Boolean)

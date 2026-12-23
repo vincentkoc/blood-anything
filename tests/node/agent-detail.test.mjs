@@ -6,6 +6,7 @@ import { gate } from "../../cli/gate.mjs";
 import { freeze } from "../../cli/properties.mjs";
 import { project, fixture } from "./fixture.mjs";
 import { summary } from "../../cli/agent/summary.mjs";
+import { render } from "../../cli/main.mjs";
 import { inspect } from "../../cli/agent/inspect.mjs";
 
 test("a candidate lookup exposes shape and cycle size while excluding code, paths and raw diagnostics", async (t) => {
@@ -20,6 +21,10 @@ test("a candidate lookup exposes shape and cycle size while excluding code, path
   const { rows } = await summary([base]);
   const result = await inspect([base, rows[0].id]);
   assert.equal(result.name, "f");
+  const human = render(result);
+  assert.match(human, /source.mts:1 f/);
+  assert.match(human, /pub fn port/);
+  assert.doesNotMatch(human, /undefined/);
   assert.equal(result.parameters, 1);
   assert.equal(result.decision, "automatic");
   assert.equal(result.cycle_size, 2);
@@ -40,6 +45,7 @@ test("agent evidence is limited to live pass and fail counters", async (t) => {
   const pass = await gate(dir, { count: 5, seed: 2222222 });
   const valid = await read();
   assert.equal(valid.verification.status, "PASS");
+  assert.match(render(valid), /checked [0-9]+\/[0-9]+  PASS/);
   assert.equal(valid.verification.matched, pass.total);
   assert.equal(valid.verification.properties, 1);
   writeFileSync(
