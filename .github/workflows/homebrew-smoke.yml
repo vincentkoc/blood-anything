@@ -20,9 +20,9 @@ jobs:
       GIT_TERMINAL_PROMPT: "0"
       GIT_ASKPASS: /usr/bin/false
       EXPECTED_TAP_SHA: ${{ github.sha }}
-      RELEASE_VERSION: "0.1.1"
-      RELEASE_COMMIT: 9bbf34370b029a48d453e1b8d23ea01a8e5e07ec
-      SOURCE_SHA256: 41bc13fa36a7d213acbe01524861e1cb536f3e80a4e36e6c4aeae4e4a1420498
+      RELEASE_VERSION: "0.1.2"
+      RELEASE_COMMIT: 239581cf66a4131a6f39013950de5dd5346fa2a4
+      SOURCE_SHA256: 22c5a5b4645c2a6df24d4d9fa4211860bd78cf6068cdde469bc2101b6661d5d8
     steps:
       - name: Install and exercise the public stable formula
         shell: bash
