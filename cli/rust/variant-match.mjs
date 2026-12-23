@@ -2,7 +2,7 @@ import { field, kids } from "../syntax.mjs";
 import { reject } from "../scalars.mjs";
 import { outcome } from "../outcomes.mjs";
 
-function patternFor(arm, kind, remaining) {
+function armPattern(arm) {
   const pattern = field(arm, "pattern");
   const parts = kids(pattern);
   if (
@@ -11,7 +11,10 @@ function patternFor(arm, kind, remaining) {
     field(pattern, "condition")
   )
     reject(pattern, "expected an unguarded outcome pattern");
-  const node = parts[0];
+  return parts[0];
+}
+
+function patternFor(node, kind, remaining) {
   const tuple = node.type === "tuple_struct_pattern";
   const variant = tuple ? field(node, "type") : node;
   const name = /^(?:(Option|Result)::)?(Some|None|Ok|Err)$/.exec(variant?.text);
@@ -39,6 +42,24 @@ function patternFor(arm, kind, remaining) {
   return { tag, binding: first.text };
 }
 
+export function bindVariant(pattern, value, env, fresh, remaining) {
+  const shape = outcome(value.type);
+  if (!shape) reject(pattern, "pattern requires Option or Result");
+  const variants =
+    remaining ??
+    new Set(shape.kind === "option" ? ["Some", "None"] : ["Ok", "Err"]);
+  const { tag, binding } = patternFor(pattern, shape.kind, variants);
+  const scope = new Map(env);
+  let label = "." + tag;
+  if (binding) {
+    const symbol = binding === "_" ? "_" : fresh();
+    if (binding !== "_")
+      scope.set(binding, { text: symbol, type: shape[tag.toLowerCase()] });
+    label += "(" + symbol + ")";
+  }
+  return { label, scope };
+}
+
 // Native match evaluates the receiver once, including a private helper call.
 export function variantMatch(node, value, env, fresh, emit) {
   const shape = outcome(value.type);
@@ -50,15 +71,13 @@ export function variantMatch(node, value, env, fresh, emit) {
   if (arms.length !== 2) reject(node, "expected two exhaustive outcome arms");
   let result;
   const clauses = arms.map((arm) => {
-    const { tag, binding } = patternFor(arm, shape.kind, remaining);
-    const scope = new Map(env);
-    let label = "." + tag;
-    if (binding) {
-      const symbol = binding === "_" ? "_" : fresh();
-      if (binding !== "_")
-        scope.set(binding, { text: symbol, type: shape[tag.toLowerCase()] });
-      label += "(" + symbol + ")";
-    }
+    const { label, scope } = bindVariant(
+      armPattern(arm),
+      value,
+      env,
+      fresh,
+      remaining,
+    );
     const branch = emit(field(arm, "value"), scope);
     if (result !== undefined && branch.type !== result)
       reject(arm, "mismatched outcome arm results");

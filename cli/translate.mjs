@@ -3,7 +3,7 @@ import {
   propagate,
   variantMethod,
 } from "./rust/variants.mjs";
-import { variantMatch } from "./rust/variant-match.mjs";
+import { variantMatch, bindVariant } from "./rust/variant-match.mjs";
 import { rustMatch } from "./rust/match.mjs";
 import { header, typeName, signature } from "./contract.mjs";
 import { field, js, kids, select } from "./syntax.mjs";
@@ -280,6 +280,22 @@ class Emitter {
     reject(node, "unsupported call " + target);
   }
 
+  condition(node, env) {
+    if (this.lang === "rust" && node.type === "let_condition") {
+      const value = this.expression(required(node, "value"), env);
+      const { label, scope } = bindVariant(
+        required(node, "pattern"),
+        value,
+        env,
+        () => "item_" + this.bindingIndex++,
+      );
+      return { text: value.text + " is " + label, scope };
+    }
+    const value = this.expression(node, env);
+    if (value.type !== "bool") reject(node, "condition needs a boolean");
+    return { text: value.text, scope: new Map(env) };
+  }
+
   expression(node, env, expected) {
     const emit = (child) => this.expression(child, env, expected);
     if (
@@ -399,16 +415,15 @@ class Emitter {
             : ["consequence", "condition", "alternative"].map((k) =>
                 required(node, k),
               );
-        const branch = (n) =>
+        const condition = this.condition(test, env);
+        const branch = (n, scope) =>
           node.type === "if_expression" &&
           ["block", "else_clause"].includes(n.type)
-            ? branch(only(n))
-            : emit(n);
-        const a = branch(yes),
-          condition = emit(test),
-          b = branch(no);
-        if (condition.type !== "bool" || a.type !== b.type)
-          reject(node, "incompatible conditional");
+            ? branch(only(n), scope)
+            : this.expression(n, scope, expected);
+        const a = branch(yes, condition.scope),
+          b = branch(no, env);
+        if (a.type !== b.type) reject(node, "incompatible conditional");
         return val(
           "(if " +
             condition.text +
@@ -512,9 +527,7 @@ class Emitter {
           stmt.childrenForFieldName("alternative").length > 1
         )
           reject(stmt, "unsupported conditional scope");
-        const condition = this.expression(required(stmt, "condition"), env);
-        if (condition.type !== "bool")
-          reject(stmt, "condition needs a boolean");
+        const condition = this.condition(required(stmt, "condition"), env);
         const yes = required(
           stmt,
           stmt.type === "if_modifier" ? "body" : "consequence",
@@ -522,7 +535,13 @@ class Emitter {
         const no = field(stmt, "alternative");
         output.push(
           indent + "if " + condition.text + " {",
-          ...this.block(yes, new Map(env), result, depth + 1, implicit && last),
+          ...this.block(
+            yes,
+            condition.scope,
+            result,
+            depth + 1,
+            implicit && last,
+          ),
         );
         if (no) {
           if (!last)
