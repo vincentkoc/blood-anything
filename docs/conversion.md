@@ -32,7 +32,7 @@ blood-anything library .ports/js packages/fees --name fees
 
 ## How much is automatic?
 
-The translator reads Python's AST and optional Tree-sitter grammars for the other languages. It lowers supported syntax into a common statement tree, checks scalar types and emits Blood. It only visits the requested function and supported local helpers.
+The Node CLI reads all five languages with bundled Tree-sitter grammars. The Python SDK uses the Python AST and optional Tree-sitter grammars for the other languages. It lowers supported syntax into a common statement tree, checks scalar types and emits Blood. It only visits the requested function and supported local helpers.
 
 - Shared forms include scalar literals, arguments, straight-line local bindings, explicit returns, guards, returning branches, conditionals, comparisons, boolean operators, addition, subtraction, multiplication and string concatenation.
 - Python adds annotated nonrecursive helpers from the same file, chained comparisons, `abs`, two-argument `min` and `max`, string membership, prefix and suffix tests, literal replacement and length. Python floor division and modulo with nonzero literal divisors retain negative operand behavior.

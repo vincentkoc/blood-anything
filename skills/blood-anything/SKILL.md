@@ -10,14 +10,14 @@ Preserve the original as the behavioral reference. Deliver readable Blood source
 ## Choose the job
 
 - **Assess a project.** Run `blood-anything plan ROOT --json`. Inspect the source, dependencies, skipped files and risk flags. A static decision says whether a draft can be generated. It does not establish purity, correctness or speed. For an assessment alone, stop before executing project code.
-- **Resume a function.** Run `blood-anything brief DIR --json`. Read `PORT.md`, inspect the files, and use the suggested argv for the next check. Review coverage warnings even after a pass. For string lengths, check multibyte and supplementary characters at each threshold. Respect existing work. A running gate needs one writer. A changed baseline needs a new recording in a different directory.
+- **Resume a function.** Run `blood-anything brief DIR --json`. Read `PORT.md`, inspect the files, and use the suggested argv for the next check. Review coverage warnings even after a pass. For string lengths, check multibyte and supplementary characters at each threshold. Respect existing work. Check the recorded runtime and local imports. Respect a busy writer and the strongest successful test budget. A changed baseline needs a new recording in a different directory.
 - **Convert a function.** Follow the steps below. Read [language semantics](references/semantics.md) when reviewing generated code, writing a manual port or diagnosing a mismatch.
 - **Port an entire command or HTTP server.** Follow [app contracts](references/apps.md). Implement the Blood application and check its observable behavior. A passing function alone cannot establish application parity.
 - **Package, benchmark or switch callers.** Follow [delivery and rollback](references/delivery.md). Only change routing when explicitly requested.
 
 ## Prepare
 
-Run `blood-anything doctor --json`. Check the tools for the selected language. The skill supplies instructions. The CLI is a separate Python 3.11+ package. If missing, use `uv tool install '.[convert]'` from an accessible Blood Anything checkout, or install `'.[convert]'` into a dedicated virtual environment. From that checkout, `python3 -m blood_anything` also works with local dependencies. Use Blood 0.0.19 with its bundled standard library and Clang 16+.
+Run `blood-anything doctor --json`. Check the tools for the selected language. The skill and compiler are separate from the CLI. Prefer the Node 24+ CLI. In a trusted checkout use `npm ci --ignore-scripts` and `node bin/blood-anything.mjs`. With private Git access, use `npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything` as the command prefix. Homebrew users can tap `vincentkoc/blood-anything` with the explicit repository URL and install `--HEAD vincentkoc/blood-anything/blood-anything`. Never infer a public registry name. Keep each workspace on its original frontend. For a Python SDK workspace, invoke `python3 -m blood_anything` with the `convert` extra. Use Blood 0.0.19 with its bundled standard library and Clang 16+.
 
 `plan` and `bridge` read source without loading it. Execute only trusted modules, scripts, tests, builds and binaries. The CLI has no sandbox. Keep recordings, gate details and real inputs in a private ignored directory. Never publish them as examples.
 
@@ -25,7 +25,7 @@ Run `blood-anything doctor --json`. Check the tools for the selected language. T
 
 1. Identify the exact source file and top-level function. Inspect call sites. Require a deterministic synchronous function with a fixed positive arity, stable scalar types and one result. Support booleans, UTF-8 strings without NUL inputs, and signed 32-bit integers carried as `i64`. Keep effects, exceptions, mutable state, floats, collections and unsupported domains outside this boundary.
 2. Select reviewed cases as a JSON array of argument arrays, e.g. `[[4999,false],[5000,false],[0,true]]`. Cover both branches, thresholds, negatives, empty strings and Unicode where applicable. For a trusted Python workload, use `--from-tests SCRIPT` in place of `--cases FILE`. Use `--int-range LOW HIGH` only for an established input contract. It constrains every integer argument.
-3. Choose a **new** workspace. When the plan says `automatic`, use `convert`. It translates, records, compiles and gates. When it says `needs_types`, add a signature like `--types 'i64,bool->i64'` or let `convert` infer it from real cases. For `needs_parser`, install the `convert` extra or use a manual port. Review the generated `port.blood` even on success.
+3. Choose a **new** workspace. When the plan says `automatic`, use `convert`. It translates, records, compiles and gates. When it says `needs_types`, add a signature like `--types 'i64,bool->i64'` or let `convert` infer it from real cases. The Node CLI bundles all five grammars. In the Python SDK, `needs_parser` requires the `convert` extra or a manual port. Review the generated `port.blood` even on success.
 
 ```sh
 blood-anything plan pricing.py --function shipping --json

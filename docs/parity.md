@@ -20,14 +20,14 @@ The [verification scenarios](verifier.md) apply the Mojo retrospective to the fa
 
 ### Install and start
 
-- [ ] Run the packed CLI through `npx` in an empty project.
-- [ ] Run the same commands from a Homebrew formula in this repository.
-- [ ] Show the tool version and source-language prerequisites without loading a project.
-- [ ] Diagnose missing or incompatible native tools with an actionable fix.
-- [ ] Complete a JS or TS conversion, gate and library export without a Python executable.
-- [ ] Exercise a clean installation on macOS and Linux.
+- [x] Run the packed CLI through `npx` in an empty project.
+- [x] Run the same commands from a Homebrew formula in this repository.
+- [x] Show the tool version and source-language prerequisites without loading a project.
+- [x] Diagnose missing or incompatible native tools with an actionable fix.
+- [x] Complete a JS or TS conversion, gate and library export without a Python executable.
+- [x] Exercise a clean installation on macOS and Linux.
 - [x] Copy the repo skill with the skills CLI and verify all its resources.
-- [ ] Preview a local project skill installation and preserve existing edits.
+- [x] Preview a local project skill installation and preserve existing edits.
 - [ ] Verify the public directory entry after the owner makes the repository public.
 
 ### Select a boundary
@@ -47,7 +47,7 @@ The [verification scenarios](verifier.md) apply the Mojo retrospective to the fa
 - [x] Support a hand-written replacement and native tests.
 - [x] Model Unicode length, borrowed strings and negative division by source.
 - [x] Produce an independently checked Blood source library.
-- [ ] Validate compiler-generated code in a multi-package Blood consumer.
+- [x] Validate compiler-generated code in a multi-package Blood consumer.
 - [ ] Support richer boundary types only with lossless observation and replay.
 - [ ] Compare error outcomes as part of a declared contract.
 
@@ -59,8 +59,8 @@ The [verification scenarios](verifier.md) apply the Mojo retrospective to the fa
 - [x] Freeze sampled properties and run Blood assertions.
 - [x] Bind approval to exact source, cases, tests, port and runner bytes.
 - [x] Invalidate approval on failed or interrupted rechecks.
-- [ ] Record the runtime and local dependency fingerprints.
-- [ ] Preserve a baseline that detects weaker settings or removed checks.
+- [x] Record the runtime and local dependency fingerprints.
+- [x] Preserve a baseline that detects weaker settings or removed checks.
 - [ ] Reduce a failed input to a smaller reproducer.
 - [ ] Challenge the recording and the gate with altered implementations.
 - [ ] Check custom inputs without replacing a recording.

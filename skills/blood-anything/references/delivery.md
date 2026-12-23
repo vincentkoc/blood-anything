@@ -13,7 +13,7 @@ Exports are independent copies. Disabling a live Python wrapper does not revoke 
 
 ## Evaluate cost
 
-Use `blood-anything worth-it ROOT SCRIPT` on a trusted representative Python workload before optimizing. Inclusive times overlap. Do not add speedup ceilings. `blood-anything bench DIR --rounds 5 --cases cases.json` compares paired, verified batches including startup and transport. Go measurements include compilation. Report the measured workload and cost scope. Measure the actual application before claiming an end-to-end speedup.
+For profiling, benchmarking and Python routing, use the Python SDK (`python3 -m blood_anything`) with a Python workspace. Use `blood-anything worth-it ROOT SCRIPT` on a trusted representative Python workload before optimizing. Inclusive times overlap. Do not add speedup ceilings. `blood-anything bench DIR --rounds 5 --cases cases.json` compares paired, verified batches including startup and transport. Go measurements include compilation. Report the measured workload and cost scope. Measure the actual application before claiming an end-to-end speedup.
 
 ## Explicit Python routing only
 

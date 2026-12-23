@@ -1,5 +1,7 @@
 # Port a CLI or local HTTP app
 
+For application commands use the Python SDK command prefix `python3 -m blood_anything` in place of `blood-anything` below. Use the same frontend for the whole recording.
+
 Write the Blood program against the observed contract. The CLI automates recording, compilation and comparisons. It does not synthesize an application. Inspect the original's code, startup, configuration, state, errors and side effects. Use isolated synthetic fixtures and a trusted local original. Keep credentials and personal data out of manifests and responses.
 
 ## Command-line program
