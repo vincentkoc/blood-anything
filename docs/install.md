@@ -112,7 +112,7 @@ Shipping defaults to JavaScript. Choose `--language javascript`, `typescript`, `
 
 ## Add a skill to one project
 
-From the consumer project, install the skill from this repository. The skills command installs instructions and references. Install the CLI separately with npm or Homebrew.
+Browse the [blood-anything listing](https://www.skills.sh/vincentkoc/blood-anything/blood-anything). From the consumer project, install the skill from this repository. The skills command installs instructions and references. Install the CLI separately with npm or Homebrew.
 
 ```sh
 npx skills add vincentkoc/blood-anything --skill blood-anything
@@ -153,6 +153,10 @@ Run `blood-anything doctor --build --language javascript` using the invocation y
 | A compiled function disagrees with the original | Keep its workspace and [replay the failing input](first-port.md#2-try-nearby-inputs). Reinstalling the CLI won’t fix a logic error. |
 
 Prerelease workspaces created through symlinks that change directory depth can contain incorrect source references. Preserve the original workspace and source files, then re-record affected ports in a fresh directory. The CLI does not automatically migrate those recordings.
+
+## Verified public channels
+
+On 2026-12-23, anonymous consumers installed [v0.1.0](https://github.com/vincentkoc/blood-anything/releases/tag/v0.1.0) through Git npx and ran its native demo and exported client. The [public Homebrew smoke](https://github.com/vincentkoc/blood-anything/actions/runs/51267723661) verified the stable formula on Apple Silicon macOS 15. These are checks of those revisions and hosts. Scoped npm registry publication remains pending. The [skill listing check](skill-evaluation.md#published-listing) records its separately verified main revision.
 
 ## Verify an installation
 

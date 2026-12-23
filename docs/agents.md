@@ -1,6 +1,6 @@
 # Use a project agent
 
-Run `blood-anything setup --dry-run` in a consumer checkout. Review the bundled paths, then run `blood-anything setup` to create a local `.agents/skills/blood-anything` copy. Use `--agent claude` for `.claude/skills`. Existing skills are left alone. The [installation guide](install.md) covers the skills CLI and Git installation.
+Run `blood-anything setup --dry-run` in a consumer checkout. Review the bundled paths, then run `blood-anything setup` to create a local `.agents/skills/blood-anything` copy. Use `--agent claude` for `.claude/skills`. Existing skills are left alone. The [installation guide](install.md) covers the skills CLI and Git installation. Browse the [blood-anything listing](https://www.skills.sh/vincentkoc/blood-anything/blood-anything) for the repository skill.
 
 Read the installed workflow anywhere with `blood-anything guide`. Choose `semantics`, `verification`, `delivery`, `projects` or `apps` to load just one section, e.g. `blood-anything guide semantics`. These are the same files that `setup` copies, even outside a checkout.
 

@@ -36,9 +36,9 @@ const shipping = await bind(
 );
 ```
 
-Exercise the wrapper on the original first. If authorized, use `blood-anything shadow DIR` on pure functions. The wrapper returns the original answer, rethrows original exceptions and reports warnings without call data. Only pass `--keep` with permission to retain input and result values privately as regressions. A mismatch or in-domain execution failure blocks the implementation. Disable, repair and gate again. Investigate every warning.
+Exercise the wrapper on the original first. If authorized, use `blood-anything shadow DIR` on pure functions. The wrapper returns the original answer, rethrows original exceptions and reports warnings without call data. Only pass `--keep` with permission to retain input and result values privately as regressions. A mismatch or in-domain execution failure blocks the implementation. Report the mismatch and use an already authorized rollback, or obtain permission before disabling the route. Repair and gate again. Investigate every warning.
 
-`blood-anything route DIR` distinguishes the active mode and the selected gate. Use `blood-anything enable DIR` only with explicit permission after reviewing the exact gate. Native errors fail the call. Roll back with `blood-anything disable DIR` and exercise the wrapper again. A fresh gate requires a new selection. Restart clients after changing source modules.
+`blood-anything route DIR` distinguishes the active mode and the selected gate. Use `blood-anything enable DIR` only with explicit permission after reviewing the exact gate. Native errors fail the call. An authorized rollback uses `blood-anything disable DIR`, followed by a wrapper check. A fresh gate requires a new selection. Restart clients after changing source modules.
 
 ## Explicit Python routing
 
@@ -53,6 +53,6 @@ from pricing import shipping as original
 shipping = bind(original, ".ports/fees")
 ```
 
-1. Run `python3 -m blood_anything shadow .ports/fees` only on a pure function. Exercise real wrapped calls. The wrapper returns original answers and warns on differences or errors.
+1. With authorization to change routing, run `python3 -m blood_anything shadow .ports/fees` only on a pure function. Exercise real wrapped calls. The wrapper returns original answers and warns on differences or errors.
 2. After reviewing warnings and receiving permission to cut over, use `python3 -m blood_anything enable .ports/fees`. Check the caller again, including out-of-domain behavior. A native error fails the call.
-3. Revert with `python3 -m blood_anything disable .ports/fees` and verify the original path. Disable before rechecking a live port. Every gate has a new identity and requires a new explicit switch.
+3. For an authorized rollback, revert with `python3 -m blood_anything disable .ports/fees` and verify the original path. Disable before rechecking a live port only within that routing authorization. Every gate has a new identity and requires a new explicit switch.

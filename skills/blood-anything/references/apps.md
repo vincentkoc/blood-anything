@@ -2,7 +2,7 @@
 
 Use the Node CLI for composed workspaces and `app export`. Keep the same frontend for the whole recording.
 
-Write the Blood program against the observed contract. The CLI automates recording, compilation and comparisons. It does not synthesize an application. Inspect the original's code, startup, configuration, state, errors and side effects. Use isolated synthetic fixtures and a trusted local original. Keep credentials and personal data out of manifests and responses.
+Write the Blood program against the observed contract. The CLI automates recording, compilation and comparisons. It does not synthesize an application. Inspect the original's code, startup, configuration, state, errors and side effects. Use isolated synthetic fixtures and a trusted local original. Keep credentials and personal data out of manifests and responses. Recording, gating, drift checks and replay execute commands or HTTP requests. When those operations can write state, obtain authorization for the exact fixture and side effects before running them. Use disposable state and reset it between checks.
 
 ## Inspect and recheck
 

@@ -1,6 +1,6 @@
 # Check the verifier and diagnose a port
 
-Use these commands with a Node CLI workspace. Commands that replay code require a trusted source, implementation and toolchain.
+Use these commands with a Node CLI workspace. Commands that replay code require a trusted source, implementation and toolchain. Trust does not authorize side effects. If a workload or replay can write state, confirm that execution is in scope and use an isolated fixture before running it.
 
 ## Calibrate
 
