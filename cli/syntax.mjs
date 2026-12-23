@@ -95,6 +95,16 @@ export async function parseFile(path, inspect) {
   );
   const bytes = readFileSync(path);
   const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  return parseText(language, text, inspect, path, bytes);
+}
+
+export async function parseText(
+  language,
+  text,
+  inspect,
+  path = "expression",
+  bytes,
+) {
   const parser = await makeParser(language);
   let tree;
   try {
