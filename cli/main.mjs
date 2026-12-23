@@ -1,8 +1,10 @@
+import { analysisCommands } from "./analyze.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
 import { ensure, version } from "./system.mjs";
 
 const commands = {
+  ...analysisCommands,
   doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
 };
 
@@ -37,6 +39,27 @@ function help(name) {
 
 export function render(report) {
   if (report.status === "ERROR") return "error: " + report.error;
+  if (report.candidates) {
+    const lines = report.candidates.map(
+      (c) =>
+        c.path +
+        ":" +
+        c.line +
+        "  " +
+        c.name +
+        "(" +
+        c.params.join(", ") +
+        ")  " +
+        c.risks.join(", "),
+    );
+    return [
+      ...lines,
+      report.candidates.length +
+        " candidates, " +
+        report.skipped.length +
+        " skipped files",
+    ].join("\n");
+  }
   if (report.checks && report.required) {
     return Object.entries(report.checks)
       .map(

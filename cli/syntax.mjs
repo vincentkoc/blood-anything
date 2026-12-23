@@ -1,0 +1,260 @@
+import { createRequire } from "node:module";
+import { lstatSync, readFileSync, readdirSync } from "node:fs";
+import { extname, join, basename } from "node:path";
+import { ensure } from "./system.mjs";
+
+const require = createRequire(import.meta.url);
+const grammars = new Map();
+const extensions = new Map(
+  Object.entries({
+    ".ts": "typescript",
+    ".mts": "typescript",
+    ".js": "javascript",
+    ".mjs": "javascript",
+    ".py": "python",
+    ".rb": "ruby",
+    ".go": "go",
+  }),
+);
+const ignore = new Set([
+  "node_modules",
+  "dist",
+  "vendor",
+  "target",
+  "build",
+  "coverage",
+  "__pycache__",
+  "generated",
+  "third_party",
+  "out",
+  "venv",
+  "site-packages",
+]);
+let loading;
+
+export const languageFor = (path) => extensions.get(extname(path));
+export const field = (node, name) => node?.childForFieldName(name);
+export const kids = (node) =>
+  node.namedChildren.filter(
+    (n) => !["comment", "line_comment", "block_comment"].includes(n.type),
+  );
+export const line = (node) => node.startPosition.row + 1;
+export const js = (lang) => lang === "javascript" || lang === "typescript";
+
+export function* files(root) {
+  const stat = lstatSync(root);
+  if (stat.isSymbolicLink()) return;
+  if (stat.isFile()) {
+    if (
+      languageFor(root) &&
+      !/\.(?:d\.(?:m?ts)|min\.m?js|bundle\.m?js|generated\.\w+)$|_pb2(?:_grpc)?\.py$/.test(
+        root,
+      )
+    )
+      yield root;
+    return;
+  }
+  if (!stat.isDirectory()) return;
+  for (const name of readdirSync(root).sort()) {
+    if (!name.startsWith(".") && !ignore.has(name))
+      yield* files(join(root, name));
+  }
+}
+
+async function makeParser(language) {
+  loading ??= import("@vscode/tree-sitter-wasm").then(
+    async ({ default: wasm }) => {
+      await wasm.Parser.init();
+      return wasm;
+    },
+  );
+  const { Parser, Language } = await loading;
+  if (!grammars.has(language)) {
+    grammars.set(
+      language,
+      Language.load(
+        require.resolve(
+          "@vscode/tree-sitter-wasm/wasm/tree-sitter-" + language + ".wasm",
+        ),
+      ),
+    );
+  }
+  const grammar = await grammars.get(language);
+  const parser = new Parser();
+  parser.setLanguage(grammar);
+  return parser;
+}
+
+export async function parseFile(path, inspect) {
+  const language = languageFor(path);
+  ensure(language, "unsupported file extension: " + extname(path));
+  const stat = lstatSync(path);
+  ensure(
+    stat.isFile() && stat.size <= 4 * 1024 * 1024,
+    "expected a regular source file of at most 4 MiB",
+  );
+  const bytes = readFileSync(path);
+  const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  const parser = await makeParser(language);
+  let tree;
+  try {
+    tree = parser.parse(text);
+    const root = tree.rootNode;
+    if (root.hasError) {
+      const issue = root.descendantsOfType("ERROR")[0];
+      throw new Error(
+        "syntax error in " +
+          basename(path) +
+          (issue ? " at line " + line(issue) : ""),
+      );
+    }
+    return inspect({ root, language, bytes, text });
+  } finally {
+    tree?.delete();
+    parser.delete();
+  }
+}
+
+function argumentsOf(node) {
+  const single = field(node, "parameter");
+  if (single) return [{ name: single.text }];
+  const list = field(node, "parameters");
+  if (!list) return [];
+  return kids(list).flatMap((p) => {
+    const type = field(p, "type")?.text.replace(/^:\s*/, "").trim();
+    switch (p.type) {
+      case "identifier":
+        return [{ name: p.text }];
+      case "required_parameter": {
+        const id = field(p, "pattern");
+        if (id?.type === "identifier" && !field(p, "value"))
+          return [{ name: id.text, type }];
+        break;
+      }
+      case "typed_parameter": {
+        const id = kids(p)[0];
+        if (id?.type === "identifier") return [{ name: id.text, type }];
+        break;
+      }
+      case "positional_separator":
+        return [];
+      case "parameter_declaration": {
+        const names = p.childrenForFieldName("name");
+        if (names.length) return names.map((n) => ({ name: n.text, type }));
+        break;
+      }
+    }
+    return [{ unsupported: p.type }];
+  });
+}
+
+function* declarations(root, language) {
+  for (let node of kids(root)) {
+    if (js(language)) {
+      if (
+        node.type !== "export_statement" ||
+        node.children.some((n) => n.type === "default")
+      )
+        continue;
+      node = field(node, "declaration");
+      if (!node) continue;
+      if (["lexical_declaration", "variable_declaration"].includes(node.type)) {
+        for (const binding of kids(node)) {
+          const value = field(binding, "value");
+          if (value?.type === "arrow_function")
+            yield [field(binding, "name"), value];
+        }
+      } else if (
+        ["function_declaration", "generator_function_declaration"].includes(
+          node.type,
+        )
+      )
+        yield [field(node, "name"), node];
+    } else if (node.type === "decorated_definition") {
+      const inner = field(node, "definition");
+      if (inner?.type === "function_definition")
+        yield [field(inner, "name"), inner, "decorated"];
+    } else if (
+      ["function_declaration", "method", "function_definition"].includes(
+        node.type,
+      )
+    )
+      yield [field(node, "name"), node];
+  }
+}
+
+export function functions({ root, language }) {
+  return Array.from(declarations(root, language), ([id, node, special]) => {
+    const params = argumentsOf(node);
+    const body = field(node, "body");
+    const risks = [];
+    if (special) risks.push(special);
+    if (node.children.some((n) => n.type === "async")) risks.push("async");
+    if (
+      node.type === "generator_function_declaration" ||
+      body?.descendantsOfType(["yield", "yield_expression"]).length
+    )
+      risks.push("generator");
+    if (
+      !params.length ||
+      params.some((p) => p.unsupported) ||
+      new Set(params.map((p) => p.name)).size !== params.length
+    )
+      risks.push("unsupported parameters");
+    if (!body) risks.push("missing implementation");
+    if (
+      body?.descendantsOfType([
+        "global_statement",
+        "nonlocal_statement",
+        "await_expression",
+        "await",
+      ]).length
+    )
+      risks.push("external state");
+    if (
+      body?.descendantsOfType([
+        "for_statement",
+        "while_statement",
+        "for",
+        "while",
+        "for_in_statement",
+      ]).length
+    )
+      risks.push("loop");
+    if (
+      body?.descendantsOfType([
+        "raise_statement",
+        "throw_statement",
+        "try_statement",
+      ]).length
+    )
+      risks.push("exceptions");
+    return {
+      name: id.text,
+      language,
+      node,
+      params,
+      body,
+      line: line(node),
+      risks,
+      result: (field(node, "return_type") ?? field(node, "result"))?.text
+        .replace(/^:\s*/, "")
+        .trim(),
+    };
+  });
+}
+
+export function select(parsed, name) {
+  const matches = functions(parsed).filter((f) => f.name === name);
+  ensure(
+    matches.length === 1,
+    "expected one top-level function or named export: " + name,
+  );
+  const fn = matches[0];
+  const blocked = fn.risks.filter((r) => r !== "loop" && r !== "exceptions");
+  ensure(
+    blocked.length === 0,
+    "outside the scalar contract: " + blocked.join(", "),
+  );
+  return fn;
+}
