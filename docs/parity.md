@@ -14,6 +14,8 @@ An item is complete when a test exercises the user-visible behavior. A feature p
 | Application contracts | [Rust whole-app workflow](https://github.com/erkamyaman/rust-anything/blob/b6bc1c31c7d68382ffc10ae0a1c32036d4b0efae/skills/rust-anything/whole-app.md), [rollout](https://github.com/erkamyaman/rust-anything/blob/b6bc1c31c7d68382ffc10ae0a1c32036d4b0efae/docs/rollout.md) | Record explicit fixtures. Compare whole program output. Keep caller routing reversible and separate from approval. |
 | A skill judged by its work | [Rust skill evaluation](https://github.com/erkamyaman/rust-anything/blob/b6bc1c31c7d68382ffc10ae0a1c32036d4b0efae/scripts/skill-eval/README.md), [Lean semantics](https://github.com/saviorand/lean-anything/blob/fef5baa2a4d212587ea894cef4fc6158e121f461/skills/lean-anything/SKILL.md) | Test an installed skill in a separate project. Inspect the resulting port and gate, including failures the agent did not anticipate. |
 
+The [verification scenarios](verifier.md) apply the Mojo retrospective to the failure modes of this converter.
+
 ## Delivery checklist
 
 ### Install and start
