@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/client";
@@ -6,6 +7,26 @@ import { existsSync, writeFileSync, renameSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { root } from "../../cli/system.mjs";
 import { project } from "./fixture.mjs";
+
+test("MCP startup errors never write CLI diagnostics to the protocol stream", () => {
+  const run = (...args) =>
+    spawnSync(
+      process.execPath,
+      [join(root, "bin/blood-anything.mjs"), "mcp", ...args],
+      { encoding: "utf8", timeout: 5000 },
+    );
+  assert.doesNotMatch(run("--help").stdout, /--json/);
+  for (const args of [
+    [".", "--json"],
+    ["--json"],
+    ["file-that-does-not-exist"],
+  ]) {
+    const { status, stdout, stderr } = run(...args);
+    assert.equal(status, 2);
+    assert.equal(stdout, "");
+    assert.ok(stderr.trim());
+  }
+});
 
 for (const mode of ["legacy", "auto"]) {
   test(
@@ -34,6 +55,10 @@ for (const mode of ["legacy", "auto"]) {
       );
       await client.connect(transport);
       t.after(() => client.close());
+      assert.equal(
+        client.getNegotiatedProtocolVersion(),
+        mode === "legacy" ? "2025-11-25" : "2026-07-28",
+      );
       const { tools } = await client.listTools();
       assert.deepEqual(tools.map((x) => x.name).sort(), [
         "blood_inspect",
@@ -46,6 +71,15 @@ for (const mode of ["legacy", "auto"]) {
         ),
       );
       const call = (name, args) => client.callTool({ name, arguments: args });
+      for (const args of [
+        { root: "elsewhere" },
+        { workspaces: "elsewhere" },
+        { limit: 51 },
+        { offset: -1 },
+        { view: "arbitrary" },
+      ])
+        assert.equal((await call("blood_summary", args)).isError, true);
+      await assert.rejects(call("execute", {}), (e) => e.code === -32602);
       const result = await call("blood_summary", { limit: 1 });
       assert.equal(result.structuredContent.total, 1);
       assert.ok(!JSON.stringify(result).includes(base));

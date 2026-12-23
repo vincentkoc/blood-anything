@@ -75,7 +75,11 @@ function help(name) {
     ensure(Object.hasOwn(commands, name), "unknown command: " + name);
     const [usage, summary, flags] = commands[name];
     return [
-      "blood-anything " + name + " " + usage + " [--json]",
+      "blood-anything " +
+        name +
+        " " +
+        usage +
+        (name === "mcp" ? "" : " [--json]"),
       summary,
       ...Object.entries(flags).map(
         ([option, spec]) =>
@@ -513,7 +517,7 @@ export async function main(argv) {
   } catch (error) {
     report = { status: "ERROR", error: error.message };
   }
-  if (json) console.log(JSON.stringify(report));
+  if (json && argv[0] !== "mcp") console.log(JSON.stringify(report));
   else if (report.status === "ERROR") console.error(render(report));
   else console.log(render(report));
   return { FAIL: 1, ERROR: 2, MISSING: 2 }[report.status] ?? 0;
