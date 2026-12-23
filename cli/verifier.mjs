@@ -30,7 +30,17 @@ export function engineId(files, runtime) {
 let identity;
 export function verifier() {
   const cpu = digest(compilerEnv().BLOOD_CPU ?? "");
-  if (identity?.cpu_sha256 === cpu) return identity;
+  // The host binding is shipped from outside cli/. Recheck both copied files
+  // even for a long-lived binding process that already cached its verifier.
+  const client = Object.fromEntries(
+    ["blood_anything/binding.mjs", "cli/outcomes.mjs"].map((name) => [
+      name,
+      digest(readFileSync(join(root, name))),
+    ]),
+  );
+  const clientHash = engineId(client, "standalone");
+  if (identity?.cpu_sha256 === cpu && identity.client_sha256 === clientHash)
+    return identity;
   const inputs = Object.create(null);
   for (const dir of ["cli", "blood_anything/drivers"]) {
     for (const file of readdirSync(join(root, dir), { recursive: true })) {
@@ -38,6 +48,7 @@ export function verifier() {
       inputs[dir + "/" + file] = digest(readFileSync(join(root, dir, file)));
     }
   }
+  Object.assign(inputs, client);
   for (const file of parsers) {
     const path = require.resolve("@vscode/tree-sitter-wasm/wasm/" + file);
     inputs["grammars/" + file] = digest(readFileSync(path));
@@ -53,6 +64,7 @@ export function verifier() {
     status: "OK",
     schema: 1,
     ...runtime,
+    client_sha256: clientHash,
     verifier_id: engineId(inputs, runtime),
     components: Object.keys(inputs).length,
   });
