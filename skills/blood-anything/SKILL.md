@@ -1,6 +1,6 @@
 ---
 name: blood-anything
-description: Convert Python, JavaScript, TypeScript, Ruby or Go functions to the Blood programming language. Use for planning a migration, translating or repairing a port, verifying native behavior against the original, exporting Blood libraries, or comparing CLI and local HTTP apps.
+description: Convert Python, JavaScript, TypeScript, Ruby, Go or Rust functions to the Blood programming language. Use for planning a migration, translating or repairing a port, verifying native behavior against the original, exporting Blood libraries, or comparing CLI and local HTTP apps.
 ---
 
 # Port code to Blood
@@ -26,7 +26,7 @@ Run `blood-anything doctor --json`. Check the tools for the selected language. T
 
 1. Identify the exact source file and top-level function. Inspect call sites. Require a deterministic synchronous function with a fixed positive arity, stable scalar types and one result. Support booleans, UTF-8 strings without NUL inputs, and signed 32-bit integers carried as `i64`. Keep effects, exceptions, mutable state, floats, collections and unsupported domains outside this boundary.
 2. Select reviewed cases as a JSON array of argument arrays, e.g. `[[4999,false],[5000,false],[0,true]]`. Cover both branches, thresholds, negatives, empty strings and Unicode where applicable. For a trusted Python workload, use `--from-tests SCRIPT` in place of `--cases FILE`. Use `--int-range LOW HIGH` only for an established input contract. It constrains every integer argument.
-3. Choose a **new** workspace. When the plan says `automatic`, use `convert`. It translates, records, compiles and gates. When it says `needs_types`, add a signature like `--types 'i64,bool->i64'` or let `convert` infer it from real cases. The Node CLI bundles all five grammars. In the Python SDK, `needs_parser` requires the `convert` extra or a manual port. Review the generated `port.blood` even on success.
+3. Choose a **new** workspace. When the plan says `automatic`, use `convert`. It translates, records, compiles and gates. When it says `needs_types`, add a signature like `--types 'i64,bool->i64'` or let `convert` infer it from real cases. The Node CLI bundles all six grammars. Use this CLI for Rust sources. In the Python SDK, `needs_parser` requires the `convert` extra or a manual port. Review the generated `port.blood` even on success.
 
 ```sh
 blood-anything plan pricing.py --function shipping --json
