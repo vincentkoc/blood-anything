@@ -1,5 +1,5 @@
 import { realpathSync, lstatSync } from "node:fs";
-import { relative } from "node:path";
+import { relative, join } from "node:path";
 import { profileESM } from "./workload/profile.mjs";
 import { defaultExport } from "./workload/facade.mjs";
 import { js, languageFor } from "./syntax.mjs";
@@ -57,6 +57,10 @@ export async function profile([path, script], flags = {}) {
     1,
     Number.MAX_SAFE_INTEGER,
   );
+  const limit =
+    flags.limit === undefined
+      ? Infinity
+      : integer(flags.limit, "--limit", 1, 1000);
   const defaults = new Set();
   const esm = js(languageFor(script));
   ensure(
@@ -69,8 +73,23 @@ export async function profile([path, script], flags = {}) {
   const stats = esm
     ? profileESM(root, realpathSync(script), entries, defaults)
     : workload(script);
+  const ranked = attribute(root, entries, stats, minimum);
+  const functions = ranked.functions.slice(0, limit);
+  const first = functions[0];
   return {
-    ...attribute(root, entries, stats, minimum),
+    ...ranked,
+    functions,
+    omitted: ranked.functions.length - functions.length,
+    review: first
+      ? [
+          "blood-anything",
+          "plan",
+          join(path, first.path),
+          "--function",
+          first.name,
+          "--json",
+        ]
+      : null,
     runtime: esm ? "node" : "python",
     skipped,
   };
@@ -81,6 +100,10 @@ export const profileCommands = {
     "ROOT SCRIPT",
     "Profile a trusted Python or ESM workload and estimate the benefit ceiling",
     {
+      limit: {
+        type: "string",
+        description: "Show at most 1 to 1000 ranked functions",
+      },
       "min-calls": {
         type: "string",
         description: "Only show functions called at least this often",

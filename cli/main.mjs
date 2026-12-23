@@ -261,6 +261,36 @@ export function render(report) {
   if (report.scope === "function" && report.comparisons)
     return markdown(report).trimEnd();
   if (report.status === "ERROR") return "error: " + report.error;
+  if (report.workload_seconds !== undefined && report.functions) {
+    return [
+      report.runtime +
+        " workload, " +
+        (report.workload_seconds * 1000).toFixed(2) +
+        " ms",
+      ...report.functions.map(
+        (f) =>
+          f.path +
+          ":" +
+          f.line +
+          " " +
+          f.name +
+          "  " +
+          f.calls +
+          " calls, " +
+          (100 * f.share).toFixed(2) +
+          "% inclusive, ceiling " +
+          (f.speedup_ceiling === null
+            ? "unbounded"
+            : f.speedup_ceiling.toFixed(3) + "x"),
+      ),
+      report.omitted +
+        " omitted, " +
+        report.skipped.length +
+        " unreadable files",
+      report.note,
+      report.review?.map(quote).join(" ") ?? "No matching calls found.",
+    ].join("\n");
+  }
   if (report.recommendation) {
     const r = report.recommendation;
     return [
