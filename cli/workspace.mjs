@@ -216,6 +216,7 @@ export function storeRecording(dir, meta, previous = {}) {
     bridge_sha256: fileHash(join(dir, "bridge.json")),
     recorded: meta.expected.length,
     min_count: previous.min_count ?? 1,
+    regressions: previous.regressions ?? [],
     min_native_tests: previous.min_native_tests ?? 0,
     native_tests_required:
       previous.native_tests_required ||
