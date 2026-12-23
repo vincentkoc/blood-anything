@@ -42,6 +42,8 @@ The [verification scenarios](verifier.md) apply the Mojo retrospective to the fa
 - [x] Separate missing types, missing parsers, hand ports and unsupported contracts.
 - [x] Capture real Python, JavaScript and TypeScript calls and estimate the workload ceiling.
 - [x] Detect edits to a workload dependency even when the main script is unchanged.
+- [x] Compare sibling directories with explicit coverage limits and no source execution.
+- [x] Generate the [command reference](commands.md) from the same metadata returned by `help --json`.
 - [x] Group cyclic dependencies and order source files by their dependencies.
 - [x] Inventory skipped and unresolved exports instead of counting them as converted.
 - [x] Choose the next action across a project using actual workspace state.

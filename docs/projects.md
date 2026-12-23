@@ -2,6 +2,12 @@
 
 The [shop example](../examples/shop) has two function boundaries. TypeScript decides whether an account qualifies for free shipping. JavaScript computes the fee. The original CLI and the reviewed Blood entry point connect the same two functions. The packaged example needs Node 24+, Blood 0.0.19 and Clang 16+.
 
+## Compare several projects
+
+Run `blood-anything projects FOLDER --limit 10 --max-files 200 --json` on a parent directory before selecting a repository. Each visible immediate subdirectory gets a row. The CLI skips links and the same build and dependency directories as `plan`. It reads a bounded number of supported source files per row and never imports them. It does not require a Git checkout or language manifest.
+
+Use `next_offset` with `--offset` until the value is null. `PARTIAL` means the file cap cut off a directory. `SKIPPED_FILES` flags unreadable or unparseable sources. `EMPTY` means the scan found no readable non-generated source. `UNREADABLE` means the directory itself could not be scanned. Keep these distinctions when comparing candidate counts. Check the full project before committing to a migration. An automatic draft still needs verification.
+
 ## Inspect before executing
 
 ```sh
