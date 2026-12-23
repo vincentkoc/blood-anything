@@ -6,6 +6,14 @@ Read the installed workflow anywhere with `blood-anything guide`. Choose `semant
 
 For a repeatable trial, [grade a submitted port](skill-evaluation.md) in a disposable project. The four tasks cover Unicode, recovery from a failed gate, a Rust quote and a fallible stock check with exact error payloads.
 
+## Give the agent a stopping point
+
+For a checkout containing the [shipping example](../examples/pricing.py), try this request:
+
+> Use `$blood-anything` to port `shipping` in `examples/pricing.py`. Keep callers unchanged. Start with `examples/cases.json` and check the exact $50 threshold for a nonmember. Report the first mismatch or the passing sample size and any input restrictions. Build a standalone Blood library only if the gate passes.
+
+If work stops, run `blood-anything brief DIR` with the workspace path. For several workspaces, use `blood-anything summary ROOT --view open` to find unfinished work and `blood-anything summary ROOT --view restricted` to see approvals with integer limits. Keep raw inputs and paths out of shared reports.
+
 ## Check an independent build
 
 > Use $blood-anything to check the trusted sample and candidate I supplied. Use the digest from the original job. Report the scope, calls checked and any mismatch group. Leave the live workspace and routing untouched.
