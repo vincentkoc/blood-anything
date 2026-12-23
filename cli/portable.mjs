@@ -5,7 +5,12 @@ import { isDeepStrictEqual } from "node:util";
 import { approved, compileAndRun } from "./gate.mjs";
 import { load, readUtf8 } from "./workspace.mjs";
 import { required, compare, compareProperties, unchanged } from "./compare.mjs";
-import { inputs, results, rangeNotice } from "./contract.mjs";
+import {
+  inputs,
+  results,
+  rangeNotice,
+  restrictedIntegers,
+} from "./contract.mjs";
 import { verifyRegressions, regressions } from "./regressions.mjs";
 import { evaluate, validateRules } from "./properties.mjs";
 import { saveNew } from "./junit.mjs";
@@ -137,7 +142,19 @@ function sample(dir) {
   };
 }
 
-export async function saveContract(dir, file) {
+// A digest identifies the sample. The checking job chooses its own requirements.
+function checkPolicy(doc, flags) {
+  if (flags["require-gate"])
+    ensure(doc.scope === "gate", "a sample from a passing gate is required");
+  if (flags["require-full-range"])
+    ensure(
+      !restrictedIntegers(doc.int_range),
+      "restricted integer inputs are not allowed by this job",
+    );
+  return doc;
+}
+
+export async function saveContract(dir, file, flags = {}) {
   const { target, scope, groups, calls, expected, gate_id, client } =
     sample(dir);
   await unchanged(target);
@@ -158,6 +175,7 @@ export async function saveContract(dir, file) {
     calls,
     expected,
   });
+  checkPolicy(doc, flags);
   if (doc.properties)
     ensure(
       !(await evaluate(
@@ -183,7 +201,7 @@ export async function saveContract(dir, file) {
   return { ...summary(doc, digest(bytes)), status: "SAVED" };
 }
 
-export function readContract(file, sha256) {
+export function readContract(file, sha256, flags = {}) {
   ensure(hash(sha256), "provide --sha256 from the trusted source job");
   const bytes = readFileSync(file);
   ensure(
@@ -198,11 +216,11 @@ export function readContract(file, sha256) {
   }
   // Retain the exact wire spelling, including tags and integer tokens.
   ensure(encode(doc).equals(bytes), "noncanonical replay encoding");
-  return validate(doc);
+  return checkPolicy(validate(doc), flags);
 }
 
-export async function checkContract(file, port, sha256) {
-  const doc = readContract(file, sha256);
+export async function checkContract(file, port, sha256, flags = {}) {
+  const doc = readContract(file, sha256, flags);
   const code = readUtf8(port);
   const { actual, build } = compileAndRun({ ...doc, code }, doc.calls);
   ensure(
@@ -248,18 +266,18 @@ export async function contract([action, source, dest], flags = {}) {
       dest && flags.sha256 === undefined,
       "usage: contract save DIR NEW_FILE",
     );
-    return saveContract(source, dest);
+    return saveContract(source, dest, flags);
   }
   if (action === "inspect") {
     ensure(!dest, "usage: contract inspect FILE --sha256 HASH");
     return {
-      ...summary(readContract(source, flags.sha256), flags.sha256),
+      ...summary(readContract(source, flags.sha256, flags), flags.sha256),
       status: "INSPECTED",
     };
   }
   if (action === "client") {
     ensure(dest, "usage: contract client FILE EXPORT_DIR --sha256 HASH");
-    const doc = readContract(source, flags.sha256);
+    const doc = readContract(source, flags.sha256, flags);
     return verdict(doc, flags.sha256, replayClient(doc, dest), {
       candidate: "client",
       binary_sha256: doc.client.runner,
@@ -269,7 +287,7 @@ export async function contract([action, source, dest], flags = {}) {
     action === "check" && dest,
     "usage: contract check FILE PORT --sha256 HASH",
   );
-  return checkContract(source, dest, flags.sha256);
+  return checkContract(source, dest, flags.sha256, flags);
 }
 
 export const contractCommands = {
@@ -277,6 +295,15 @@ export const contractCommands = {
     "OPERATION SOURCE [DEST]",
     "Save a private sample (save DIR NEW_FILE), inspect FILE, check FILE PORT or test an export (client FILE DIR)",
     {
+      "require-gate": {
+        type: "boolean",
+        description: "Require a sample saved after a passing gate",
+      },
+      "require-full-range": {
+        type: "boolean",
+        description:
+          "Reject samples that restrict the signed 32-bit integer domain",
+      },
       sha256: {
         type: "string",
         description:

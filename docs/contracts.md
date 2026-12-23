@@ -41,6 +41,20 @@ blood-anything contract check sample.json port.blood --sha256 "$SAMPLE_SHA256" -
 
 The second command invokes Blood and Clang, runs the included native tests, checks the minimum test count and replays the sample in the recorded order and a second order with repeats. It checks exact answers and frozen predicates. For this example expect `matched: 107`, `native_test_count: 2`, `properties: 4` and `approval: false`. The original Rust module and compiler can be absent. Blood source can be rebuilt on a different supported platform.
 
+### Require a minimum scope in CI
+
+Choose these requirements in the checking job. A digest pins bytes, including any limits chosen by the source job. It does not say whether that scope suits a caller.
+
+```sh
+blood-anything contract check sample.json port.blood --sha256 "$SAMPLE_SHA256" \
+  --require-gate --require-full-range --json
+```
+
+- `--require-gate` refuses a recording saved before a passing gate. It still permits a gate with an explicitly bounded domain.
+- `--require-full-range` refuses any narrower integer interval. A port with no integer parameters satisfies this condition. Allowing the full signed 32-bit range does not mean every value was tested.
+
+Use either flag or both with `save`, `inspect`, `check` or `client`. A policy failure exits with 2 before writing a sample or opening the candidate. The checking job must pass its own flags, even when the producer also used them. Inspect the exact probe counts and requested operations separately. Keep raw output and diagnostics private.
+
 ## Check the exported client
 
 Run on the OS and architecture of the export. Copy the entire `postage-client` directory. This path requires a gate sample and the installed Node CLI. It does not rebuild the port or execute native test sources.

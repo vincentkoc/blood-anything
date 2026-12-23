@@ -22,4 +22,6 @@ Use these commands with a Node CLI workspace. Commands that replay code require 
 4. For an approved port, run `blood-anything mutate DIR --limit 8 --json`. Distinguish variants caught by recordings from those only caught by additional cases. A surviving edit might be equivalent. Inconclusive means the variant failed to build or run. Neither result counts as a detection. Review uncovered behavior and test a new case.
 5. For a shareable result use `blood-anything report DIR --markdown NEW.md --junit NEW.xml`. Check the exit code. Never attach raw workspace files, test inputs, source paths, compiler stderr or full gate JSON without reviewing their contents and authorization first.
 
+For offline replay, apply any required `--require-gate` and `--require-full-range` flags in the checking job. A job can require a gate sample while allowing a restricted interval. Confirm that every caller fits it. A full input range still allows sampled coverage.
+
 A strong result combines verified source behavior, meaningful test coverage and a reviewed implementation. Do not describe sampled comparison as a proof. Preserve the distinction between passed function checks, a checked app contract and an actual deployment.
