@@ -1,3 +1,5 @@
+import { restrictedIntegers } from "./contract.mjs";
+import { isDeepStrictEqual } from "node:util";
 import { junit, saveNew } from "./junit.mjs";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -67,6 +69,7 @@ export function publicSummary(receipt) {
     matched,
     total,
     comparisons: rows,
+    restricted_integers: restrictedIntegers(receipt.int_range),
     property_failure: violation,
   };
   if (mode === "gate") {
@@ -97,6 +100,10 @@ export function summarize(dir) {
     currentVerifier(receipt);
     if (receipt.status === "PASS") return publicSummary(approved(dir).report);
     const target = load(dir);
+    ensure(
+      isDeepStrictEqual(receipt.int_range, target.int_range),
+      "inconsistent input range",
+    );
     for (const [key, value] of Object.entries(target.hashes))
       ensure(receipt[key] === value, "stale");
     return publicSummary(receipt);
@@ -111,7 +118,15 @@ export function summarize(dir) {
 }
 
 export function markdown(summary) {
-  const out = ["# Blood verification", "", "**" + summary.status + "**", ""];
+  const restriction = summary.restricted_integers
+    ? " — restricted integer inputs"
+    : "";
+  const out = [
+    "# Blood verification",
+    "",
+    "**" + summary.status + restriction + "**",
+    "",
+  ];
   if (summary.status === "ERROR")
     out.push("Missing, stale or incomplete verification evidence.");
   else {
@@ -132,9 +147,9 @@ export function markdown(summary) {
     if (summary.mode === "gate")
       out.push(
         "",
-        "Coverage was " +
-          summary.coverage +
-          " with " +
+        (summary.coverage === "finite domain"
+          ? "Covered the declared finite domain with "
+          : "Sampled ") +
           summary.distinct +
           " distinct inputs, " +
           summary.native_tests +

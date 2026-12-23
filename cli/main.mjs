@@ -468,7 +468,10 @@ export function render(report) {
               "/" +
               report.verification.total +
               "  " +
-              report.verification.status,
+              report.verification.status +
+              (report.verification.restricted_integers
+                ? " [restricted integer inputs]"
+                : ""),
           ]
         : []),
       report.guidance,

@@ -48,6 +48,11 @@ export function junit(summary) {
       '" errors="' +
       errors +
       '">',
+    ...(summary.restricted_integers
+      ? [
+          '  <properties><property name="blood.integer_inputs" value="restricted"/></properties>',
+        ]
+      : []),
     ...cases.map((c) => "  " + c),
     "</testsuite>",
     "",
