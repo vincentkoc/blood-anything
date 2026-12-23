@@ -1,13 +1,11 @@
 """Capture a baseline once; validate it on each fresh comparison."""
 
-import json
-import os
 import secrets
 import subprocess
 import tempfile
 from pathlib import Path
 
-from . import cases, draft, native, sources
+from . import bridge, cases, native, sources
 from .unit import digest, load, result_type, save, write
 
 
@@ -15,50 +13,15 @@ def record(source, name, inputs, dest, auto=False):
     if dest.exists():
         raise ValueError(f"{dest} already exists; choose a new directory")
     source = source.resolve(strict=True)
-    before = digest(source.read_bytes())
+    meta = bridge.metadata(source, name, dest)
     rows = cases.load(inputs)
     types = cases.types_of(rows)
-    values = sources.observe(source, name, rows)
-    if digest(source.read_bytes()) != before:
-        raise ValueError("source changed while recording")
-    result = result_type(values, len(rows))
-    meta = {
-        "schema": 1,
-        "source": os.path.relpath(source, dest.resolve()),
-        "function": name,
-        "sha256": before,
-        "inputs_sha256": digest(json.dumps(rows).encode()),
-        "expected": values,
-    }
-    signature = native.signature(types, result)
-    guide = f"""# Port `{name}` to Blood
-
-Read `{meta["source"]}` and `cases.json`. Implement `{signature}` in `port.blood`.
-Use idiomatic Blood, no namespace or main; the runner supplies both. Helpers are OK.
-Do not edit the source, fixtures or recording; do not special-case examples or call
-the original. Preserve edge cases, not just the happy path. No external services.
-Run `blood-anything diff .` then `blood-anything gate .` from this directory.
-Investigate the first counterexample, rerun its seed, then try a new seed.
-If the function is partial or depends on its environment, stop and describe the
-missing contract. A pass is evidence on sampled inputs, not a proof or switch-over.
-"""
-    code = (
-        draft.translate(source, name, types, result)
-        if auto
-        else signature
-        + " {\n    // Implement the original function here.\n    TODO_PORT\n}\n"
-    )
-    dest.mkdir(parents=True, mode=0o700)
-    for file, obj in [("cases.json", rows), ("record.json", meta)]:
-        save(dest / file, obj)
-    (dest / "port.blood").write_text(code, encoding="utf-8")
-    (dest / "PORT.md").write_text(guide, encoding="utf-8")
-    return {
-        "status": "RECORDED",
-        "directory": str(dest),
-        "calls": len(rows),
-        "signature": signature,
-    }
+    baseline = bridge.observe(source, meta, rows)
+    result = result_type(baseline["expected"], len(rows))
+    code = bridge.implementation(source, name, types, result, auto, None)
+    info = bridge.scaffold(dest, meta, rows, types, result, code)
+    save(dest / "record.json", baseline)
+    return {"status": "RECORDED", **info}
 
 
 def check(dest, command, count=50, seed=None):

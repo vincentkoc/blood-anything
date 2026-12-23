@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import cases, runtime, sources, workflow
+from . import bridge, cases, runtime, sources, workflow
 
 
 def parser():
@@ -17,6 +17,30 @@ def parser():
     commands.add_parser("doctor", help="locate Blood, Clang and optional Node")
     scan = commands.add_parser("analyze", help="rank candidates without running them")
     scan.add_argument("root", type=Path, nargs="?", default=Path.cwd())
+    for name, help_text in [
+        ("bridge", "scaffold a typed port without running the original"),
+        ("go", "scaffold, record, build and gate a draft or supplied port"),
+    ]:
+        setup = commands.add_parser(name, help=help_text)
+        setup.add_argument("source", type=Path)
+        setup.add_argument("function")
+        setup.add_argument("directory", type=Path)
+        setup.add_argument(
+            "--types", help="override inferred types, e.g. i64,bool->i64"
+        )
+        setup.add_argument(
+            "--cases", type=Path, help="use these inputs instead of starter samples"
+        )
+        impl = setup.add_mutually_exclusive_group()
+        impl.add_argument(
+            "--draft", action="store_true", help="lower a Python expression"
+        )
+        impl.add_argument(
+            "--port", type=Path, help="supply an existing Blood implementation"
+        )
+        if name == "go":
+            setup.add_argument("--seed", type=int)
+            setup.add_argument("--count", type=int, default=50)
     rec = commands.add_parser(
         "record", help="run a source function and scaffold its Blood port"
     )
@@ -25,10 +49,12 @@ def parser():
         action="store_true",
         help="translate a simple Python return expression",
     )
-    rec.add_argument("source", type=Path)
-    rec.add_argument("function")
-    rec.add_argument("cases", type=Path, help="JSON array of argument arrays")
-    rec.add_argument("directory", type=Path, help="new port directory")
+    rec.add_argument("source", type=Path, help="source file, or a bridged directory")
+    rec.add_argument("function", nargs="?")
+    rec.add_argument(
+        "cases", nargs="?", type=Path, help="JSON array of argument arrays"
+    )
+    rec.add_argument("directory", nargs="?", type=Path, help="new port directory")
     for cmd, help_text in [
         ("build", "compile the typed runner"),
         ("diff", "replay recorded calls"),
@@ -72,7 +98,26 @@ def dispatch(args):
         if not args.root.is_dir():
             raise ValueError(f"not found: {args.root}")
         return {"status": "OK", "candidates": sources.analyze(args.root)}
+    if args.command in ("go", "bridge"):
+        auto = args.draft or (args.command == "go" and not args.port)
+        info = bridge.create(
+            args.source,
+            args.function,
+            args.directory,
+            args.types,
+            args.cases,
+            auto,
+            args.port,
+        )
+        if args.command == "bridge":
+            return info
+        bridge.record_existing(args.directory)
+        return {**info, **workflow.check(args.directory, "gate", args.count, args.seed)}
     if args.command == "record":
+        if not args.function and not args.draft:
+            return bridge.record_existing(args.source)
+        if not args.directory:
+            raise ValueError("expected record DIR or record SOURCE FUNCTION CASES DIR")
         return workflow.record(
             args.source, args.function, args.cases, args.directory, args.draft
         )
