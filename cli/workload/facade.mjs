@@ -1,4 +1,5 @@
 import { pathToFileURL } from "node:url";
+import { realpathSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { ensure } from "../system.mjs";
 import { field, kids } from "../syntax.mjs";
@@ -22,7 +23,8 @@ export function facadeHooks(files, observer) {
   const mapped = new Map(),
     sources = new Map();
   for (const [path, { names, hasDefault }] of files) {
-    const url = pathToFileURL(path).href;
+    const url = pathToFileURL(realpathSync(path)).href;
+    ensure(!mapped.has(url), "workload selects the same source more than once");
     const alias = url + "#blood-capture-" + randomUUID();
     const spec = JSON.stringify(url);
     const source = [

@@ -11,3 +11,4 @@ Initial release preparation. Registry publication and a stable Homebrew formula 
 - License the project under MIT and use `@vincentkoc/blood-anything` as the intended npm identity. The executable remains `blood-anything`.
 - Preserve versioned LLVM linkers in the installed CLI smoke test while keeping Python and unrelated host tools off its isolated PATH.
 - Resolve stored source, workload and application references from the physical workspace directory so symlinked project paths work across recording, native calls and grading.
+- Match workload facade hooks to Node's physical module URLs so imports through symlinked paths retain capture and profiling without changing the original module's exports or URL.
