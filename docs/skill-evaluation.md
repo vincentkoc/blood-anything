@@ -27,3 +27,17 @@ Grading requires the original task inputs, the requested function, a current gat
 A pass requires both comparisons to succeed. Exit 1 reports a counterexample. Exit 2 covers missing, stale or weakened submissions and tool errors. When a new failing case is found, save the reported arguments as a JSON array of rows, run `challenge DIR FILE` against the submitted workspace to preserve the failure there, then repair and recheck. Never deliver the failed submission.
 
 The cases are public and may overlap generated probes. They are regression checks, not a blind benchmark. Inspect the code for lookups that memorize examples. Review the agent's account of coverage, decisions and uncertainty, and check its command history separately if reproducing a seed matters. A passing port cannot prove which intermediate actions the agent took. Compare repeated trials, failures, review time and cost before claiming a skill improves results. CI exercises scripted solutions and a plausible incorrect one. Those tests evaluate the grader itself.
+
+## Distribution
+
+The canonical package lives at [skills/blood-anything](../skills/blood-anything). Keep the source private. A local installation and a public listing are different events.
+
+1. Run `python3 scripts/check_skill.py` from a checkout. It asks the pinned skills CLI to copy the skill into a disposable project with an isolated agent profile and [telemetry disabled](https://www.skills.sh/docs/cli). It checks each bundled resource against the repository and rejects broken reference paths.
+2. Run `node scripts/smoke_node.mjs` to check the packed CLI. Compare `blood-anything guide` and its topics with the installed skill. Exercise the use cases above, including a known wrong submission.
+3. Keep using `blood-anything setup` or the [private checkout instructions](install.md#add-a-skill-to-one-project). Neither requires an npm release, a second repository or a global skill.
+
+### Later listing
+
+The [skills.sh FAQ](https://www.skills.sh/docs/faq) describes install-based discovery. A directory entry cannot be promised by a local test. Do not change repository visibility or publish the package as part of verification.
+
+If the owner later authorizes public distribution, review the history, exported examples, documentation links, redistribution rights and repository visibility before exposing any source. Confirm that a clean consumer can read the approved repository and select `blood-anything` from it. After genuine public installs, verify the directory’s repository link, skill name and rendered instructions against the released revision. Keep this check open until the entry is observable.

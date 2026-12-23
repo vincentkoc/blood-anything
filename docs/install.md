@@ -97,10 +97,10 @@ This copies [the repository skill](../skills/blood-anything/SKILL.md) into `.age
 For the skills CLI, use a checkout the account can read.
 
 ```sh
-npx skills@1.12.2 add /path/to/blood-anything --skill blood-anything --agent codex --copy
+DISABLE_TELEMETRY=1 npx skills@1.12.2 add /path/to/blood-anything --skill blood-anything --agent codex --copy
 ```
 
-Keep the skill here with its references. A private install does not create a public skills.sh listing. Public distribution requires a separate owner decision.
+Prefer `setup` to work offline. The skills CLI example opts out of [installation telemetry](https://www.skills.sh/docs/cli). Keep the skill here with its references. See the [distribution checklist](skill-evaluation.md#distribution) for the private boundary and later listing.
 
 ## Python SDK
 

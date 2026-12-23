@@ -85,8 +85,10 @@ The [Blood Anything skill](skills/blood-anything/SKILL.md) lives in this reposit
 blood-anything setup --dry-run
 blood-anything setup
 # Or use the skills CLI from a local checkout.
-npx skills@1.12.2 add /path/to/blood-anything --skill blood-anything --agent codex --copy
+DISABLE_TELEMETRY=1 npx skills@1.12.2 add /path/to/blood-anything --skill blood-anything --agent codex --copy
 ```
+
+This repository remains the [skill source](docs/skill-evaluation.md#distribution). The offline setup writes only to the selected project.
 
 Read the workflow offline with `blood-anything guide`. For a large migration, start with `blood-anything summary ROOT --view open` or [connect a read-only MCP client](docs/agents.md).
 

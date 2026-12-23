@@ -34,7 +34,7 @@ The [verification scenarios](verifier.md) apply the Mojo retrospective to the fa
 - [x] Copy the repo skill with the skills CLI and verify all its resources.
 - [x] Preview a local project skill installation and preserve existing edits.
 - [x] [Grade submitted ports](skill-evaluation.md) against fresh builds and task-specific cases.
-- [ ] Verify the public directory entry after the owner makes the repository public.
+- [ ] Hold the [skills.sh listing](skill-evaluation.md#distribution) for separate owner approval of public distribution.
 
 ### Select a boundary
 
