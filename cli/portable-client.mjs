@@ -1,6 +1,13 @@
-import { accessSync, constants, lstatSync, readFileSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ensure, digest, scratch, write, run } from "./system.mjs";
+import {
+  ensure,
+  digest,
+  scratch,
+  write,
+  run,
+  requireExecutable,
+} from "./system.mjs";
 import { stable } from "./gate.mjs";
 import { bindingFiles, bundleContract } from "./deliver.mjs";
 import { outcome } from "./outcomes.mjs";
@@ -51,7 +58,7 @@ export function replayClient(doc, client) {
         lstatSync(path).isFile(),
         "expected a regular bundle file: " + name,
       );
-      if (name === "runner") accessSync(path, constants.X_OK);
+      if (name === "runner") requireExecutable(path);
       const data = readFileSync(path);
       ensure(
         digest(data) === doc.client[name],

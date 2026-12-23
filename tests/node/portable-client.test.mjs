@@ -48,7 +48,7 @@ test("a client replay requires a gate and checks the exact independently exporte
   }
   const runner = join(out, "runner");
   chmodSync(runner, 0o600);
-  await assert.rejects(replay(), /EACCES/);
+  await assert.rejects(replay(), /execution permission/);
   chmodSync(runner, 0o700);
   renameSync(runner, runner + ".moved");
   symlinkSync(runner + ".moved", runner);

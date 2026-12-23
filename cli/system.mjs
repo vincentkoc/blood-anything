@@ -1,6 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import {
+  accessSync,
+  constants,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -31,6 +33,17 @@ export function readJson(path) {
     return JSON.parse(content);
   } catch {
     throw new Error("invalid JSON in " + basename(path));
+  }
+}
+
+export function requireExecutable(path) {
+  ensure(lstatSync(path).isFile(), "expected a regular executable");
+  try {
+    accessSync(path, constants.X_OK);
+  } catch (error) {
+    throw new Error("missing execution permission on the native program", {
+      cause: error,
+    });
   }
 }
 

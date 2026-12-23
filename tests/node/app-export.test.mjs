@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import {
+  chmodSync,
   cpSync,
   readdirSync,
   writeFileSync,
@@ -24,6 +25,12 @@ test("app export requires a current package receipt and copies only the exact na
   assert.deepEqual(readdirSync(out).sort(), ["app", "contract.json"]);
   const target = join(dir, ".blood", "app"),
     bytes = readFileSync(target);
+  chmodSync(target, 0o600);
+  await assert.rejects(
+    app(["export", dir, join(base, "not-executable")]),
+    /execution permission/,
+  );
+  chmodSync(target, 0o700);
   writeFileSync(target, "wrong");
   await assert.rejects(
     app(["export", dir, join(base, "another")]),
