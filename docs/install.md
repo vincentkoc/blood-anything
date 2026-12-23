@@ -1,13 +1,13 @@
 # Install Blood Anything
 
-Node 24 or later runs the CLI. The six source grammars ship as WebAssembly. Planning and editing workspaces need no compiler. Verification needs [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19) with its matching `std-store` and Clang 16 or later. Put the release directory on `PATH` so the compiler can find its standard library. Install Python 3.11+, Ruby 2.6+, Go 1.19+ or `rustc` 1.63+ only to execute those originals.
+Node 24+ runs the CLI. The six WebAssembly grammars work offline. Planning and editing need no compiler. Verification uses [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19), its matching `std-store` and Clang 16+. Install Python 3.11+, Ruby 2.6+, Go 1.19+ or `rustc` 1.63+ only to execute those originals. For Rust, check `rustc --version` first. If rustup reports a missing manifest, select a working toolchain with `RUSTUP_TOOLCHAIN`.
 
 ## Run with npx
 
 The package is private. With Git access to this repository, use the explicit source.
 
 ```sh
-npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything doctor
+npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything --help
 ```
 
 Replace `main` with a reviewed commit ID to pin a build. For repeated use in a project, install from the same Git URL and commit the lockfile.
@@ -26,6 +26,27 @@ npx --yes --package=./blood-anything-0.1.0.tgz blood-anything --help
 
 The unqualified registry name is not a distribution channel. No registry login or package publication is needed.
 
+## Install a compiler for the Node CLI
+
+Homebrew includes a private copy. For npm, npx or a source checkout, use an existing Blood 0.0.19 installation or provision a new directory. On Apple Silicon macOS and on 64-bit ARM or x86 Linux, the CLI can install the upstream archive. Run the following in a project with the npm package installed.
+
+```sh
+npx --no-install blood-anything toolchain info
+npx --no-install blood-anything toolchain install "$HOME/.local/share/blood-0.0.19"
+export PATH="$HOME/.local/share/blood-0.0.19:$PATH"
+npx --no-install blood-anything doctor --build --language typescript
+```
+
+Only `fetch` and online `install` download the compiler. Both check the exact size and SHA-256. Installation also checks the standard library and compiler banner. It needs `tar` and leaves your shell profile untouched. Keep `std-store` beside `blood`. To reuse an archive on a machine with the same OS and architecture, transfer the file between these steps and choose a new destination.
+
+```sh
+npx --no-install blood-anything toolchain fetch blood-release.tgz
+npx --no-install blood-anything toolchain install .ports/compiler --archive blood-release.tgz
+export PATH="$PWD/.ports/compiler:$PATH"
+```
+
+`doctor --build` compiles a native program, runs one uncached test and compares two answers. Select `--language rust` to require a working Rust compiler, or choose `python`, `go`, `ruby`, `javascript` or `typescript`. On Linux x86-64, both frontends default to `BLOOD_CPU=generic` to avoid a test linker error with Blood 0.0.19. An explicit nonempty `BLOOD_CPU` takes precedence. Keep the same setting for verification and delivery.
+
 ## Install with Homebrew
 
 This repository doubles as its own tap. With Git access to the private source, use the explicit URL once.
@@ -34,10 +55,10 @@ This repository doubles as its own tap. With Git access to the private source, u
 brew tap vincentkoc/blood-anything https://github.com/vincentkoc/blood-anything.git
 brew install --HEAD vincentkoc/blood-anything/blood-anything
 brew test vincentkoc/blood-anything/blood-anything
-blood-anything doctor
+blood-anything doctor --build --language typescript
 ```
 
-The HEAD formula builds from `main` with `npm ci --ignore-scripts --omit=dev`. It installs the Node CLI and its parsers. Install the matching Blood toolchain separately. To test changes without touching a tap or the Cellar, run `brew ruby scripts/test_formula.rb "$(command -v blood)"` from the checkout. This invokes the formula's install and test methods in a temporary prefix, then checks a complete JS port.
+The HEAD formula builds from `main` with `npm ci --ignore-scripts --omit=dev`. It installs the Node CLI, its parsers and a private copy of Blood and the standard library. It supports Apple Silicon on macOS 15+ with the Command Line Tools, and Linux ARM64 or x86-64 with Homebrew LLVM. Only `blood-anything` goes on your path. To exercise the formula without touching a tap or the Cellar, run `brew ruby scripts/test_formula.rb /path/to/blood-release.tgz` from the checkout with a matching archive. The test uses a temporary prefix and runs a complete JS port.
 
 ## Add a skill to one project
 
