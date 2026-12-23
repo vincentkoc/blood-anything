@@ -127,6 +127,17 @@ export async function parseText(
   }
 }
 
+function stringLiteralType(node) {
+  if (node.type === "union_type") return kids(node).every(stringLiteralType);
+  return node.type === "literal_type" && kids(node)[0]?.type === "string";
+}
+
+function resultAnnotation(node) {
+  if (node?.type === "type_annotation" && kids(node).some(stringLiteralType))
+    return "string";
+  return node?.text.replace(/^:\s*/, "").trim();
+}
+
 function argumentsOf(node) {
   const single = field(node, "parameter");
   if (single) return [{ name: single.text }];
@@ -309,9 +320,9 @@ function collect({ root, language }, local) {
         body,
         line: line(node),
         risks,
-        result: (field(node, "return_type") ?? field(node, "result"))?.text
-          .replace(/^:\s*/, "")
-          .trim(),
+        result: resultAnnotation(
+          field(node, "return_type") ?? field(node, "result"),
+        ),
       };
     },
   );

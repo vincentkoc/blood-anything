@@ -17,7 +17,7 @@ for (const [name, keys] of Object.entries({
 export function typeName(annotation) {
   const text = annotation?.trim().replace(/^(['"])(.*)\1$/, "$2");
   const type = aliases.get(text);
-  ensure(type, "unsupported scalar annotation: " + text);
+  ensure(type, "unsupported scalar annotation: " + annotation?.trim());
   return type;
 }
 

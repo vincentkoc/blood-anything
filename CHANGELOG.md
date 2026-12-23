@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Map TypeScript string-literal union results to the string wire type. Continue checking explicit signatures against source annotations.
 - Identify the input when the Node original throws or returns a nonportable value. Stop the gate when the original cannot provide a reference result.
 - Stage a regular package.lock with the Blood sources and include it in the package fingerprint in both frontends.
 - Exclude the compiler-owned .blood directory from application source staging and from the post-build package check.
