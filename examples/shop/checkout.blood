@@ -1,0 +1,10 @@
+namespace checkout
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let args = std.os.args()
+    let account: str = if args.len() > 0 { args[0].clone() } else { "" }
+    let coupon: str = if args.len() > 1 { args[1].clone() } else { "" }
+    let member = benefits.port(account)
+    let cost = fees.port(coupon, member)
+    std.sys.Stdio.write_out("${cost}\n")?
+}

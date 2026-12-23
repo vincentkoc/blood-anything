@@ -15,6 +15,7 @@ import { obligationCommands } from "./obligations.mjs";
 import { nextCommands } from "./next.mjs";
 import { profileCommands } from "./profile.mjs";
 import { batchCommands } from "./batch.mjs";
+import { composeCommands } from "./compose.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
 import { ensure, version } from "./system.mjs";
@@ -37,6 +38,7 @@ const commands = {
   ...nextCommands,
   ...profileCommands,
   ...batchCommands,
+  ...composeCommands,
   doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
 };
 
