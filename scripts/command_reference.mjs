@@ -13,7 +13,7 @@ const groups = [
   ["Translate and record", "convert go bridge record props batch brief status"],
   [
     "Check behavior",
-    "build diff gate coverage confidence challenge fuzz shrink canary mutate drift report",
+    "build diff gate coverage confidence challenge fuzz shrink canary mutate drift report contract",
   ],
   [
     "Deliver and maintain",
