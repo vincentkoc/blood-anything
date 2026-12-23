@@ -11,6 +11,7 @@ import { confidenceCommands } from "./confidence.mjs";
 import { statusCommands } from "./status.mjs";
 import { setupCommands } from "./setup.mjs";
 import { projectCommands } from "./project.mjs";
+import { obligationCommands } from "./obligations.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
 import { ensure, version } from "./system.mjs";
@@ -29,6 +30,7 @@ const commands = {
   ...statusCommands,
   ...setupCommands,
   ...projectCommands,
+  ...obligationCommands,
   doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
 };
 
@@ -121,6 +123,35 @@ export function render(report) {
     return lines.join("\n");
   }
   if (report.status === "ERROR") return "error: " + report.error;
+  if (report.functions && report.unhandled) {
+    const counts = report.counts;
+    return [
+      ...report.functions.map(
+        (row) =>
+          row.stage.padEnd(15) + row.path + ":" + row.line + " " + row.name,
+      ),
+      ...report.unhandled.map(
+        (r) =>
+          "review         " +
+          r.path +
+          ":" +
+          r.line +
+          " " +
+          (r.name ?? "?") +
+          "  " +
+          r.reason,
+      ),
+      counts.tested +
+        "/" +
+        counts.functions +
+        " functions tested, " +
+        counts.unreadable +
+        " unreadable files, " +
+        counts.unresolved_imports +
+        " unresolved imports",
+      report.scope,
+    ].join("\n");
+  }
   if (report.steps && report.sources) {
     return [
       ...report.steps.map(
