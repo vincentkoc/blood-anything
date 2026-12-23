@@ -11,6 +11,8 @@ SKILL = "blood-anything"
 
 
 def install(sandbox):
+    # macOS temp paths can be aliases; containment needs one physical root.
+    sandbox = sandbox.resolve(strict=True)
     home = sandbox / "home"
     project = sandbox / "project"
     home.mkdir()

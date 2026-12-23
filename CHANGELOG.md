@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.1.1 — 2026-12-23
+
+Developer preview with macOS skill validation and clearer porting and installation guidance. Publication channels are verified separately.
+
+- Resolve the isolated skill-check sandbox before verifying containment, avoiding false resource failures on macOS temporary-directory aliases. Verify the project-scoped skill installation on both macOS and Linux CI.
+- Validate release-candidate metadata separately from the published stable Homebrew version, keeping the current archive and compiler checksum checks intact.
 - Explain the porting workflow and Blood’s native runtime in all eight READMEs, with the generated shipping function, a concrete boundary failure and tested next steps.
 - Link the live skills.sh entry and record the verified Git npx, Apple Silicon Homebrew and published-main skill checks separately from pending npm registry publication.
 - Default the agent skill to an existing trusted CLI and static planning. Require scoped installation and review of dependency changes without an automatic commit. Pin the released source commit, skip npm lifecycle scripts, and preserve authorization for writes, routing and rollback.
