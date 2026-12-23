@@ -31,6 +31,7 @@ import { summaryCommands } from "./agent/summary.mjs";
 import { inspectCommands } from "./agent/inspect.mjs";
 import { mcpCommands } from "./agent/mcp.mjs";
 import { guideCommands } from "./agent/guide.mjs";
+import { exerciseCommands } from "./agent/exercises.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
 import { ensure, version } from "./system.mjs";
@@ -69,6 +70,7 @@ const commands = {
   ...inspectCommands,
   ...mcpCommands,
   ...guideCommands,
+  ...exerciseCommands,
   doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
 };
 
