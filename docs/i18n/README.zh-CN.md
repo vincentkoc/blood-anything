@@ -23,7 +23,7 @@ Blood 也支持 WebAssembly 目标。本工具只检查原生构建。如果你�
 使用 **Node.js 24+** 和 Git，在你的项目中运行以下命令。
 
 ```sh
-npm install -g github:vincentkoc/blood-anything#v0.1.0
+npm install -g github:vincentkoc/blood-anything#v0.1.1
 blood-anything plan .
 ```
 

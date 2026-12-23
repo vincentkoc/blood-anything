@@ -3,11 +3,11 @@
 Use **Node.js 24+** and Git. Install once, then run the command in your project.
 
 ```sh
-npm install -g github:vincentkoc/blood-anything#v0.1.0
+npm install -g github:vincentkoc/blood-anything#v0.1.1
 blood-anything plan .
 ```
 
-`github:vincentkoc/blood-anything#v0.1.0` installs the published developer preview from GitHub. Replace the tag with a reviewed commit ID to pin that revision. The package identity is `@vincentkoc/blood-anything`. Scoped registry publication is pending. The unscoped registry name `blood-anything` belongs to a different package.
+`github:vincentkoc/blood-anything#v0.1.1` installs the published developer preview from GitHub. Replace the tag with a reviewed commit ID to pin that revision. The package identity is `@vincentkoc/blood-anything`. Scoped registry publication is pending because the 0.1.1 publish attempt requires npm two-factor authentication. The unscoped registry name `blood-anything` belongs to a different package.
 
 `plan` reads source files without importing them. To try it without your own code, [prepare a demo](#run-without-a-checkout). For native comparisons, [set up the compiler](#install-a-compiler-for-the-node-cli) or [use Homebrew](#install-with-homebrew).
 
@@ -16,7 +16,7 @@ blood-anything plan .
 For a project-local CLI or the Node bindings, install locally instead. Commit the lockfile. Import the bindings from `@vincentkoc/blood-anything`.
 
 ```sh
-npm install github:vincentkoc/blood-anything#v0.1.0
+npm install github:vincentkoc/blood-anything#v0.1.1
 ./node_modules/.bin/blood-anything plan .
 ```
 
@@ -31,7 +31,7 @@ git clone https://github.com/vincentkoc/blood-anything.git
 cd blood-anything
 ```
 
-Already working in a checkout? Stay at its root. For changes to the CLI itself, see [contributor setup](https://github.com/vincentkoc/blood-anything/blob/main/CONTRIBUTING.md#set-up-a-checkout). To test a local archive, run `npm pack --ignore-scripts`, then `npm install -g ./vincentkoc-blood-anything-0.1.0.tgz` in place of the GitHub install.
+Already working in a checkout? Stay at its root. For changes to the CLI itself, see [contributor setup](https://github.com/vincentkoc/blood-anything/blob/main/CONTRIBUTING.md#set-up-a-checkout). To test a local archive, run `npm pack --ignore-scripts`, then `npm install -g ./vincentkoc-blood-anything-0.1.1.tgz` in place of the GitHub install.
 
 ## Install a compiler for the Node CLI
 
@@ -67,14 +67,14 @@ brew test vincentkoc/blood-anything/blood-anything
 blood-anything doctor --build --language typescript
 ```
 
-The stable formula builds version 0.1.0 from its checksum-verified GitHub release archive with `npm ci --ignore-scripts --omit=dev`. Use `brew install --HEAD vincentkoc/blood-anything/blood-anything` only to test current `main`. It installs the Node CLI, its parsers and a private copy of Blood and the standard library. It supports Apple Silicon on macOS 15+ with the Command Line Tools, and Linux ARM64 or x86-64 with Homebrew LLVM. Only `blood-anything` goes on your path. Use `blood-anything toolchain guide list` or `blood-anything toolchain guide std` for the installed compiler’s own reference.
+The stable formula builds version 0.1.1 from its checksum-verified GitHub release archive with `npm ci --ignore-scripts --omit=dev`. Use `brew install --HEAD vincentkoc/blood-anything/blood-anything` only to test current `main`. It installs the Node CLI, its parsers and a private copy of Blood and the standard library. It supports Apple Silicon on macOS 15+ with the Command Line Tools, and Linux ARM64 or x86-64 with Homebrew LLVM. Only `blood-anything` goes on your path. Use `blood-anything toolchain guide list` or `blood-anything toolchain guide std` for the installed compiler’s own reference.
 
 To exercise the formula without touching a tap or the Cellar, use a checkout with matching Blood and stable source archives and Node 24+ with npm. The harness needs Homebrew's formula test gems and an explicit Node directory because Homebrew sanitizes PATH. It verifies and extracts the stable archive, then exercises stable and HEAD in separate temporary prefixes. Both run a complete JS port.
 
 ```sh
 brew install-bundler-gems --add-groups=formula_test
 brew ruby -- scripts/test_formula.rb --check-tools "$(dirname "$(command -v node)")"
-brew ruby -- scripts/test_formula.rb /path/to/blood-release.tgz /path/to/blood-anything-0.1.0-source.tar.gz "$(dirname "$(command -v node)")"
+brew ruby -- scripts/test_formula.rb /path/to/blood-release.tgz /path/to/blood-anything-0.1.1-source.tar.gz "$(dirname "$(command -v node)")"
 ```
 
 ## Run without a checkout
@@ -82,10 +82,10 @@ brew ruby -- scripts/test_formula.rb /path/to/blood-release.tgz /path/to/blood-a
 For a one-off trial with Node 24+ and Git, prepare the shipping example in a new directory. This does not install a permanent command or run the original code.
 
 ```sh
-npx --yes github:vincentkoc/blood-anything#v0.1.0 demo study --prepare-only
+npx --yes github:vincentkoc/blood-anything#v0.1.1 demo study --prepare-only
 ```
 
-Read `study/README.md`. The explicit equivalent is `npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#v0.1.0 blood-anything demo study --prepare-only`.
+Read `study/README.md`. The explicit equivalent is `npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#v0.1.1 blood-anything demo study --prepare-only`.
 
 With the CLI installed, prepare the TypeScript and JavaScript project without compiling or executing the example:
 
@@ -157,6 +157,8 @@ Prerelease workspaces created through symlinks that change directory depth can c
 ## Verified public channels
 
 On 2026-12-23, anonymous consumers installed [v0.1.0](https://github.com/vincentkoc/blood-anything/releases/tag/v0.1.0) through Git npx and ran its native demo and exported client. The [public Homebrew smoke](https://github.com/vincentkoc/blood-anything/actions/runs/51267723661) verified the stable formula on Apple Silicon macOS 15. These are checks of those revisions and hosts. Scoped npm registry publication remains pending. The [skill listing check](skill-evaluation.md#published-listing) records its separately verified main revision.
+
+The [v0.1.1 developer preview](https://github.com/vincentkoc/blood-anything/releases/tag/v0.1.1) assets were downloaded anonymously and matched their published checksums. A fresh anonymous Git npx installation reported version 0.1.1 and prepared the shipping demo. The v0.1.1 public Homebrew tap smoke remains pending. npm publication stopped at its two-factor authentication requirement (`EOTP`).
 
 ## Verify an installation
 

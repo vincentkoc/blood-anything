@@ -23,7 +23,7 @@ Blood cible aussi WebAssembly. Cet outil vérifie uniquement les compilations na
 Avec **Node.js 24+** et Git, exécutez ces commandes dans votre projet.
 
 ```sh
-npm install -g github:vincentkoc/blood-anything#v0.1.0
+npm install -g github:vincentkoc/blood-anything#v0.1.1
 blood-anything plan .
 ```
 
