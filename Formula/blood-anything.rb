@@ -58,6 +58,7 @@ class BloodAnything < Formula
     report = JSON.parse(shell_output("#{bin}/blood-anything doctor --build --language typescript --json"))
     assert_equal 1, report.dig("checks", "native", "tests")
     assert_equal 2, report.dig("checks", "native", "matched")
+    assert_equal 3, report.dig("checks", "source", "matched")
     (testpath/"cost.mts").write "export function fee(n: number): number { return n; }\n"
     output = shell_output("#{bin}/blood-anything analyze cost.mts --json")
     assert_equal "fee", JSON.parse(output).fetch("candidates").first.fetch("name")

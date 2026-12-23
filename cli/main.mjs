@@ -92,7 +92,8 @@ const commands = {
       },
       build: {
         type: "boolean",
-        description: "Compile, run a native assertion and replay sample calls",
+        description:
+          "Compile and test a native program and exercise the selected source driver",
       },
     },
     doctor,

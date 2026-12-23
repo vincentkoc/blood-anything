@@ -103,6 +103,7 @@ try {
   assert.equal(run(["toolchain", "guide", "std"]).topic, "std");
   assert.match(pin.sha256, /^[a-f0-9]{64}$/);
   const doctor = run(["doctor", "--language", "typescript", "--build"]);
+  assert.equal(doctor.checks.source.matched, 3);
   assert.equal(doctor.checks.native.tests, 1);
   assert.equal(doctor.checks.native.matched, 2);
   assert.deepEqual(run(["doctor", "--language", "python"], 2).missing, [

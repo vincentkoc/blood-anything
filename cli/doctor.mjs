@@ -1,6 +1,11 @@
+import { copyFileSync } from "node:fs";
+import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
+import { observe } from "./observe.mjs";
+import { pricing } from "./demo-files.mjs";
 import { compilePort, replay } from "./native.mjs";
 import { compilerEnv } from "./toolchain/environment.mjs";
-import { run, version, scratch, ensure } from "./system.mjs";
+import { run, version, scratch, ensure, root } from "./system.mjs";
 
 const tools = {
   blood: [
@@ -35,6 +40,48 @@ function check(name, flag, remedy) {
     return { version: banner, ok: valid, ...(valid ? {} : { remedy }) };
   } catch {
     return { ok: false, remedy };
+  }
+}
+
+// Probe only the requested driver and an isolated copy of the packaged example.
+function sourceProbe(language) {
+  try {
+    return scratch((tmp) => {
+      const { source, name } = pricing(language);
+      const path = join(tmp, source);
+      copyFileSync(join(root, "examples", source), path);
+      const shape = { types: ["i64", "bool"], result: "i64" };
+      if (language === "rust")
+        shape.rust = { parameters: ["i32", "bool"], output: "i32" };
+      const rows = [
+        [4999, false],
+        [5000, false],
+        [0, true],
+      ];
+      const values = observe(path, name, rows, shape, null);
+      ensure(
+        isDeepStrictEqual(values, [795, 0, 0]),
+        "unexpected answer from the packaged source",
+      );
+      return {
+        ok: true,
+        language,
+        matched: rows.length,
+        version: language + " driver, 3 calls passed",
+      };
+    });
+  } catch (error) {
+    return {
+      ok: false,
+      language,
+      error: error.message,
+      remedy:
+        "Check the " +
+        language +
+        " runtime and packaged driver. Run doctor --build --language " +
+        language +
+        " --json for details.",
+    };
   }
 }
 
@@ -92,6 +139,10 @@ export function doctor(_, flags = {}) {
   if (flags.language) required.push(runtimes[flags.language]);
   if (flags.build) {
     required.push("native");
+    if (flags.language && checks[runtimes[flags.language]].ok) {
+      required.push("source");
+      checks.source = sourceProbe(flags.language);
+    }
     checks.native =
       checks.blood.ok && checks.clang.ok
         ? nativeProbe()
