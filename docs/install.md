@@ -60,6 +60,31 @@ blood-anything doctor --build --language typescript
 
 The HEAD formula builds from `main` with `npm ci --ignore-scripts --omit=dev`. It installs the Node CLI, its parsers and a private copy of Blood and the standard library. It supports Apple Silicon on macOS 15+ with the Command Line Tools, and Linux ARM64 or x86-64 with Homebrew LLVM. Only `blood-anything` goes on your path. Use `blood-anything toolchain guide list` or `blood-anything toolchain guide std` for the installed compiler’s own reference. To exercise the formula without touching a tap or the Cellar, run `brew ruby scripts/test_formula.rb /path/to/blood-release.tgz` from the checkout with a matching archive. The test uses a temporary prefix and runs a complete JS port.
 
+## Run without a checkout
+
+From an empty directory, copy the shipping example and instructions with Node alone. Only the CLI runs during preparation.
+
+```sh
+npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything demo study --prepare-only
+```
+
+Inspect `study/README.md`. Once Blood and Clang are available, run the full demonstration in a new directory.
+
+```sh
+npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything demo first-port
+node first-port/check.mjs
+```
+
+The Homebrew equivalent is `blood-anything demo first-port`. In a local npm project use `npx --no-install blood-anything demo first-port`. Keep each result in a new directory.
+
+| Command | What you can inspect |
+| --- | --- |
+| `demo shipping --language typescript` | `broken/gate.json` catches the inclusive threshold. `work/port.blood` passes 103 calls, one native test and two predicates. `fees/` contains the source library. `client/` runs independently. |
+| `demo inventory --example inventory` | `source/reserve.rs` and three ports under `work/`. The reservation, availability flag and failure reason must agree on all 108 inputs. Requires `rustc`. |
+| `demo shop --example shop` | Two Blood libraries and `release/app`. The command checks eight CLI cases, including the four-emoji account. The exported program needs neither Node nor Python. |
+
+Shipping defaults to JavaScript. Choose `--language javascript`, `typescript`, `go`, `rust`, `ruby` or `python` with the corresponding source runtime. For `shop` and `inventory` the sources are fixed. All examples support `--prepare-only`, `--with-skill` and `--json`. The skill option makes a project-local copy. Generated workspaces contain inputs and paths, so keep them private. The demo never changes caller routing.
+
 ## Add a skill to one project
 
 ```sh

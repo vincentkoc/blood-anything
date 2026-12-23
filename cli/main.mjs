@@ -10,6 +10,7 @@ import { libraryCommands } from "./library.mjs";
 import { confidenceCommands } from "./confidence.mjs";
 import { statusCommands } from "./status.mjs";
 import { setupCommands } from "./setup.mjs";
+import { projectsCommands, renderProjects } from "./projects.mjs";
 import { projectCommands } from "./project.mjs";
 import { obligationCommands } from "./obligations.mjs";
 import { nextCommands } from "./next.mjs";
@@ -35,6 +36,7 @@ import { guideCommands } from "./agent/guide.mjs";
 import { exerciseCommands } from "./agent/exercises.mjs";
 import { toolchainCommands } from "./toolchain/install.mjs";
 import { driftCommands } from "./drift.mjs";
+import { demoCommands, renderDemo } from "./demo.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
 import { ensure, version } from "./system.mjs";
@@ -53,6 +55,7 @@ const commands = {
   ...statusCommands,
   ...setupCommands,
   ...projectCommands,
+  ...projectsCommands,
   ...obligationCommands,
   ...nextCommands,
   ...profileCommands,
@@ -76,6 +79,7 @@ const commands = {
   ...exerciseCommands,
   ...toolchainCommands,
   ...driftCommands,
+  ...demoCommands,
   doctor: [
     "",
     "Check Blood, Clang and optional source runtimes",
@@ -92,6 +96,20 @@ const commands = {
     doctor,
   ],
 };
+
+export function describe(name) {
+  const keys = name ? [name] : Object.keys(commands);
+  return {
+    status: "OK",
+    schema: 1,
+    version,
+    commands: keys.map((key) => {
+      ensure(Object.hasOwn(commands, key), "unknown command: " + key);
+      const [usage, description, options] = commands[key];
+      return { name: key, usage, description, options, json: key !== "mcp" };
+    }),
+  };
+}
 
 function help(name) {
   if (name) {
@@ -133,6 +151,8 @@ function quote(arg) {
 }
 
 export function render(report) {
+  if (report.mode === "projects") return renderProjects(report);
+  if (report.mode === "demo") return renderDemo(report);
   if (report.mode === "app-inspect") return renderInspection(report);
   if (report.mode === "app-drift")
     return [
@@ -618,11 +638,11 @@ export async function main(argv) {
     ) {
       const topic =
         command === "help"
-          ? args[0]
+          ? args.find((value) => value !== "--json")
           : command?.startsWith("-")
             ? undefined
             : command;
-      console.log(help(topic));
+      console.log(json ? JSON.stringify(describe(topic)) : help(topic));
       return 0;
     }
     if (["--version", "-V", "version"].includes(command)) {

@@ -7,17 +7,10 @@ import { prepare, record } from "./workspace.mjs";
 import { gate, approved } from "./gate.mjs";
 import { diagnose } from "./compare.mjs";
 import { canary } from "./canary.mjs";
+import { pricing, languages as supported } from "./demo-files.mjs";
 import { decode } from "./native.mjs";
 
 const sample = (path) => join(root, "examples", path);
-const drivers = {
-  javascript: "mjs",
-  typescript: "mts",
-  python: "py",
-  ruby: "rb",
-  go: "go",
-  rust: "rs",
-};
 
 export function expectedError(action, rule) {
   try {
@@ -39,11 +32,10 @@ function change(file, data, verify) {
 }
 
 async function drill(base, language, controls) {
-  const ext = drivers[language],
-    name = language === "go" ? "Shipping" : "shipping";
-  const src = join(base, "pricing." + ext),
+  const { source, name } = pricing(language);
+  const src = join(base, source),
     dir = join(base, "work");
-  copyFileSync(sample("pricing." + ext), src);
+  copyFileSync(sample(source), src);
   const { trace } = await prepare(
     [src, name, dir],
     { cases: sample("cases.json") },
@@ -169,7 +161,7 @@ async function drill(base, language, controls) {
 
 export async function selftest(_, flags = {}) {
   const checks = [];
-  const languages = flags.all ? Object.keys(drivers) : ["javascript"];
+  const languages = flags.all ? supported : ["javascript"];
   for (const language of languages) {
     try {
       await scratchAsync((dir) => drill(dir, language, checks));

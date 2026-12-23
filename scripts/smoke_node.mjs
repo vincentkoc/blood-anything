@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
   copyFileSync,
-  cpSync,
+  renameSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -260,9 +260,30 @@ try {
     batch(JSON.parse(readFileSync(join(cwd, "cases.json")))),
     [795, 0, 0],
   );
-  cpSync(join(repo, "examples", "shop"), join(cwd, "shop"), {
-    recursive: true,
-  });
+  const walkthrough = run(["demo", "first project", "--with-skill"]);
+  assert.equal(walkthrough.status, "PASS");
+  assert.equal(walkthrough.consumer_matches, 103);
+  assert.equal(walkthrough.rejected, 103);
+  assert.deepEqual(walkthrough.counterexample.args, [5000, false]);
+  assert.ok(
+    existsSync(join(cwd, "first project", walkthrough.skill, "SKILL.md")),
+  );
+  rmSync(join(cwd, "first project", "pricing.mjs"));
+  rmSync(join(cwd, "first project", "work"), { recursive: true });
+  assert.equal(
+    invoke(process.execPath, ["first project/check.mjs"], env),
+    "Shipping boundary verified.",
+  );
+  assert.equal(run(["demo", "first project"], 2).status, "ERROR");
+  const prepared = run([
+    "demo",
+    "shop kit",
+    "--example",
+    "shop",
+    "--prepare-only",
+  ]);
+  assert.equal(prepared.status, "PREPARED");
+  renameSync(join(cwd, "shop kit", "source"), join(cwd, "shop"));
   assert.equal(run(["project", "shop"]).steps.at(-1).wave, 2);
   const group = ["batch", "shop/manifest.json", "batch-ports"];
   assert.equal(run([...group, "--dry-run"]).status, "PREVIEW");

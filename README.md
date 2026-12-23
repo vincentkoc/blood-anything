@@ -26,6 +26,18 @@ brew install --HEAD vincentkoc/blood-anything/blood-anything
 
 Homebrew includes [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19) and its standard library. With npx, use `toolchain install NEW_DIR` and add that directory to `PATH`. Native checks also need Clang 16+. JavaScript and TypeScript ports work without Python. See [installation](docs/install.md) for supported platforms, offline installation and the optional Python SDK.
 
+## Try it without a checkout
+
+```sh
+blood-anything demo first-port
+blood-anything demo stock --example inventory --with-skill
+blood-anything demo checkout --example shop
+```
+
+The first command catches the shipping mistake above, then checks a generated port against 103 calls. Run `node first-port/check.mjs` to exercise the exported client. The inventory example follows Rust errors through three functions. The shop builds a standalone command from two libraries and a reviewed Blood entry point. Try `./checkout/release/app guest expired`.
+
+Use `--prepare-only` to inspect the inputs and commands before running any builds. See [the npx walkthrough](docs/install.md#run-without-a-checkout) for the full invocation and prerequisites.
+
 ## Run a port
 
 Run these commands from a checkout containing the examples. For a local development install, use `npm ci --ignore-scripts` and replace `blood-anything` with `node bin/blood-anything.mjs`.
@@ -158,7 +170,7 @@ blood-anything disable .ports/shipping
 - [The app guide](docs/apps.md) checks CLI streams and exit codes or HTTP status, selected headers and body bytes. It includes a [Blood server](examples/app/http) for two loopback routes.
 - [The HTML example](examples/escape) compares a Blood escaper with Python's standard library on 406 calls, checking three properties on both sides.
 
-All commands support `--json` after the command name (after the operation for `app`). Exit 0 indicates success, 1 a mismatch or blocked portfolio, 2 an invalid command, failed tool or unusable recording. A successful gate never switches callers by itself.
+Browse [the command reference](docs/commands.md) or use `blood-anything help --json` for machine-readable usage. Add `--json` after a command to read its result. `mcp` uses standard output for the protocol. Exit 0 indicates success, 1 a mismatch or blocked portfolio, 2 an invalid command, failed tool or unusable recording. A successful gate never switches callers by itself.
 
 ## Challenge the result
 
