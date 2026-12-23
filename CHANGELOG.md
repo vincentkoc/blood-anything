@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Default the agent skill to an existing trusted CLI and static planning. Require scoped installation, pin the released source commit, skip npm lifecycle scripts, and preserve authorization for writes, routing and rollback.
+
 ## 0.1.0 — 2026-12-23
 
 Initial GitHub developer preview with a pinned Git installation and stable Homebrew formula. Scoped npm registry publication remains pending.
