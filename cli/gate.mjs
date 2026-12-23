@@ -1,3 +1,4 @@
+import { verifier, currentVerifier } from "./verifier.mjs";
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { existsSync, mkdirSync, lstatSync } from "node:fs";
@@ -140,6 +141,7 @@ export function gate(dir, flags = {}) {
     };
     save(destination, { ...start, status: "RUNNING" });
     try {
+      start.verifier_id = verifier().verifier_id;
       const target = load(dir);
       const options = settings({
         ...flags,
@@ -211,6 +213,7 @@ export function approved(dir) {
     "latest gate has not passed",
   );
   const runtime = join(dir, ".blood");
+  currentVerifier(report);
   const proof = readJson(join(runtime, "approval.json"));
   ensure(
     proof.gate_id === report.gate_id &&

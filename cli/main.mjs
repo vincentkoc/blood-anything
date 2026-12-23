@@ -17,6 +17,7 @@ import { profileCommands } from "./profile.mjs";
 import { batchCommands } from "./batch.mjs";
 import { composeCommands } from "./compose.mjs";
 import { appCommands } from "./app/main.mjs";
+import { verifierCommands } from "./verifier.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
 import { ensure, version } from "./system.mjs";
@@ -41,6 +42,7 @@ const commands = {
   ...batchCommands,
   ...composeCommands,
   ...appCommands,
+  ...verifierCommands,
   doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
 };
 
