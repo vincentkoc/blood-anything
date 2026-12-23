@@ -42,7 +42,8 @@ The [verification scenarios](verifier.md) apply the Mojo retrospective to the fa
 
 ### Produce Blood
 
-- [x] Translate scalar Python, JavaScript, TypeScript, Ruby and Go examples.
+- [x] Translate scalar Python, JavaScript, TypeScript, Ruby, Go and Rust examples.
+- [x] Exercise Rust borrowed strings, checked integer results, match ranges and private helpers in a standalone library.
 - [x] Explain unsupported syntax with source context.
 - [x] Support a hand-written replacement and native tests.
 - [x] Model Unicode length, borrowed strings and negative division by source.

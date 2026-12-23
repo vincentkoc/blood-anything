@@ -2,7 +2,7 @@
 
 # Blood Anything
 
-Move a function to [Blood](https://github.com/anomalyco/blood), check it against the original, and run the binary that passed. Start from Python, JavaScript, TypeScript, Ruby or Go. You can also compare whole [CLI programs and local HTTP servers](docs/apps.md).
+Move a function to [Blood](https://github.com/anomalyco/blood), check it against the original, and run the binary that passed. Start from Python, JavaScript, TypeScript, Ruby, Go or Rust. You can also compare whole [CLI programs and local HTTP servers](docs/apps.md).
 
 A shipping function charges 795 cents below $50. A port using `>` instead of `>=` passes all three examples. One extra cent exposes the bug.
 
@@ -24,7 +24,7 @@ brew tap vincentkoc/blood-anything https://github.com/vincentkoc/blood-anything.
 brew install --HEAD vincentkoc/blood-anything/blood-anything
 ```
 
-For native checks install [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19) with its matching `std-store` and Clang 16+ on `PATH`. The CLI bundles five parsers. JavaScript and TypeScript ports work without Python. See [installation](docs/install.md) for a local archive, a pinned revision and the optional Python SDK.
+For native checks install [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19) with its matching `std-store` and Clang 16+ on `PATH`. The CLI bundles six parsers. JavaScript and TypeScript ports work without Python. See [installation](docs/install.md) for a local archive, a pinned revision and the optional Python SDK.
 
 ## Run a port
 
@@ -43,7 +43,7 @@ blood-anything confidence .ports/shipping
 blood-anything library .ports/shipping packages/fees --name fees
 ```
 
-`go` is an alias for `convert`. It records calls, translates supported syntax in five languages, compiles the port and checks the result. The [conversion guide](docs/conversion.md) explains the supported subset. For other functions, supply `--port path/to/port.blood` or use the manual loop below. Each new recording needs a new directory. A failed gate leaves the workspace available for repair.
+`go` is an alias for `convert`. It records calls, translates supported syntax in six languages, compiles the port and checks the result. The [conversion guide](docs/conversion.md) explains the supported subset. For other functions, supply `--port path/to/port.blood` or use the manual loop below. Each new recording needs a new directory. A failed gate leaves the workspace available for repair.
 
 **Trusted local projects only.** The CLI executes modules, tests, builds and native programs without a sandbox. There is no model API or telemetry. Keep workspaces private. They contain source paths, inputs, answers and sometimes diagnostics. Use synthetic data for HTTP fixtures.
 
@@ -115,12 +115,16 @@ blood-anything gate .ports/js --json
 | TypeScript | Node 24+, erasable types | Simple annotated exported functions or `--types` |
 | Ruby | Ruby 2.6+, top-level methods | `--types` |
 | Go | Go 1.19+, standalone source file | Named parameters and one scalar return |
+| Rust | `rustc` 1.63+, standalone Rust 2021 module | Public `fn`, scalar parameters and one scalar result |
 
 ```sh
 blood-anything convert examples/pricing.mts shipping .ports/ts
 blood-anything convert examples/pricing.rb shipping .ports/rb --types 'i64,bool->i64'
 blood-anything convert examples/pricing.go Shipping .ports/go
+blood-anything convert examples/pricing.rs shipping .ports/rs
 ```
+
+The [Rust postage example](examples/rust) includes a private helper, string and integer patterns, branch thresholds and a separate Blood consumer.
 
 For a Python workload, try `blood-anything convert examples/pricing.py shipping .ports/py --from-tests examples/exercise.py`. The optional Python SDK offers a separate entry point via `python3 -m blood_anything`. Keep each workspace on the frontend that created it.
 
