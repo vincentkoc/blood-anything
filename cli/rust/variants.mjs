@@ -1,3 +1,4 @@
+import { projection } from "./projection.mjs";
 import { field, kids, select } from "../syntax.mjs";
 import { reject } from "../scalars.mjs";
 import { outcome } from "../outcomes.mjs";
@@ -39,9 +40,25 @@ export function constructorValue(parsed, node, env, type, emit) {
 // A variant check or fallback evaluates its receiver once. Rust evaluates the
 // argument of unwrap_or eagerly, so only a local read or literal may be moved
 // inside a match arm.
-export function variantMethod(node, receiver, method, nodes, args) {
+export function variantMethod(
+  node,
+  receiver,
+  method,
+  nodes,
+  args,
+  dependencies,
+) {
   const shape = outcome(receiver.type);
   if (!shape) return null;
+  const projected = projection(
+    node,
+    shape,
+    receiver,
+    method,
+    args,
+    dependencies,
+  );
+  if (projected) return projected;
   const option = shape.kind === "option";
   const present = option ? "Some" : "Ok";
   const missing = option ? "None" : "Err(_)";

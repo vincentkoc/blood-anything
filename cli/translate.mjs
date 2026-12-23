@@ -195,7 +195,14 @@ class Emitter {
     if (receiver) {
       const value = this.expression(receiver, env);
       if (this.lang === "rust") {
-        const called = variantMethod(node, value, method, nodes, args);
+        const called = variantMethod(
+          node,
+          value,
+          method,
+          nodes,
+          args,
+          this.dependencies,
+        );
         if (called) return called;
       }
       if (this.lang === "rust" && !args.length && value.type === "str") {
