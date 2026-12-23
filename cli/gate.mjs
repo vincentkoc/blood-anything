@@ -140,15 +140,38 @@ export function gate(dir, flags = {}) {
     };
     save(destination, { ...start, status: "RUNNING" });
     try {
-      const options = settings(flags);
+      const target = load(dir);
+      const options = settings({
+        ...flags,
+        count: flags.count ?? Math.max(50, target.baseline.min_count),
+      });
       Object.assign(start, {
         seed: options.seed,
         requested_per_group: options.count,
       });
-      const target = load(dir);
+      ensure(
+        options.count >= target.baseline.min_count,
+        "previous approval requires at least " +
+          target.baseline.min_count +
+          " probes per group",
+      );
       const { report, binary, calls, expected } = await trial(target, options);
+      ensure(
+        report.native_test_count >= target.baseline.min_native_tests,
+        "previous approval requires at least " +
+          target.baseline.min_native_tests +
+          " native tests",
+      );
       const receipt = { ...start, ...report };
       if (report.status === "PASS") {
+        const baseline = {
+          ...target.baseline,
+          min_count: options.count,
+          min_native_tests: report.native_test_count,
+          native_tests_required: target.tests !== null,
+        };
+        save(join(dir, "baseline.json"), baseline);
+        receipt.baseline_sha256 = fileHash(join(dir, "baseline.json"));
         const runtime = join(dir, ".blood");
         if (!existsSync(runtime)) mkdirSync(runtime, { mode: 0o700 });
         ensure(lstatSync(runtime).isDirectory(), "invalid runner directory");

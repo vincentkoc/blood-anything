@@ -213,6 +213,8 @@ export function storeRecording(dir, meta, previous = {}) {
     recording_sha256: fileHash(record),
     bridge_sha256: fileHash(join(dir, "bridge.json")),
     recorded: meta.expected.length,
+    min_count: previous.min_count ?? 1,
+    min_native_tests: previous.min_native_tests ?? 0,
     native_tests_required:
       previous.native_tests_required ||
       existsSync(join(dir, "port_tests.blood")),
@@ -272,6 +274,12 @@ export function load(dir) {
   const baseline = readJson(join(dir, "baseline.json"));
   ensure(
     baseline?.schema === 1 &&
+      Number.isInteger(baseline.min_count) &&
+      baseline.min_count >= 1 &&
+      baseline.min_count <= 1000 &&
+      Number.isSafeInteger(baseline.min_native_tests) &&
+      baseline.min_native_tests >= 0 &&
+      typeof baseline.native_tests_required === "boolean" &&
       baseline.recording_sha256 === fileHash(path) &&
       baseline.bridge_sha256 === fileHash(join(dir, "bridge.json")),
     "recording or bridge changed after capture",
