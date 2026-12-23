@@ -13,6 +13,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from . import adapters
+
 _IGNORE = {
     "__pycache__",
     "__generated__",
@@ -58,7 +60,9 @@ def _files(root):
         ]
         for filename in files:
             path = base / filename
-            if path.suffix not in _JS | {".py"} or filename.startswith("."):
+            if path.suffix not in _JS | {".py", ".rb", ".go"} or filename.startswith(
+                "."
+            ):
                 continue
             if filename.endswith(_GENERATED) or path.stem.endswith(
                 (".generated", "_generated", ".gen")
@@ -175,11 +179,12 @@ def analyze(root: Path) -> list[dict]:
             code = path.read_bytes()
             if _GENERATED_HEADER.search(code[:1024]):
                 continue
-            functions = (
-                _python(code)
-                if path.suffix == ".py"
-                else _javascript(code.decode("utf-8"))
-            )
+            if path.suffix == ".py":
+                functions = _python(code)
+            elif path.suffix in _JS:
+                functions = _javascript(code.decode("utf-8"))
+            else:
+                functions = adapters.analyze(code.decode("utf-8"), path.suffix)
             for name, params, risks, line in functions:
                 rows.append(
                     {
@@ -275,6 +280,16 @@ def observe(source: Path, name: str, cases: list[list], timeout: float = 10) -> 
     if not math.isfinite(timeout) or timeout <= 0:
         raise ValueError("expected a finite positive timeout")
     source = source.resolve()
+    if source.suffix in {".rb", ".go"}:
+        values = adapters.observe(source, name, cases, timeout)
+        if (
+            not isinstance(values, list)
+            or len(values) != len(cases)
+            or not all(map(_scalar, values))
+        ):
+            raise ValueError("expected one portable scalar result per call")
+        _encode(values)
+        return values
     if source.suffix == ".py":
         command = [sys.executable, "-I", "-B", "-c", _PY_RUNNER]
     elif source.suffix in _JS:
