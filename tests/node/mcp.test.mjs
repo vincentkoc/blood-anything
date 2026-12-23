@@ -61,6 +61,7 @@ for (const mode of ["legacy", "auto"]) {
       );
       const { tools } = await client.listTools();
       assert.deepEqual(tools.map((x) => x.name).sort(), [
+        "blood_guide",
         "blood_inspect",
         "blood_summary",
       ]);
@@ -80,6 +81,17 @@ for (const mode of ["legacy", "auto"]) {
       ])
         assert.equal((await call("blood_summary", args)).isError, true);
       await assert.rejects(call("execute", {}), (e) => e.code === -32602);
+      const workflow = await call("blood_guide", {});
+      assert.match(workflow.structuredContent.markdown, /name: blood-anything/);
+      assert.ok(
+        (await call("blood_guide", { topic: "../../package" })).isError,
+      );
+      const fromSkill = await call("blood_guide", { topic: "semantics" });
+      assert.equal(fromSkill.structuredContent.topic, "semantics");
+      assert.deepEqual(
+        JSON.parse(fromSkill.content[0].text),
+        fromSkill.structuredContent,
+      );
       const result = await call("blood_summary", { limit: 1 });
       assert.equal(result.structuredContent.total, 1);
       assert.ok(!JSON.stringify(result).includes(base));
