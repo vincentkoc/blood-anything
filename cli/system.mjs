@@ -121,6 +121,9 @@ export function run(
     );
   }
   if (quiet && child.stderr.length)
-    throw new Error("unexpected stderr from the observed function");
+    throw new Error(
+      "unexpected stderr from the observed function: " +
+        child.stderr.toString().trim().slice(0, 500),
+    );
   return child.stdout;
 }
