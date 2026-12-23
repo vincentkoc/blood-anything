@@ -5,6 +5,9 @@ import { project } from "./fixture.mjs";
 import { convert } from "../../cli/convert.mjs";
 import { call } from "../../cli/deliver.mjs";
 import { inspectFile } from "../../cli/plan.mjs";
+import { runtimeVersion } from "../../cli/observe.mjs";
+import { compileAndRun } from "../../cli/gate.mjs";
+import { existsSync } from "node:fs";
 import { save } from "../../cli/system.mjs";
 const start = `fn find(n:i32)->Option<i32>{ if n < 0 {return None;} Some(n) }
 fn get(n:i32)->Result<i32, i32>{ find(n).ok_or(12) }
@@ -27,6 +30,22 @@ for (const [body, expected] of [
       save(cases, rows);
       const info = await inspectFile(src, "fee");
       assert.equal(info.decision, "automatic", info.reason);
+      if (/^rustc 1\.6[34]\./.test(runtimeVersion("rust"))) {
+        await assert.rejects(
+          convert([src, "fee", dir], { cases }),
+          /requires rustc 1\.65/,
+        );
+        assert.equal(existsSync(join(dir, "record.json")), false);
+        assert.equal(existsSync(join(dir, "gate.json")), false);
+        // Still exercise the generated code against the literal fixture on old hosts.
+        const native = compileAndRun(
+          { ...info.shape, code: info.code, tests: null },
+          rows,
+          false,
+        );
+        assert.deepEqual(native.actual, expected);
+        return;
+      }
       const run = await convert([src, "fee", dir], {
         cases,
         seed: 5,

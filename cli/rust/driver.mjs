@@ -57,18 +57,31 @@ function driver(name, shape) {
 export function rustDriver(source, name, shape, dir) {
   copyFileSync(source, join(dir, "subject.rs"));
   writeFileSync(join(dir, "observer.rs"), driver(name, shape));
-  run(
-    "rustc",
-    [
-      "--edition=2021",
-      "-C",
-      "overflow-checks=yes",
-      "observer.rs",
-      "-o",
-      "observe",
-    ],
-    { cwd: dir, timeout: 120000 },
-  );
+  try {
+    run(
+      "rustc",
+      [
+        "--edition=2021",
+        "-C",
+        "overflow-checks=yes",
+        "observer.rs",
+        "-o",
+        "observe",
+      ],
+      { cwd: dir, timeout: 120000 },
+    );
+  } catch (error) {
+    if (
+      /error\[E0658\]: .let\.\.\.else. statements are unstable/.test(
+        error.message,
+      )
+    )
+      throw new Error(
+        "Rust let else requires rustc 1.65 or later. Select a compatible toolchain before recording.",
+        { cause: error },
+      );
+    throw error;
+  }
   return (rows) => {
     const nonce = randomBytes(16);
     const values = run(join(dir, "observe"), [], {
