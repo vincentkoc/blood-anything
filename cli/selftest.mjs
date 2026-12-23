@@ -1,3 +1,4 @@
+import { outcomeControls } from "./rust/controls.mjs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { readFileSync, writeFileSync, copyFileSync } from "node:fs";
@@ -52,6 +53,7 @@ async function drill(base, language, controls) {
   const path = (file) => join(dir, file);
   const check = (scenario, ok) =>
     controls.push({ language, scenario, passed: ok === true });
+  if (language === "rust") await outcomeControls(base, check);
   const opts = { seed: 42, count: 12 };
   const code = readFileSync(path("port.blood"));
   const pass = await gate(dir, opts);
