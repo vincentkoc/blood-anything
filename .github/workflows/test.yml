@@ -54,6 +54,7 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npm run format:check
+          npm run test:types
           rustc --version
           npm test
           node bin/blood-anything.mjs selftest --all
