@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import bridge, cases, runtime, sources, workflow
+from . import bridge, cases, runtime, sources, workflow, workload
 
 
 def parser():
@@ -17,6 +17,11 @@ def parser():
     commands.add_parser("doctor", help="locate Blood, Clang and optional Node")
     scan = commands.add_parser("analyze", help="rank candidates without running them")
     scan.add_argument("root", type=Path, nargs="?", default=Path.cwd())
+    profile = commands.add_parser(
+        "worth-it", help="profile Python candidates and estimate speedup ceilings"
+    )
+    profile.add_argument("root", type=Path)
+    profile.add_argument("script", type=Path)
     for name, help_text in [
         ("bridge", "scaffold a typed port without running the original"),
         ("go", "scaffold, record, build and gate a draft or supplied port"),
@@ -39,6 +44,9 @@ def parser():
             "--port", type=Path, help="supply an existing Blood implementation"
         )
         if name == "go":
+            setup.add_argument(
+                "--from-tests", type=Path, help="record calls from a Python script"
+            )
             setup.add_argument("--seed", type=int)
             setup.add_argument("--count", type=int, default=50)
     rec = commands.add_parser(
@@ -48,6 +56,9 @@ def parser():
         "--draft",
         action="store_true",
         help="translate a simple Python return expression",
+    )
+    rec.add_argument(
+        "--from-tests", type=Path, help="record calls into a bridged directory"
     )
     rec.add_argument("source", type=Path, help="source file, or a bridged directory")
     rec.add_argument("function", nargs="?")
@@ -98,7 +109,11 @@ def dispatch(args):
         if not args.root.is_dir():
             raise ValueError(f"not found: {args.root}")
         return {"status": "OK", "candidates": sources.analyze(args.root)}
+    if args.command == "worth-it":
+        return workload.profile(args.root, args.script)
     if args.command in ("go", "bridge"):
+        if getattr(args, "from_tests", None) and args.cases:
+            raise ValueError("choose --from-tests or --cases")
         auto = args.draft or (args.command == "go" and not args.port)
         info = bridge.create(
             args.source,
@@ -111,11 +126,13 @@ def dispatch(args):
         )
         if args.command == "bridge":
             return info
-        bridge.record_existing(args.directory)
+        bridge.record_existing(args.directory, args.from_tests)
         return {**info, **workflow.check(args.directory, "gate", args.count, args.seed)}
     if args.command == "record":
         if not args.function and not args.draft:
-            return bridge.record_existing(args.source)
+            return bridge.record_existing(args.source, args.from_tests)
+        if args.from_tests:
+            raise ValueError("use record DIR --from-tests SCRIPT after bridge")
         if not args.directory:
             raise ValueError("expected record DIR or record SOURCE FUNCTION CASES DIR")
         return workflow.record(

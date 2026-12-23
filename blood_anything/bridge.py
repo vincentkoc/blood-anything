@@ -6,7 +6,7 @@ import json
 import os
 import re
 
-from . import adapters, cases, draft, native, sources, unit
+from . import adapters, cases, draft, native, sources, unit, workload
 
 ALIASES = {
     "bool": "bool",
@@ -166,16 +166,32 @@ def observe(source, meta, rows):
     }
 
 
-def record_existing(dest):
+def record_existing(dest, script=None):
     if (dest / "record.json").exists():
         raise ValueError("already recorded; choose a new directory")
     meta = json.loads((dest / "bridge.json").read_bytes())
     source = (dest / meta["source"]).resolve(strict=True)
-    rows = cases.load(dest / "cases.json")
+    if script:
+        if unit.digest(source.read_bytes()) != meta["sha256"]:
+            raise ValueError("source changed since bridge")
+        rows, observed, meta["workload_sha256"] = workload.capture(
+            script, source, meta["function"]
+        )
+    else:
+        rows = cases.load(dest / "cases.json")
     types = cases.types_of(rows)
     if types != meta["types"]:
         raise ValueError("case arguments do not match declared types")
     baseline = observe(source, meta, rows)
+    if script:
+        if (
+            unit.result_type(observed, len(rows)) != meta["result"]
+            or observed != baseline["expected"]
+        ):
+            raise ValueError(
+                "could not reproduce workload results in a fresh interpreter"
+            )
+        unit.save(dest / "cases.json", rows)
     unit.save(dest / "record.json", baseline)
     return {
         "status": "RECORDED",
