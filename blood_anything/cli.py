@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import bridge, cases, properties, runtime, sources, workflow, workload
+from . import bridge, cases, evidence, properties, runtime, sources, workflow, workload
 
 
 def parser():
@@ -81,6 +81,17 @@ def parser():
                 default=50,
                 help="up to N per held-out group (1–1000)",
             )
+    for name, help_text in [
+        ("coverage", "inspect recorded input and result diversity"),
+        ("confidence", "verify the current receipt and describe its limits"),
+        ("status", "check one port or all ports directly below a directory"),
+        ("bench", "time paired, verified original and native batches"),
+    ]:
+        report = commands.add_parser(name, help=help_text)
+        report.add_argument("directory", type=Path)
+        if name == "bench":
+            report.add_argument("--rounds", type=int, default=5)
+            report.add_argument("--cases", type=Path)
     props = commands.add_parser(
         "props", help="check and freeze named properties on recorded answers"
     )
@@ -142,6 +153,17 @@ def dispatch(args):
             raise ValueError("expected record DIR or record SOURCE FUNCTION CASES DIR")
         return workflow.record(
             args.source, args.function, args.cases, args.directory, args.draft
+        )
+    reports = {
+        "coverage": evidence.coverage,
+        "status": evidence.status,
+        "confidence": evidence.confidence,
+    }
+    if args.command in reports:
+        return reports[args.command](args.directory)
+    if args.command == "bench":
+        return evidence.bench(
+            args.directory, args.rounds, cases.load(args.cases) if args.cases else None
         )
     if args.command == "props":
         return properties.freeze(args.directory, args.rules)
