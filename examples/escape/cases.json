@@ -1,0 +1,8 @@
+[
+  ["", true],
+  ["<&>", false],
+  ["<a href=\"a&b\">'猫'</a>", true],
+  ["&amp;", false],
+  ["\"'\n🍏", false],
+  ["<script>\n\t</script>", true]
+]

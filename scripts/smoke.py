@@ -78,10 +78,25 @@ def main():
             cwd=root,
             timeout=30,
         )
+        cli(
+            "bridge",
+            "examples/escape/escape.py",
+            "escape",
+            "html",
+            "--port",
+            "examples/escape/port.blood",
+            "--cases",
+            "examples/escape/cases.json",
+        )
+        cli("record", "html")
+        cli("props", "html", "examples/escape/properties.json")
+        escaped = cli("gate", "html", "--count", "200", "--seed", "42")
+        if escaped["matched"] != 406 or len(escaped["properties"]) != 3:
+            raise SystemExit("incomplete html.escape coverage")
         cli("app", "record", "examples/app/cli.json", "greeter")
         cli("app", "gate", "greeter", "--package", "examples/app/blood")
         print(
-            "Installed wheel passed: counterexample, repair, properties, native tests, routing, export, app"
+            "Installed wheel passed: counterexample, repair, properties, native tests, routing, export, html.escape, app"
         )
 
 
