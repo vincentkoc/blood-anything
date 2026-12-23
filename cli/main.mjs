@@ -1,3 +1,4 @@
+import { planCommands } from "./plan.mjs";
 import { analysisCommands } from "./analyze.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
@@ -5,6 +6,7 @@ import { ensure, version } from "./system.mjs";
 
 const commands = {
   ...analysisCommands,
+  ...planCommands,
   doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
 };
 
@@ -39,6 +41,29 @@ function help(name) {
 
 export function render(report) {
   if (report.status === "ERROR") return "error: " + report.error;
+  if (report.entries && report.counts) {
+    const lines = report.entries.map(
+      (e) =>
+        e.decision.padEnd(17) +
+        e.path +
+        ":" +
+        e.line +
+        " " +
+        e.name +
+        "  " +
+        e.reason,
+    );
+    const skipped = report.skipped.map(
+      (e) => "skipped          " + e.path + "  " + e.reason,
+    );
+    return [
+      ...lines,
+      ...skipped,
+      Object.entries(report.counts)
+        .map(([k, v]) => v + " " + k)
+        .join(", ") || "no candidates",
+    ].join("\n");
+  }
   if (report.candidates) {
     const lines = report.candidates.map(
       (c) =>
