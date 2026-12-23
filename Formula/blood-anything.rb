@@ -38,7 +38,7 @@ class BloodAnything < Formula
 
   def install
     system "npm", "ci", "--ignore-scripts", "--omit=dev", "--no-fund", "--no-audit"
-    libexec.install "package.json", "node_modules", "bin", "cli", "skills", "examples", "docs"
+    libexec.install "package.json", "README.md", "node_modules", "bin", "cli", "skills", "examples", "docs"
     (libexec/"blood_anything").install "blood_anything/drivers", "blood_anything/binding.mjs"
     resource("blood").stage(libexec/"toolchain")
     paths = [libexec/"toolchain", HOMEBREW_PREFIX/"opt/node/bin"]
@@ -58,6 +58,7 @@ class BloodAnything < Formula
     report = JSON.parse(shell_output("#{bin}/blood-anything doctor --build --language typescript --json"))
     assert_equal 1, report.dig("checks", "native", "tests")
     assert_equal 2, report.dig("checks", "native", "matched")
+    assert_equal 3, report.dig("checks", "source", "matched")
     (testpath/"cost.mts").write "export function fee(n: number): number { return n; }\n"
     output = shell_output("#{bin}/blood-anything analyze cost.mts --json")
     assert_equal "fee", JSON.parse(output).fetch("candidates").first.fetch("name")

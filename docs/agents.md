@@ -4,7 +4,7 @@ Run `blood-anything setup --dry-run` in a consumer checkout. Review the bundled 
 
 Read the installed workflow anywhere with `blood-anything guide`. Choose `semantics`, `verification`, `delivery`, `projects` or `apps` to load just one section, e.g. `blood-anything guide semantics`. These are the same files that `setup` copies, even outside a checkout.
 
-For a repeatable trial, [grade a submitted port](skill-evaluation.md) in a disposable project. The three tasks cover Unicode, recovery from a failed gate and a Rust port with native tests.
+For a repeatable trial, [grade a submitted port](skill-evaluation.md) in a disposable project. The four tasks cover Unicode, recovery from a failed gate, a Rust quote and a fallible stock check with exact error payloads.
 
 ## Check an independent build
 

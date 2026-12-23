@@ -27,6 +27,8 @@ The [verification scenarios](verifier.md) apply the Mojo retrospective to the fa
 - [x] Pin the same three compiler archives in the CLI and Homebrew.
 - [x] Verify a local or streamed compiler archive before extraction into a new directory.
 - [x] Compile, execute and check native tests from `doctor --build`.
+- [x] Observe a known function with the chosen source driver. Reject a compiler that only reports its version.
+- [x] Check local links, headings and documented CLI flags in both installed distributions.
 - [x] Show the tool version and source-language prerequisites without loading a project.
 - [x] Diagnose missing or incompatible native tools with an actionable fix.
 - [x] Complete a JS or TS conversion, gate and library export without a Python executable.
@@ -34,7 +36,7 @@ The [verification scenarios](verifier.md) apply the Mojo retrospective to the fa
 - [x] Copy the repo skill with the skills CLI and verify all its resources.
 - [x] Preview a local project skill installation and preserve existing edits.
 - [x] [Grade submitted ports](skill-evaluation.md) against fresh builds and task-specific cases.
-- [ ] Verify the public directory entry after the owner makes the repository public.
+- [ ] Hold the [skills.sh listing](skill-evaluation.md#distribution) for separate owner approval of public distribution.
 
 ### Select a boundary
 
@@ -102,3 +104,21 @@ The [verification scenarios](verifier.md) apply the Mojo retrospective to the fa
 - [x] Expose a [bounded project summary](agents.md) for agents without running arbitrary code.
 - [x] Exercise the read-only MCP tools with a real client across two negotiated protocol versions.
 - [x] Preserve the distinction between a working sample, a port and a deployed application.
+
+## What still needs a separate design
+
+The checklist measures the supported workflows. The following migrations need more evidence before expanding the contract.
+
+| Boundary | Current behavior | Next acceptance test |
+| --- | --- | --- |
+| Rust packages | Compile a standalone Rust 2021 module with checked arithmetic. | Compare the real Cargo feature set, dependency graph, target, build profile and generated files on two clean hosts. Preserve a feature-dependent counterexample. |
+| Records, collections and nested enums | Require scalar arguments and a scalar or single-layer Rust variant result. | Round-trip empty, optional, nested and out-of-order values through the original driver, Blood runner, bindings and property checks without losing tags. |
+| Floating point | Reject floats in the function contract. | Specify NaN, infinities, signed zero and tolerances before accepting any approximate match. Include a planted error at the tolerance boundary. |
+| Stateful or effectful code | Repeat pure calls in a different order. Keep command and HTTP work at the application boundary. | Compare complete operation sequences, mutations, errors and observable effects from a reproducible initial state. A matching return value alone is insufficient. |
+| C or C++ | No automatic pointer or buffer translation. | Require explicit lengths, ownership, aliasing and mutation contracts before designing an observer. |
+| Whole services | Compare declared CLI or loopback HTTP fixtures and export a checked package. | Cover persistence compatibility, downstream services and rollback on realistic fixtures before switching a deployment. |
+| Performance | Time validated serial batches, including process and transport costs. | Reproduce a sustained improvement on a representative application workload before making a speed claim. |
+| Formal assurance | Run native tests and sampled predicates. | Supply a proof for the specified property and its connection to the actual delivered program before calling a result formally verified. |
+| Public distribution | Support credentialed Git installs, an in-repo tap and the bundled skill. | Obtain a separate release decision before changing visibility, publishing to registries or verifying a public skills.sh entry. |
+
+Use a concrete counterexample to prioritize the next change. Extend both a positive path and a refusal test before widening what the planner calls automatic.

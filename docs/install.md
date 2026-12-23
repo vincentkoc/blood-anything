@@ -45,7 +45,7 @@ npx --no-install blood-anything toolchain install .ports/compiler --archive bloo
 export PATH="$PWD/.ports/compiler:$PATH"
 ```
 
-`doctor --build` compiles a native program, runs one uncached test and compares two answers. Select `--language rust` to require a working Rust compiler, or choose `python`, `go`, `ruby`, `javascript` or `typescript`. On Linux x86-64, both frontends default to `BLOOD_CPU=generic` to avoid a test linker error with Blood 0.0.19. An explicit nonempty `BLOOD_CPU` takes precedence. Keep the same setting for verification and delivery.
+`doctor --build` compiles a native program, runs one uncached test and compares two answers. With `--language` it also sends three calls through the actual driver on an isolated copy of the packaged pricing function. A tool that only reports a version cannot pass this probe. Select `--language rust` to require a working Rust compiler, or choose `python`, `go`, `ruby`, `javascript` or `typescript`. On Linux x86-64, both frontends default to `BLOOD_CPU=generic` to avoid a test linker error with Blood 0.0.19. An explicit nonempty `BLOOD_CPU` takes precedence. Keep the same setting for verification and delivery.
 
 ## Install with Homebrew
 
@@ -97,10 +97,10 @@ This copies [the repository skill](../skills/blood-anything/SKILL.md) into `.age
 For the skills CLI, use a checkout the account can read.
 
 ```sh
-npx skills@1.12.2 add /path/to/blood-anything --skill blood-anything --agent codex --copy
+DISABLE_TELEMETRY=1 npx skills@1.12.2 add /path/to/blood-anything --skill blood-anything --agent codex --copy
 ```
 
-Keep the skill here with its references. A private install does not create a public skills.sh listing. Public distribution requires a separate owner decision.
+Prefer `setup` to work offline. The skills CLI example opts out of [installation telemetry](https://www.skills.sh/docs/cli). Keep the skill here with its references. See the [distribution checklist](skill-evaluation.md#distribution) for the private boundary and later listing.
 
 ## Python SDK
 

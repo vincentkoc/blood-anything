@@ -31,6 +31,18 @@ const checks = {
     [2147483647, false],
     [-2147483648, true],
   ],
+  inventory: [
+    [-2147483648, -1, true],
+    [-1, 12, false],
+    [0, -1, true],
+    [1, 1, true],
+    [10, 11, false],
+    [11, 11, false],
+    [11, 11, true],
+    [4099, 4098, true],
+    [2147483647, 10, false],
+    [2147483647, 2147483646, true],
+  ],
   rust: [
     ["CA", 1, false],
     ["US", 501, false],
