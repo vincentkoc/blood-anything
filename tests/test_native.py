@@ -8,6 +8,11 @@ from blood_anything import native
 
 
 class RunnerTests(unittest.TestCase):
+    def test_shared_template_emits_scalars_and_leaves_user_markers_alone(self):
+        text = native.harness("// @WRITE@", ["bool"], "i64")
+        self.assertEqual(text.count("@WRITE@"), 1)
+        self.assertIn("std.sys.Stdio.write_out(std.json.encode(result))?", text)
+
     @patch("blood_anything.native.run")
     def test_protocol_is_per_call_and_never_writes_inputs(self, run):
         with tempfile.TemporaryDirectory() as tmp:

@@ -14,7 +14,7 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed, st
     let rows: Vec<Row> = std.json.decode(text)?
     for row in rows {
         let result: @RESULT@ = @ENTRY@(@ARGS@)
-        std.sys.Stdio.write_out(std.json.encode(result))?
+        @WRITE@
         std.sys.Stdio.write_out("\n")?
     }
 }

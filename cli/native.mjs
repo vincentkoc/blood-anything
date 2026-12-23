@@ -1,8 +1,20 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { ensure, digest, root, run } from "./system.mjs";
-import { nativeValue } from "./outcomes.mjs";
+import { nativeValue, outcome } from "./outcomes.mjs";
 import { results } from "./contract.mjs";
+
+const taggedWrite = String.raw`match result {
+            .Ok(value) => {
+                std.sys.Stdio.write_out("{\"ok\":")?
+                std.sys.Stdio.write_out(std.json.encode(value))?
+            },
+            .Err(reason) => {
+                std.sys.Stdio.write_out("{\"err\":")?
+                std.sys.Stdio.write_out(std.json.encode(reason))?
+            },
+        }
+        std.sys.Stdio.write_out("}")?`;
 
 export function harness(code, shape, entry = "port") {
   const content = readFileSync(
@@ -13,11 +25,15 @@ export function harness(code, shape, entry = "port") {
     CODE: code,
     ENTRY: entry,
     RESULT: shape.result,
+    WRITE:
+      outcome(shape.result)?.kind === "result"
+        ? taggedWrite
+        : "std.sys.Stdio.write_out(std.json.encode(result))?",
     ARGS: shape.types.map((_, i) => "row.a" + i).join(", "),
     FIELDS: shape.types.map((t, i) => "    a" + i + ": " + t).join("\n"),
   };
   return content.replace(
-    /@(CODE|ENTRY|RESULT|ARGS|FIELDS)@/g,
+    /@(CODE|ENTRY|RESULT|ARGS|FIELDS|WRITE)@/g,
     (_, key) => parts[key],
   );
 }
