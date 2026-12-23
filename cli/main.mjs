@@ -95,6 +95,20 @@ const commands = {
   ],
 };
 
+export function describe(name) {
+  const keys = name ? [name] : Object.keys(commands);
+  return {
+    status: "OK",
+    schema: 1,
+    version,
+    commands: keys.map((key) => {
+      ensure(Object.hasOwn(commands, key), "unknown command: " + key);
+      const [usage, description, options] = commands[key];
+      return { name: key, usage, description, options, json: key !== "mcp" };
+    }),
+  };
+}
+
 function help(name) {
   if (name) {
     ensure(Object.hasOwn(commands, name), "unknown command: " + name);
@@ -621,11 +635,11 @@ export async function main(argv) {
     ) {
       const topic =
         command === "help"
-          ? args[0]
+          ? args.find((value) => value !== "--json")
           : command?.startsWith("-")
             ? undefined
             : command;
-      console.log(help(topic));
+      console.log(json ? JSON.stringify(describe(topic)) : help(topic));
       return 0;
     }
     if (["--version", "-V", "version"].includes(command)) {
