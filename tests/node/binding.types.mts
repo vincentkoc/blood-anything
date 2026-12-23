@@ -4,7 +4,7 @@ import {
   type ShadowWarning,
   type Scalar,
   type Outcome,
-} from "blood-anything";
+} from "@vincentkoc/blood-anything";
 
 type Shipping = (subtotal: number, member: boolean) => number;
 const warnings: ShadowWarning[] = [];

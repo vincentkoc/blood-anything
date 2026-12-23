@@ -15,7 +15,7 @@ seed: 42
 
 ## Install
 
-Use **Node 24+**. With Git access to this private repository, choose npx or Homebrew.
+Use **Node 24+**. Install directly from this repository with npx or Homebrew.
 
 ```sh
 npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything --help
@@ -24,7 +24,24 @@ brew tap vincentkoc/blood-anything https://github.com/vincentkoc/blood-anything.
 brew install --HEAD vincentkoc/blood-anything/blood-anything
 ```
 
+The npm package identity is `@vincentkoc/blood-anything`. Registry publication is pending. The Git commands above work independently of npm publication.
+
 Homebrew includes [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19) and its standard library. With npx, use `toolchain install NEW_DIR` and add that directory to `PATH`. Native checks also need Clang 16+. JavaScript and TypeScript ports work without Python. See [installation](docs/install.md) for supported platforms, offline installation and the optional Python SDK.
+
+## Add the project skill
+
+Run this from the project where you want the agent to work. It installs the repository skill into that project. Install the CLI separately using the commands above.
+
+```sh
+npx skills add vincentkoc/blood-anything --skill blood-anything
+```
+
+For offline installation from the CLI, use `blood-anything setup`. See [skill installation](docs/install.md#add-a-skill-to-one-project) for the pinned, telemetry-free local alternative.
+
+Read the workflow offline with `blood-anything guide`. For a large migration, start with `blood-anything summary ROOT --view open` or [connect a read-only MCP client](docs/agents.md).
+
+Try “Use $blood-anything to port shipping in pricing.py. Keep callers unchanged, build a standalone Blood library and report any missing cases.” Use `blood-anything brief DIR` to resume a conversion. [Try the skill exercises](docs/skill-evaluation.md) to evaluate a submitted port. A passing library export replays the approved inputs from a separate Blood consumer.
+
 
 ## Try it without a checkout
 
@@ -76,23 +93,6 @@ blood-anything app export .ports/shop-app .ports/shipping-release
 ```
 
 Use `next` to find an unfinished boundary. A failed batch retains each workspace. After repairs, use `batch MANIFEST DIR --resume` to reuse passing gates and retry the others.
-
-## Use with an agent
-
-The [Blood Anything skill](skills/blood-anything/SKILL.md) lives in this repository. Install it into a project from an accessible checkout or with an account that can read the repository. Installing the skill by itself leaves the CLI and compiler untouched.
-
-```sh
-blood-anything setup --dry-run
-blood-anything setup
-# Or use the skills CLI from a local checkout.
-DISABLE_TELEMETRY=1 npx skills@1.12.2 add /path/to/blood-anything --skill blood-anything --agent codex --copy
-```
-
-This repository remains the [skill source](docs/skill-evaluation.md#distribution). The offline setup writes only to the selected project.
-
-Read the workflow offline with `blood-anything guide`. For a large migration, start with `blood-anything summary ROOT --view open` or [connect a read-only MCP client](docs/agents.md).
-
-Try “Use $blood-anything to port shipping in pricing.py. Keep callers unchanged, build a standalone Blood library and report any missing cases.” Use `blood-anything brief DIR` to resume a conversion. [Try the skill exercises](docs/skill-evaluation.md) to evaluate a submitted port. A passing library export replays the approved inputs from a separate Blood consumer.
 
 ## Catch and repair the shipping bug
 
@@ -208,3 +208,5 @@ Run the smoke script with a virtual environment on `PATH` containing the install
 See [the migration checklist](docs/parity.md), [regressions for the 16 Mojo lessons](docs/verifier.md#regression-map-for-the-16-lessons) and [contributor guide](https://github.com/vincentkoc/blood-anything/blob/main/CONTRIBUTING.md) for coverage, open work and how to test a change.
 
 Inspired by [rust-anything](https://github.com/erkamyaman/rust-anything), [lean-anything](https://github.com/saviorand/lean-anything) and [Mojo’s verifier retrospective](https://github.com/msaelices/mojo-anything/blob/main/docs/lessons-from-rust-anything.md). Independent implementation, unaffiliated with the Blood authors.
+
+Licensed under [MIT](LICENSE). See the [changelog](CHANGELOG.md) and [release procedure](docs/releasing.md).

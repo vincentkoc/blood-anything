@@ -30,14 +30,14 @@ The cases are public and may overlap generated probes. They are regression check
 
 ## Distribution
 
-The canonical package lives at [skills/blood-anything](../skills/blood-anything). Keep the source private. A local installation and a public listing are different events.
+The canonical package lives at [skills/blood-anything](../skills/blood-anything). The skill ships in this repository and the CLI package. A local installation and a directory listing are different events.
 
 1. Run `python3 scripts/check_skill.py` from a checkout. It asks the pinned skills CLI to copy the skill into a disposable project with an isolated agent profile and [telemetry disabled](https://www.skills.sh/docs/cli). It checks each bundled resource against the repository and rejects broken reference paths.
 2. Run `node scripts/smoke_node.mjs` to check the packed CLI. Compare `blood-anything guide` and its topics with the installed skill. Exercise the use cases above, including a known wrong submission.
-3. Keep using `blood-anything setup` or the [private checkout instructions](install.md#add-a-skill-to-one-project). Neither requires an npm release, a second repository or a global skill.
+3. Keep using `blood-anything setup` or the [checkout instructions](install.md#add-a-skill-to-one-project). Neither requires an npm release, a second repository or a global skill.
 
 ### Later listing
 
 The [skills.sh FAQ](https://www.skills.sh/docs/faq) describes install-based discovery. A directory entry cannot be promised by a local test. Do not change repository visibility or publish the package as part of verification.
 
-If the owner later authorizes public distribution, review the history, exported examples, documentation links, redistribution rights and repository visibility before exposing any source. Confirm that a clean consumer can read the approved repository and select `blood-anything` from it. After genuine public installs, verify the directory’s repository link, skill name and rendered instructions against the released revision. Keep this check open until the entry is observable.
+Before a public release, review the history, exported examples, documentation links, redistribution rights and repository visibility. Confirm that a clean consumer can read the approved repository and select `blood-anything` from it. After genuine public installs, verify the directory’s repository link, skill name and rendered instructions against the released revision. Keep this check open until the entry is observable.

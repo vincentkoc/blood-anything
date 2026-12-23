@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { bind } from "blood-anything";
+import { bind } from "@vincentkoc/blood-anything";
 import { convert } from "../../cli/convert.mjs";
 import { approved } from "../../cli/gate.mjs";
 import { switchRoute } from "../../cli/route.mjs";

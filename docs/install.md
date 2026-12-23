@@ -4,7 +4,7 @@ Node 24+ runs the CLI. The six WebAssembly grammars work offline. Planning and e
 
 ## Run with npx
 
-The package is private. With Git access to this repository, use the explicit source.
+Install from the explicit Git source. These commands do not depend on a registry release.
 
 ```sh
 npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything --help
@@ -21,10 +21,10 @@ From a checkout, build a local archive for use in another project.
 
 ```sh
 npm pack --ignore-scripts
-npx --yes --package=./blood-anything-0.1.0.tgz blood-anything --help
+npx --yes --package=./vincentkoc-blood-anything-0.1.0.tgz blood-anything --help
 ```
 
-The unqualified registry name is not a distribution channel. No registry login or package publication is needed.
+The npm package identity is `@vincentkoc/blood-anything`, and its executable remains `blood-anything`. Registry publication is pending. Use the Git or local archive commands above. The unscoped registry name belongs to another package. Installed JavaScript consumers import from `@vincentkoc/blood-anything`.
 
 ## Install a compiler for the Node CLI
 
@@ -49,7 +49,7 @@ export PATH="$PWD/.ports/compiler:$PATH"
 
 ## Install with Homebrew
 
-This repository doubles as its own tap. With Git access to the private source, use the explicit URL once.
+This repository doubles as its own tap. Use the explicit URL once.
 
 ```sh
 brew tap vincentkoc/blood-anything https://github.com/vincentkoc/blood-anything.git
@@ -87,6 +87,14 @@ Shipping defaults to JavaScript. Choose `--language javascript`, `typescript`, `
 
 ## Add a skill to one project
 
+From the consumer project, install the skill from this repository. The skills command installs instructions and references. Install the CLI separately with npx or Homebrew.
+
+```sh
+npx skills add vincentkoc/blood-anything --skill blood-anything
+```
+
+To copy the bundled skill offline with an installed CLI, use the following commands.
+
 ```sh
 blood-anything setup --dry-run
 blood-anything setup
@@ -94,13 +102,13 @@ blood-anything setup
 
 This copies [the repository skill](../skills/blood-anything/SKILL.md) into `.agents/skills/blood-anything`. Add `--agent claude` for `.claude/skills`. It refuses an occupied target or a link in the skill path. Inspect and reconcile local edits before upgrading. This works offline with the installed CLI.
 
-For the skills CLI, use a checkout the account can read.
+For a pinned local skills CLI installation with telemetry disabled, use a checkout.
 
 ```sh
 DISABLE_TELEMETRY=1 npx skills@1.12.2 add /path/to/blood-anything --skill blood-anything --agent codex --copy
 ```
 
-Prefer `setup` to work offline. The skills CLI example opts out of [installation telemetry](https://www.skills.sh/docs/cli). Keep the skill here with its references. See the [distribution checklist](skill-evaluation.md#distribution) for the private boundary and later listing.
+Prefer `setup` to work offline. The skills CLI example opts out of [installation telemetry](https://www.skills.sh/docs/cli). Keep the skill here with its references. See the [distribution checklist](skill-evaluation.md#distribution) for validation and directory discovery.
 
 ## Python SDK
 

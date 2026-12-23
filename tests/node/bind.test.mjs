@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { writeFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { bind, call } from "blood-anything";
+import { bind, call } from "@vincentkoc/blood-anything";
 import { fixture } from "./fixture.mjs";
 import { approved, gate } from "../../cli/gate.mjs";
 import { switchRoute } from "../../cli/route.mjs";
