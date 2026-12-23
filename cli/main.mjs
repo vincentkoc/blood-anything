@@ -25,6 +25,7 @@ import { canaryCommands } from "./canary.mjs";
 import { mutationCommands } from "./mutation.mjs";
 import { selftestCommands } from "./selftest.mjs";
 import { routeCommands } from "./route.mjs";
+import { benchCommands } from "./bench.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
 import { ensure, version } from "./system.mjs";
@@ -57,6 +58,7 @@ const commands = {
   ...mutationCommands,
   ...selftestCommands,
   ...routeCommands,
+  ...benchCommands,
   doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
 };
 
@@ -124,6 +126,22 @@ export function render(report) {
       report.perturbed +
       " altered answers rejected"
     );
+  if (report.mode === "bench") {
+    return [
+      "bench: " +
+        report.rounds +
+        " pairs, " +
+        report.calls_per_batch +
+        " calls per batch",
+      "original " +
+        report.original_ms.toFixed(3) +
+        " ms, Blood " +
+        report.native_ms.toFixed(3) +
+        " ms",
+      "original / Blood " + report.original_over_native.toFixed(3),
+      report.scope,
+    ].join("\n");
+  }
   if (report.mode === "mutation") {
     const { recorded, additional, survived, inconclusive } = report.counts;
     return [

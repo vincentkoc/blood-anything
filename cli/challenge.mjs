@@ -38,7 +38,7 @@ export async function extraTrial(approval, rows) {
   return { comparison: { ...comparison, first_violation }, calls, expected };
 }
 
-export function challenge(dir, rows) {
+export function challenge(dir, rows, afterPass) {
   const approval = approved(dir);
   const { target, report } = approval;
   inputs(rows, target, target.int_range);
@@ -65,6 +65,15 @@ export function challenge(dir, rows) {
         isDeepStrictEqual(readJson(gateFile), report),
         "gate changed during challenge",
       );
+      if (comparison.status === "PASS" && afterPass) {
+        await afterPass(approval, expected.slice(target.rows.length));
+        await unchanged(target);
+        ensure(
+          fileHash(approval.path) === report.binary_sha256 &&
+            isDeepStrictEqual(readJson(gateFile), report),
+          "native approval changed during measurement",
+        );
+      }
       const receipt = { ...start, ...comparison };
       if (comparison.status !== "PASS") {
         retain(target, comparison, calls, expected);
