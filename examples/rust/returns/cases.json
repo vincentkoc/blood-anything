@@ -1,0 +1,9 @@
+[
+  [-1, false],
+  [0, true],
+  [1, true],
+  [500, false],
+  [501, false],
+  [30000, true],
+  [30001, false]
+]
