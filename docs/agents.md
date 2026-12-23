@@ -8,9 +8,11 @@ For a repeatable trial, [grade a submitted port](skill-evaluation.md) in a dispo
 
 ## Give the agent a stopping point
 
-For a checkout containing the [shipping example](../examples/pricing.py), try this request:
+From a checkout with the [HTML example](../examples/escape), try this request:
 
-> Use `$blood-anything` to port `shipping` in `examples/pricing.py`. Keep callers unchanged. Start with `examples/cases.json` and check the exact $50 threshold for a nonmember. Report the first mismatch or the passing sample size and any input restrictions. Build a standalone Blood library only if the gate passes.
+> Use `$blood-anything` to compare `examples/escape/port.blood` with Python’s `html.escape` through `examples/escape/escape.py`. Use the supplied cases and properties with seed 42 and count 200. Keep callers unchanged. Report the first mismatch or the passing sample size, including any input restrictions. Explain what happens when the input is already escaped.
+
+[Run the same check yourself](gate.md#freeze-properties) to compare results.
 
 If work stops, run `blood-anything brief DIR` with the workspace path. For several workspaces, use `blood-anything summary ROOT --view open` to find unfinished work and `blood-anything summary ROOT --view restricted` to see approvals with integer limits. Keep raw inputs and paths out of shared reports.
 

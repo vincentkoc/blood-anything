@@ -34,6 +34,10 @@ Use `shrink DIR` to reduce a return-value mismatch before editing. Use the repor
 
 ## Freeze properties
 
+Compare a [handwritten Blood port](../examples/escape/port.blood) with Python’s `html.escape`. Use the [repository examples](install.md#use-the-repository-examples) and [native tools](install.md#install-a-compiler-for-the-node-cli) with Python 3.11+. No Python SDK is needed. Only run trusted code. Start with a fresh `.ports/html` workspace.
+
+The six inputs cover empty text, punctuation, Unicode, an existing `&amp;` entity, quotes and a multiline tag. The [three properties](../examples/escape/properties.json) require no raw angle brackets, escaped quotes when requested and a result at least as long as the input. Those checks alone would let some wrong strings through. The gate also compares each result with Python’s answer.
+
 ```sh
 blood-anything bridge examples/escape/escape.py escape .ports/html \
   --cases examples/escape/cases.json --port examples/escape/port.blood
@@ -42,6 +46,8 @@ blood-anything props .ports/html examples/escape/properties.json
 blood-anything gate .ports/html --count 200 --seed 42
 # gate: PASS  406/406 match (6 recorded, 200 fresh, 200 near)
 ```
+
+Run `blood-anything call .ports/html examples/escape/cases.json` to see the six outputs. For example, `&amp;` becomes `&amp;amp;`. The external-module warning is expected: Python’s standard library is outside the local source snapshot. Keep the Python version stable when repeating the comparison.
 
 A rules file maps names to predicates such as `"len(result) >= len(a0)"` and `"result in [0, 795]"`. Predicates may use `result`, `a0`, `a1` and so on, scalar literals, lists or tuples for membership, comparisons, `len`, `and`, `or` and `not`. Boolean operands are all evaluated. There is no arbitrary Python execution. Each expression must reference the result and return a boolean.
 

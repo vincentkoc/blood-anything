@@ -2,78 +2,47 @@
 
 # Blood Anything
 
-関数を [Blood](https://github.com/anomalyco/blood) に移植し、呼び出し先を切り替える前に、コンパイルした移植版の実行結果を元の関数と照合できます。
+[Blood](https://github.com/anomalyco/blood) に移植する価値のある関数を見つけ、移植後のネイティブコードが元のプログラムと同じように動作するかを確認できます。
 
 [![Node.js 24+](../assets/node.svg)](../../package.json) [![Blood 0.0.19](../assets/blood.svg)](https://github.com/anomalyco/blood/releases/tag/v0.0.19) [![vincentkoc を支援する](../assets/sponsor.svg)](https://github.com/sponsors/vincentkoc)
 
 [English](../../README.md) · [简体中文](README.zh-CN.md) · **日本語** · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md)
 
-**ちょうど 50 ドルの注文に、送料 7.95 ドルを請求しますか？** [元の関数](../../examples/pricing.mjs)では、注文額が 50 ドル以上なら送料は無料です。[`=` が 1 つ抜けた移植版](../../examples/wrong.blood)でもコンパイルは成功し、記録済みの 3 件のテストケースをすべて通過します。どのケースも、ちょうど 50 ドルの注文を試していないからです。
+## インストールしてプロジェクトをスキャンする
 
-Blood Anything は、サンプルの金額に近い値も含め、新しい入力で両方の実装を実行します。デモでは次の結果が得られます。
-
-> `Wrong port matched 3 examples, then failed at [5000,false] (expected 0, got 795).`
->
-> `Generated port matched 103 calls, passed 1 native test and 2 properties.`
-
-`5000` はセント単位の注文小計、`false` は購入者が会員ではないことを表します。このミスのせいで、会員でない人は注文額がちょうど送料無料の条件を満たしたときに、7.95 ドル余計に支払うことになります。
-
-## クローンせずにインストールする
-
-試す場合は npx、常用するコマンドには Homebrew を使います。skills コマンドは現在のプロジェクトに手順を追加します。CLI は別途インストールしてください。
+**Node.js 24+** と Git を用意し、プロジェクトのディレクトリで次のコマンドを実行します。
 
 ```sh
-npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything demo study --prepare-only
+npm install -g vincentkoc/blood-anything
+blood-anything plan .
 ```
+
+npm が GitHub から CLI をインストールします。`plan` はソースコードを読み取るだけで、コードの実行もファイルの変更もしません。コンパイラもモデルもアカウントも不要です。結果には、`automatic`（移植案あり）、`needs_types`（関数のシグネチャか実例が必要）、`manual`（自分で実装を用意）の 3 種類の判定が表示されます。
+
+[プロジェクト内にインストール](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [エージェントの設定](../agents.md)
+
+## どの関数から移植すればよいですか？
+
+高速化したい処理を実行してプロファイルを取ります。たとえば、`bench.py` にある Python のベンチマークを使う場合は、次のように実行します。
 
 ```sh
-brew tap vincentkoc/blood-anything https://github.com/vincentkoc/blood-anything.git
-brew install --HEAD vincentkoc/blood-anything/blood-anything
+blood-anything worth-it . bench.py
 ```
 
-```sh
-npx skills add vincentkoc/blood-anything --skill blood-anything
+`worth-it` はスクリプトを実行し、呼び出し先での処理も含めて実行時間が長い順に関数を並べます。高速化の上限は、この時間がゼロになると仮定して見積もります。全体の実行時間の 2% しか占めない関数なら、どれほど完璧に移植しても短縮できるのは最大で 2% です。コードを書き換える前に、[実際の処理にかかる時間を測りましょう](../rollout.md#choose-and-record)。
+
+## ネイティブコードは元のプログラムと同じように動作しますか？
+
+Python の `html.escape` は `&amp;` を `&amp;amp;` に変換します。移植版で既存の HTML 文字参照をそのまま残そうとすると、気づかないうちに結果が変わってしまいます。[Blood での実装](../../examples/escape/port.blood)では、Unicode 文字をそのまま保持し、`quote` フラグの設定に従って引用符を処理する必要もあります。
+
+```python
+html.escape("<a href='猫'>", quote=False)
+# "&lt;a href='猫'&gt;"
 ```
 
-npm パッケージ名は `@vincentkoc/blood-anything` を予定しています。レジストリへの公開はまだです。コンパイラの設定とオフライン利用は[インストールガイド](../install.md)を参照してください。
+記録済みの呼び出し 6 件、新しい入力 200 件、入力に変化を加えた 200 件について、コンパイルした移植版と [Python 標準ライブラリ](../../examples/escape/escape.py)の実行結果を比較しました。全 **406** 件で結果が一致しました。[同じ比較を実行する](../gate.md#freeze-properties)には、Python 3.11+、[Blood 0.0.19 と Clang 16+](../install.md#install-a-compiler-for-the-node-cli) が必要です。
 
-## ローカルにクローンして試す
-
-**Node.js 24 以上**と Git を用意し、依存パッケージをダウンロードしてサンプルを準備します。この段階ではコンパイラは不要で、サンプルコードも実行されません。
-
-```sh
-git clone https://github.com/vincentkoc/blood-anything.git
-cd blood-anything
-npm ci --ignore-scripts
-node bin/blood-anything.mjs demo .ports/study --prepare-only
-```
-
-`.ports/study/README.md` を開いてコマンドを確認してください。デモを実行するには、**Clang 16 以上**をインストールし、先ほどと同じシェルで以下のコマンドを実行します。最初の 2 行で [Blood 0.0.19](../install.md#install-a-compiler-for-the-node-cli) をダウンロードし、現在のシェルの検索パスに追加します。このバージョンと標準ライブラリがすでにインストールされていれば、最初の 2 行は省略できます。
-
-```sh
-node bin/blood-anything.mjs toolchain install .ports/compiler
-export PATH="$PWD/.ports/compiler:$PATH"
-node bin/blood-anything.mjs doctor --build --language javascript
-node bin/blood-anything.mjs demo .ports/first
-node .ports/first/check.mjs
-```
-
-最後のコマンドは、エクスポートされたクライアントを呼び出し、`Shipping boundary verified.` と表示します。デモを実行するたびに新しいディレクトリを使ってください。[npx](../install.md#run-without-a-checkout) や [Homebrew](../install.md#install-with-homebrew) を使えば、リポジトリをクローンせずにサンプルを実行できます。
-
-## 関数を移植して実行する
-
-**信頼できるコードだけを実行してください。** CLI は、ソースモジュール、ビルド手順、テスト、ネイティブバイナリをサンドボックスなしで実行します。ワークスペースにはパスや入力値、実行結果が含まれるため、公開しないでください。
-
-先ほどクローンしたリポジトリで送料計算の関数を直接変換し、[元の 3 件のテストケース](../../examples/cases.json)で呼び出します。
-
-```sh
-node bin/blood-anything.mjs convert examples/pricing.mjs shipping .ports/shipping \
-  --cases examples/cases.json --tests examples/port_tests.blood \
-  --props examples/properties.json --seed 42
-node bin/blood-anything.mjs call .ports/shipping examples/cases.json
-```
-
-一致件数が `103/103` となり、`results [795,0,0]` と表示されるはずです。`.ports/shipping/port.blood` のコードと `.ports/shipping/gate.json` の判定結果を確認してください。検証に合格しても、結果の一致を確認できたのは抽出した入力だけで、あらゆる呼び出しでの一致を保証するものではありません。呼び出し先が自動的に切り替わることもありません。
+検証に合格しても、結果の一致を確認できたのは検証に使った入力だけです。呼び出し先が自動的に切り替わることはありません。**信頼できるコードだけを実行してください。** プロファイリング、呼び出しの記録、検証では、サンドボックスで隔離せずにコードを実行します。ワークスペースは非公開にしてください。
 
 ## 次のステップ
 
