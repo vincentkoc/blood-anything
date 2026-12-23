@@ -31,7 +31,7 @@ export function imports(parsed) {
       if (!ref || !["import_statement", "export_statement"].includes(node.type))
         continue;
       if (node.children.some((c) => c.type === "type")) continue;
-      add(node, stringValue(ref, language));
+      add(node, stringValue(ref, language), "esm");
     }
     for (const call of root.descendantsOfType("call_expression")) {
       if (!["import", "require"].includes(field(call, "function")?.text))
@@ -147,8 +147,20 @@ export async function sourceSnapshot(source) {
     }
     for (const ref of refs) {
       const resolved = resolveLocal(path, ref);
-      if (resolved) pending.add(resolved);
-      else if (ref.kind === "dynamic")
+      if (resolved) {
+        if (ref.kind === "esm") {
+          const target = fileURLToPath(new URL(ref.spec, pathToFileURL(path)));
+          ensure(
+            lstatSync(target, { throwIfNoEntry: false })?.isFile(),
+            relative(base, path) +
+              ":" +
+              ref.line +
+              ": Node ESM requires the full file name for " +
+              JSON.stringify(ref.spec),
+          );
+        }
+        pending.add(resolved);
+      } else if (ref.kind === "dynamic")
         warnings.add("dynamic imports are not fingerprinted");
       else if (localURL(ref.spec) && js(languageFor(path)))
         throw new Error("unresolved local dependency at line " + ref.line);
