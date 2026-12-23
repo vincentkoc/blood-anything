@@ -13,6 +13,7 @@ import { setupCommands } from "./setup.mjs";
 import { projectCommands } from "./project.mjs";
 import { obligationCommands } from "./obligations.mjs";
 import { nextCommands } from "./next.mjs";
+import { profileCommands } from "./profile.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
 import { ensure, version } from "./system.mjs";
@@ -33,6 +34,7 @@ const commands = {
   ...projectCommands,
   ...obligationCommands,
   ...nextCommands,
+  ...profileCommands,
   doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
 };
 
