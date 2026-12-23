@@ -1,4 +1,10 @@
 export type Scalar = number | string | boolean;
+/** Scalar inputs stay strict. Rust return variants are represented by a tag or null. */
+export type Outcome =
+  | Scalar
+  | null
+  | { ok: Scalar; err?: never }
+  | { err: Scalar; ok?: never };
 export type ShadowWarning =
   | "BLOOD_SHADOW_MISMATCH"
   | "BLOOD_SHADOW_ERROR"
@@ -27,4 +33,4 @@ export function call(
   directory: string,
   rows: readonly (readonly Scalar[])[],
   gateId?: string,
-): Scalar[];
+): Outcome[];
