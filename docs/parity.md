@@ -21,6 +21,8 @@ The [verification scenarios](verifier.md) apply the Mojo retrospective to the fa
 ### Install and start
 
 - [x] Run the packed CLI through `npx` in an empty project.
+- [x] [Prepare and run](install.md#run-without-a-checkout) all six shipping examples without a source checkout.
+- [x] Verify Rust inventory and mixed-language shop examples from an installed package.
 - [x] Run the same commands from a Homebrew formula in this repository.
 - [x] Pin the same three compiler archives in the CLI and Homebrew.
 - [x] Verify a local or streamed compiler archive before extraction into a new directory.
