@@ -425,6 +425,13 @@ export function render(report) {
       );
     if (report.first_mismatch)
       lines.push(JSON.stringify(report.first_mismatch));
+    if (
+      report.first_trap &&
+      report.first_trap.index !== report.first_mismatch?.index
+    )
+      lines.push(JSON.stringify(report.first_trap));
+    if (report.unrun)
+      lines.push(report.unrun + " inputs not run after the trap");
     if (report.first_violation)
       lines.push(JSON.stringify(report.first_violation));
     if (report.mode === "drift") {
