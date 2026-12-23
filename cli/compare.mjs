@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { results } from "./contract.mjs";
 import { ensure, scratch } from "./system.mjs";
 import { load, locked } from "./workspace.mjs";
-import { observe, runtimeVersion } from "./observe.mjs";
+import { withObserver, runtimeVersion } from "./observe.mjs";
 import { compilePort, replay } from "./native.mjs";
 import { sourceSnapshot } from "./dependencies.mjs";
 import { evaluate } from "./properties.mjs";
@@ -70,19 +70,25 @@ export function compare(calls, expected, actual, groups, result) {
   };
 }
 
-export function original(target, calls) {
-  const answers = observe(
+export function original(target, calls, repeat) {
+  return withObserver(
     target.source,
     target.function,
-    calls,
     target,
     target.int_range,
+    (batch) => {
+      const answers = batch(calls);
+      ensure(
+        isDeepStrictEqual(
+          answers.slice(0, target.rows.length),
+          target.expected,
+        ),
+        "recorded answers differ from a fresh run of the source",
+      );
+      repeat?.(batch, calls, answers, "original");
+      return answers;
+    },
   );
-  ensure(
-    isDeepStrictEqual(answers.slice(0, target.rows.length), target.expected),
-    "recorded answers differ from a fresh run of the source",
-  );
-  return answers;
 }
 
 export async function compareProperties(target, calls, expected, actual) {

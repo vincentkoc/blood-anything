@@ -19,7 +19,6 @@ import {
   required,
   unchanged,
 } from "./compare.mjs";
-import { observe } from "./observe.mjs";
 import { inspectFile } from "./plan.mjs";
 import { probes, settings } from "./probes.mjs";
 import { compilePort, replay } from "./native.mjs";
@@ -91,15 +90,8 @@ export async function trial(target, options) {
   required(target);
   await unchanged(target);
   const { calls, ...plan } = await planProbes(target, options);
-  const expected = original(target, calls);
+  const expected = original(target, calls, stable);
   verifyRegressions(target, calls, expected);
-  stable(
-    (rows) =>
-      observe(target.source, target.function, rows, target, target.int_range),
-    calls,
-    expected,
-    "original",
-  );
   const { binary, actual, build } = compileAndRun(target, calls);
   const comparison = compare(
     calls,

@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { approved, stable } from "./gate.mjs";
 import { inputs, inputDigest } from "./contract.mjs";
 import { fileHash, locked, readRows } from "./workspace.mjs";
-import { observe } from "./observe.mjs";
 import { replay } from "./native.mjs";
 import { retain } from "./regressions.mjs";
 import { original, compare, compareProperties, unchanged } from "./compare.mjs";
@@ -13,14 +12,7 @@ export async function extraTrial(approval, rows) {
   const { target, path, report } = approval;
   await unchanged(target);
   const calls = [...target.rows, ...rows];
-  const expected = original(target, calls);
-  stable(
-    (more) =>
-      observe(target.source, target.function, more, target, target.int_range),
-    calls,
-    expected,
-    "original",
-  );
+  const expected = original(target, calls, stable);
   const execute = (more) => replay(path, more, target.result);
   const actual = execute(calls);
   stable(execute, calls, actual, "native port");
