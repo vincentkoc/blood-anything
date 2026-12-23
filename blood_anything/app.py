@@ -236,6 +236,19 @@ def check(dest, *, package=None, binary=None, port=None, gate=False):
     return unit.publish(dest / "app-gate.json", run) if gate else run()
 
 
+def _package_inputs(package):
+    files = {}
+    for path in sorted(package.iterdir()):
+        if path.name == ".blood" or not (
+            path.name.endswith(".blood") or path.name == "package.lock"
+        ):
+            continue
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("expected regular Blood package inputs")
+        files[path.name] = path.read_bytes()
+    return files
+
+
 def _compare(dest, package, binary, port, gate):
     raw = (dest / "app.json").read_bytes()
     meta = json.loads(raw)
@@ -271,16 +284,12 @@ def _compare(dest, package, binary, port, gate):
     with tempfile.TemporaryDirectory(prefix="blood-app-") as tmp:
         build = Path(tmp)
         if package:
-            files = {}
-            for source in package.glob("*.blood"):
-                if source.name == ".blood":
-                    continue
-                if source.is_symlink() or not source.is_file():
-                    raise ValueError("expected regular Blood sources")
-                data_bytes = source.read_bytes()
-                files[source.name] = unit.digest(data_bytes)
-                (build / source.name).write_bytes(data_bytes)
-            report["sources"] = files
+            files = _package_inputs(package)
+            for name, content in files.items():
+                (build / name).write_bytes(content)
+            report["sources"] = {
+                name: unit.digest(content) for name, content in files.items()
+            }
             if not (build / "package.blood").is_file():
                 raise ValueError("expected a self-contained Blood package")
             report["compiler"] = native.run(["blood", "--version"], build, 10).strip()
@@ -302,11 +311,7 @@ def _compare(dest, package, binary, port, gate):
             actual = observe(spec, manifest.parent, port=port)
         if manifest.read_bytes() != data or (dest / "app.json").read_bytes() != raw:
             raise ValueError("app inputs changed during replay")
-        if package and files != {
-            p.name: unit.digest(p.read_bytes())
-            for p in package.glob("*.blood")
-            if p.name != ".blood"
-        }:
+        if package and files != _package_inputs(package):
             raise ValueError("app package changed during replay")
         mismatch = _first(expected, actual)
         report.update(
