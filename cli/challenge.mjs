@@ -1,0 +1,103 @@
+import { isDeepStrictEqual } from "node:util";
+import { join } from "node:path";
+import { approved, stable } from "./gate.mjs";
+import { inputs, inputDigest } from "./contract.mjs";
+import { fileHash, locked, readRows } from "./workspace.mjs";
+import { observe } from "./observe.mjs";
+import { replay } from "./native.mjs";
+import { retain } from "./regressions.mjs";
+import { original, compare, compareProperties, unchanged } from "./compare.mjs";
+import { ensure, save, readJson } from "./system.mjs";
+
+export async function extraTrial(approval, rows) {
+  const { target, path, report } = approval;
+  await unchanged(target);
+  const calls = [...target.rows, ...rows];
+  const expected = original(target, calls);
+  stable(
+    (more) =>
+      observe(target.source, target.function, more, target, target.int_range),
+    calls,
+    expected,
+    "original",
+  );
+  const execute = (more) => replay(path, more, target.result);
+  const actual = execute(calls);
+  stable(execute, calls, actual, "native port");
+  const comparison = compare(
+    calls,
+    expected,
+    actual,
+    { recorded: target.rows.length, challenge: rows.length },
+    target.result,
+  );
+  const first_violation = await compareProperties(
+    target,
+    calls,
+    expected,
+    actual,
+  );
+  if (first_violation) comparison.status = "FAIL";
+  await unchanged(target);
+  ensure(
+    fileHash(path) === report.binary_sha256,
+    "runner changed during challenge",
+  );
+  return { comparison: { ...comparison, first_violation }, calls, expected };
+}
+
+export function challenge(dir, rows) {
+  const approval = approved(dir);
+  const { target, report } = approval;
+  inputs(rows, target, target.int_range);
+  return locked(dir, async () => {
+    const path = join(dir, "challenge.json"),
+      gateFile = join(dir, "gate.json");
+    const start = {
+      schema: 1,
+      mode: "challenge",
+      gate_id: report.gate_id,
+      verifier_id: report.verifier_id,
+      inputs_sha256: inputDigest(rows),
+      seed: report.seed,
+      requested_per_group: report.requested_per_group,
+    };
+    ensure(
+      isDeepStrictEqual(readJson(gateFile), report),
+      "gate changed before challenge",
+    );
+    save(path, { ...start, status: "RUNNING" });
+    try {
+      const { comparison, calls, expected } = await extraTrial(approval, rows);
+      ensure(
+        isDeepStrictEqual(readJson(gateFile), report),
+        "gate changed during challenge",
+      );
+      const receipt = { ...start, ...comparison };
+      if (comparison.status !== "PASS") {
+        retain(target, comparison, calls, expected);
+        save(gateFile, {
+          ...receipt,
+          ...target.hashes,
+          baseline_sha256: fileHash(join(dir, "baseline.json")),
+        });
+      }
+      save(path, receipt);
+      return receipt;
+    } catch (error) {
+      const failed = { ...start, status: "ERROR", error: error.message };
+      save(gateFile, failed);
+      save(path, failed);
+      throw error;
+    }
+  });
+}
+
+export const challengeCommands = {
+  challenge: [
+    "DIR CASES",
+    "Check additional inputs against an approved runner and retain failures",
+    {},
+    ([dir, file]) => challenge(dir, readRows(file)),
+  ],
+};

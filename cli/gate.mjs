@@ -227,6 +227,14 @@ export function approved(dir) {
   );
   const runtime = join(dir, ".blood");
   currentVerifier(report);
+  const challengeFile = join(dir, "challenge.json");
+  if (existsSync(challengeFile)) {
+    const extra = readJson(challengeFile);
+    ensure(
+      extra.gate_id !== report.gate_id || extra.status === "PASS",
+      "failed or incomplete challenge; run gate again",
+    );
+  }
   const proof = readJson(join(runtime, "approval.json"));
   ensure(
     proof.gate_id === report.gate_id &&
