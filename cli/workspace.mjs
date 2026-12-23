@@ -113,7 +113,7 @@ function guide(meta) {
   ].join("\n");
 }
 
-async function capture(script, source, name) {
+export async function capture(script, source, name) {
   const before = await sourceSnapshot(script);
   const trace = workload(script, source, name);
   ensure(
