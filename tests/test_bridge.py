@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 
 from blood_anything import bridge
+from tests.test_parsers import PARSERS
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 
@@ -85,7 +86,11 @@ class BridgeTests(unittest.TestCase):
                     self.skipTest(f"requires {tool}")
                 dest = self.root / ext
                 name = "Shipping" if ext == "go" else "shipping"
-                flags = [] if ext == "py" else ["--port", EXAMPLES / "shipping.blood"]
+                flags = (
+                    []
+                    if ext == "py" or PARSERS
+                    else ["--port", EXAMPLES / "shipping.blood"]
+                )
                 if ext in ("mjs", "rb"):
                     flags.extend(["--types", "i64,bool->i64"])
                 report = self.cli(

@@ -10,6 +10,15 @@ requires-python = ">=3.11"
 readme = "README.md"
 dependencies = []
 
+[project.optional-dependencies]
+convert = [
+    "tree-sitter>=0.25,<0.28",
+    "tree-sitter-javascript>=0.25,<0.26",
+    "tree-sitter-typescript>=0.23,<0.24",
+    "tree-sitter-go>=0.25,<0.26",
+    "tree-sitter-ruby>=0.23,<0.24",
+]
+
 [project.scripts]
 blood-anything = "blood_anything.cli:main"
 

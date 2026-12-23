@@ -70,7 +70,9 @@ def python_function(fn, declarations):
 
 def parse(source, name):
     if source.suffix != ".py":
-        raise Unsupported("cannot draft: only Python is supported")
+        from .parsers import parse_foreign
+
+        return parse_foreign(source, name)
     try:
         module = ast.parse(source.read_bytes())
     except SyntaxError as exc:

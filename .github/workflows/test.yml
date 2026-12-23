@@ -50,12 +50,12 @@ jobs:
           echo "$PWD" >> "$GITHUB_PATH"
       - name: Check tools, formatting and tests
         run: |
-          python -m pip install ruff==0.17.8
+          python -m pip install ruff==0.17.8 '.[convert]'
           ruff check blood_anything tests examples scripts
           ruff format --check blood_anything tests examples scripts
           python scripts/verify.py
       - name: Exercise installed wheel outside the repository
         run: |
           python -m pip wheel --no-deps . -w "$RUNNER_TEMP/wheels"
-          python -m pip install "$RUNNER_TEMP"/wheels/blood_anything-*.whl
+          python -m pip install --no-deps --force-reinstall "$RUNNER_TEMP"/wheels/blood_anything-*.whl
           python scripts/smoke.py

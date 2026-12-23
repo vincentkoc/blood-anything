@@ -14,7 +14,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import adapters
+from . import adapters, draft
 
 _IGNORE = {
     "__pycache__",
@@ -334,14 +334,22 @@ def observe(source: Path, name: str, cases: list[list], timeout: float = 10) -> 
 
 
 def boundaries(source, name):
-    """Find direct Python argument/integer comparisons without executing code."""
-    if source.suffix != ".py":
-        return []
+    """Find direct parameter/literal comparisons without executing code."""
+    if source.suffix == ".py":
+        functions = [
+            ([p.arg for p in fn.args.posonlyargs + fn.args.args], fn)
+            for fn in ast.parse(source.read_bytes()).body
+            if isinstance(fn, ast.FunctionDef) and fn.name == name
+        ]
+    else:
+        try:
+            function = draft.parse(source, name)
+        except draft.Unsupported:
+            # A handwritten port does not depend on the optional parser extra.
+            return []
+        functions = [(function.params, ast.Module(body=function.body, type_ignores=[]))]
     found = []
-    for fn in ast.parse(source.read_bytes()).body:
-        if not isinstance(fn, ast.FunctionDef) or fn.name != name:
-            continue
-        params = [arg.arg for arg in fn.args.posonlyargs + fn.args.args]
+    for params, fn in functions:
         for node in ast.walk(fn):
             if not isinstance(node, ast.Compare):
                 continue
