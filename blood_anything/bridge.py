@@ -26,6 +26,10 @@ SAMPLES = {
 }
 
 
+class NeedTypes(ValueError):
+    """No complete static signature. Explicit calls can supply evidence instead."""
+
+
 def signature(source, name, explicit=None):
     if explicit:
         left, arrow, right = explicit.partition("->")
@@ -68,13 +72,24 @@ def signature(source, name, explicit=None):
             code,
         )
         if not match:
-            raise ValueError("use --types for unannotated functions or arrows")
+            match = re.search(
+                r"\bexport\s+(?:let|const)\s+"
+                + re.escape(name)
+                + r"\s*=\s*\(([^()]*)\)\s*:\s*(\w+)\s*=>",
+                code,
+            )
+        if not match:
+            raise NeedTypes("provide --types or --cases for an unannotated function")
         params = [arg.partition(":")[2] for arg in match[1].split(",") if arg.strip()]
         right = match[2]
+    elif source.suffix in {".js", ".mjs", ".rb"}:
+        raise NeedTypes("supply --types 'i64,bool->i64' or --cases for this source")
     else:
-        raise ValueError("supply --types 'i64,bool->i64' for this source")
+        raise ValueError(f"unsupported source extension: {source.suffix}")
     if not params:
         raise ValueError("expected at least one parameter")
+    if not explicit and not all([*params, right]):
+        raise NeedTypes("missing annotations; provide --types, --cases or --from-tests")
     try:
         return [ALIASES[p.strip()] for p in params], ALIASES[right.strip()]
     except KeyError as exc:
@@ -182,36 +197,40 @@ def observe(source, meta, rows):
     }
 
 
+def capture(source, meta, rows, script=None):
+    if script:
+        if unit.digest(source.read_bytes()) != meta["sha256"]:
+            raise ValueError("source changed since bridge")
+        rows, observed, workload_sha = workload.capture(
+            script, source, meta["function"]
+        )
+        meta = {**meta, "workload_sha256": workload_sha}
+    types = cases.types_of(rows)
+    if types != meta.get("types", types):
+        raise ValueError("case arguments do not match declared types")
+    baseline = observe(source, meta, rows)
+    result = unit.result_type(baseline["expected"], len(rows))
+    if script and (
+        unit.result_type(observed, len(rows)) != result
+        or observed != baseline["expected"]
+    ):
+        raise ValueError("could not reproduce workload results in a fresh interpreter")
+    return rows, {**baseline, "types": types, "result": result}
+
+
 def record_existing(dest, script=None):
     if (dest / "record.json").exists():
         raise ValueError("already recorded; choose a new directory")
     meta = json.loads((dest / "bridge.json").read_bytes())
     source = (dest / meta["source"]).resolve(strict=True)
+    rows = None if script else cases.load(dest / "cases.json")
+    rows, baseline = capture(source, meta, rows, script)
     if script:
-        if unit.digest(source.read_bytes()) != meta["sha256"]:
-            raise ValueError("source changed since bridge")
-        rows, observed, meta["workload_sha256"] = workload.capture(
-            script, source, meta["function"]
-        )
-    else:
-        rows = cases.load(dest / "cases.json")
-    types = cases.types_of(rows)
-    if types != meta["types"]:
-        raise ValueError("case arguments do not match declared types")
-    baseline = observe(source, meta, rows)
-    if script:
-        if (
-            unit.result_type(observed, len(rows)) != meta["result"]
-            or observed != baseline["expected"]
-        ):
-            raise ValueError(
-                "could not reproduce workload results in a fresh interpreter"
-            )
         unit.save(dest / "cases.json", rows)
     unit.save(dest / "record.json", baseline)
     return {
         "status": "RECORDED",
         "directory": str(dest),
         "calls": len(rows),
-        "signature": native.signature(types, meta["result"]),
+        "signature": native.signature(meta["types"], meta["result"]),
     }

@@ -91,10 +91,10 @@ class BridgeTests(unittest.TestCase):
                     if ext == "py" or PARSERS
                     else ["--port", EXAMPLES / "shipping.blood"]
                 )
-                if ext in ("mjs", "rb"):
+                if not PARSERS and ext in ("mjs", "rb"):
                     flags.extend(["--types", "i64,bool->i64"])
                 report = self.cli(
-                    "go",
+                    "go" if ext == "py" else "convert",
                     EXAMPLES / f"pricing.{ext}",
                     name,
                     dest,

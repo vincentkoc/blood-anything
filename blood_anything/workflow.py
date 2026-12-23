@@ -8,19 +8,71 @@ from . import bridge, cases, native, properties, sources
 from .unit import digest, load, publish, result_type, save, write
 
 
-def record(source, name, inputs, dest, auto=False):
+def record(
+    source, name, inputs, dest, auto=False, *, script=None, port=None, limits=None
+):
     if dest.exists():
         raise ValueError(f"{dest} already exists; choose a new directory")
     source = source.resolve(strict=True)
-    meta = bridge.metadata(source, name, dest)
-    rows = cases.load(inputs)
-    types = cases.types_of(rows)
-    baseline = bridge.observe(source, meta, rows)
-    result = result_type(baseline["expected"], len(rows))
-    code = bridge.implementation(source, name, types, result, auto, None)
+    meta = {**bridge.metadata(source, name, dest), "int_range": limits}
+    rows = cases.load(inputs) if inputs else None
+    rows, baseline = bridge.capture(source, meta, rows, script)
+    types, result = baseline["types"], baseline["result"]
+    if limits and "i64" not in types:
+        raise ValueError("--int-range requires integer inputs")
+    code = bridge.implementation(source, name, types, result, auto, port)
     info = bridge.scaffold(dest, meta, rows, types, result, code)
     save(dest / "record.json", baseline)
     return {"status": "RECORDED", **info}
+
+
+def convert(
+    source,
+    name,
+    dest,
+    *,
+    explicit=None,
+    inputs=None,
+    script=None,
+    port=None,
+    limits=None,
+    tests=None,
+    rules=None,
+    count=50,
+    seed=None,
+):
+    if inputs and script:
+        raise ValueError("choose --from-tests or --cases")
+    if type(count) is not int or not 1 <= count <= 1000:
+        raise ValueError("--count must be between 1 and 1000")
+    test_code = tests.read_bytes() if tests else None
+    try:
+        info = bridge.create(
+            source, name, dest, explicit, inputs, not port, port, limits
+        )
+    except bridge.NeedTypes:
+        if explicit or not (inputs or script):
+            raise
+        info = record(
+            source,
+            name,
+            inputs,
+            dest,
+            not port,
+            script=script,
+            port=port,
+            limits=limits,
+        )
+    else:
+        info = bridge.record_existing(dest, script)
+    info.update(translation="supplied" if port else "automatic")
+    if test_code is not None:
+        write(dest / "port_tests.blood", test_code)
+    if rules:
+        checked = properties.freeze(dest, rules)
+        if checked["status"] == "FAIL":
+            return {**info, **checked}
+    return {**info, **check(dest, "gate", count, seed)}
 
 
 def check(dest, command, count=50, seed=None):

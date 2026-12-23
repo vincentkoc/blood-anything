@@ -1,4 +1,5 @@
 import argparse
+import importlib.util
 import json
 import shutil
 import subprocess
@@ -40,9 +41,11 @@ def parser():
     profile.add_argument("script", type=Path)
     for name, help_text in [
         ("bridge", "scaffold a typed port without running the original"),
-        ("go", "scaffold, record, build and gate a draft or supplied port"),
+        ("convert", "translate one function, compile it and check the result"),
     ]:
-        setup = commands.add_parser(name, help=help_text)
+        setup = commands.add_parser(
+            name, aliases=["go"] if name == "convert" else [], help=help_text
+        )
         setup.add_argument("source", type=Path)
         setup.add_argument("function")
         setup.add_argument("directory", type=Path)
@@ -61,12 +64,20 @@ def parser():
         )
         impl = setup.add_mutually_exclusive_group()
         impl.add_argument(
-            "--draft", action="store_true", help="lower a Python expression"
+            "--draft",
+            action="store_true",
+            help="translate supported scalar source code",
         )
         impl.add_argument(
             "--port", type=Path, help="supply an existing Blood implementation"
         )
-        if name == "go":
+        if name == "convert":
+            setup.add_argument(
+                "--tests", type=Path, help="run these Blood tests in the gate"
+            )
+            setup.add_argument(
+                "--props", type=Path, help="freeze these named properties before gating"
+            )
             setup.add_argument(
                 "--from-tests", type=Path, help="record calls from a Python script"
             )
@@ -78,7 +89,7 @@ def parser():
     rec.add_argument(
         "--draft",
         action="store_true",
-        help="translate a simple Python return expression",
+        help="translate supported scalar source code",
     )
     rec.add_argument(
         "--from-tests", type=Path, help="record calls into a bridged directory"
@@ -151,7 +162,9 @@ def parser():
         target.add_argument("--binary", type=Path)
         target.add_argument("--package", type=Path)
         target.add_argument("--port", type=int)
-    for sub in [*commands.choices.values(), *operations.choices.values()]:
+    for sub in dict.fromkeys(
+        [*commands.choices.values(), *operations.choices.values()]
+    ):
         if sub is applications:
             continue
         sub.add_argument("--json", action="store_true", help="machine-readable result")
@@ -196,6 +209,14 @@ def dispatch(args):
             else "MISSING",
             "tools": tools,
             "versions": versions,
+            "automatic_translation": {
+                "python": True,
+                **{
+                    name: importlib.util.find_spec("tree_sitter") is not None
+                    and importlib.util.find_spec(f"tree_sitter_{name}") is not None
+                    for name in ("javascript", "typescript", "ruby", "go")
+                },
+            },
         }
     if args.command == "analyze":
         if not args.root.is_dir():
@@ -203,24 +224,32 @@ def dispatch(args):
         return {"status": "OK", "candidates": sources.analyze(args.root)}
     if args.command == "worth-it":
         return workload.profile(args.root, args.script)
-    if args.command in ("go", "bridge"):
-        if getattr(args, "from_tests", None) and args.cases:
-            raise ValueError("choose --from-tests or --cases")
-        auto = args.draft or (args.command == "go" and not args.port)
-        info = bridge.create(
+    if args.command == "bridge":
+        return bridge.create(
             args.source,
             args.function,
             args.directory,
             args.types,
             args.cases,
-            auto,
+            args.draft,
             args.port,
             args.int_range,
         )
-        if args.command == "bridge":
-            return info
-        bridge.record_existing(args.directory, args.from_tests)
-        return {**info, **workflow.check(args.directory, "gate", args.count, args.seed)}
+    if args.command in ("convert", "go"):
+        return workflow.convert(
+            args.source,
+            args.function,
+            args.directory,
+            explicit=args.types,
+            inputs=args.cases,
+            script=args.from_tests,
+            port=args.port,
+            limits=args.int_range,
+            tests=args.tests,
+            rules=args.props,
+            count=args.count,
+            seed=args.seed,
+        )
     if args.command == "record":
         if not args.function and not args.draft:
             return bridge.record_existing(args.source, args.from_tests)
