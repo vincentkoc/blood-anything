@@ -378,7 +378,7 @@ export const bridgeFlags = {
 };
 export const captureFlag = {
   type: "string",
-  description: "Trusted Python script that calls the original",
+  description: "Trusted Python or ESM script that calls the original",
 };
 export const workspaceCommands = {
   bridge: [
