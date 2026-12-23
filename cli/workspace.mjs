@@ -295,12 +295,12 @@ export function load(dir) {
     );
   const rows = readRows(join(dir, "cases.json"));
   inputs(rows, meta, meta.int_range);
-  results(meta.expected, rows.length, meta.result);
   ensure(
     rows.length === baseline.recorded &&
       inputDigest(rows) === meta.inputs_sha256,
     "cases changed since recording",
   );
+  results(meta.expected, rows.length, meta.result);
   const code = readUtf8(join(dir, "port.blood"));
   const testFile = join(dir, "port_tests.blood");
   const tests = existsSync(testFile) ? readUtf8(testFile) : null;

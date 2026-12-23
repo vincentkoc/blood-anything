@@ -23,6 +23,7 @@ import { shrinkCommands } from "./shrink.mjs";
 import { markdown, reportCommands } from "./report.mjs";
 import { canaryCommands } from "./canary.mjs";
 import { mutationCommands } from "./mutation.mjs";
+import { selftestCommands } from "./selftest.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
 import { ensure, version } from "./system.mjs";
@@ -53,6 +54,7 @@ const commands = {
   ...reportCommands,
   ...canaryCommands,
   ...mutationCommands,
+  ...selftestCommands,
   doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
 };
 
