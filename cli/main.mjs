@@ -30,6 +30,7 @@ import { captureCommands } from "./capture.mjs";
 import { summaryCommands } from "./agent/summary.mjs";
 import { inspectCommands } from "./agent/inspect.mjs";
 import { mcpCommands } from "./agent/mcp.mjs";
+import { guideCommands } from "./agent/guide.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
 import { ensure, version } from "./system.mjs";
@@ -67,6 +68,7 @@ const commands = {
   ...summaryCommands,
   ...inspectCommands,
   ...mcpCommands,
+  ...guideCommands,
   doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
 };
 
@@ -110,6 +112,7 @@ function quote(arg) {
 }
 
 export function render(report) {
+  if (report.topic && report.markdown) return report.markdown.trimEnd();
   if (report.languages && Array.isArray(report.checks)) {
     const failures = report.checks.filter((item) => !item.passed);
     return [
