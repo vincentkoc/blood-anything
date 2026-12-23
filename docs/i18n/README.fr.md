@@ -20,14 +20,14 @@ Blood cible aussi WebAssembly. Cet outil vérifie uniquement les compilations na
 
 ## Installer l’outil et analyser votre projet
 
-Avec **Node.js 24+** et Git, exécutez ces commandes dans votre projet.
+Avec **Node.js 24+**, exécutez ces commandes dans votre projet.
 
 ```sh
-npm install -g github:vincentkoc/blood-anything#v0.1.1
+npm install -g @vincentkoc/blood-anything
 blood-anything plan .
 ```
 
-npm installe l’outil depuis GitHub. `plan` lit le code sans l’exécuter ni modifier les fichiers. Cette analyse ne demande ni compilateur, ni modèle, ni compte. Les résultats indiquent `automatic` (une ébauche est disponible), `needs_types` (fournissez une signature ou des exemples) ou `manual` (écrivez le portage).
+`plan` lit le code sans l’exécuter ni modifier les fichiers. Cette analyse ne demande ni compilateur, ni modèle, ni compte. Les résultats indiquent `automatic` (une ébauche est disponible), `needs_types` (fournissez une signature ou des exemples) ou `manual` (écrivez le portage).
 
 [Installation locale](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [Configuration de l’agent](../agents.md) · [npx](../install.md#run-without-a-checkout) · [skills.sh](https://www.skills.sh/vincentkoc/blood-anything/blood-anything)
 

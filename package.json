@@ -1,6 +1,6 @@
 {
   "name": "@vincentkoc/blood-anything",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Convert code to Blood and check native behavior against the original.",
   "type": "module",
   "exports": "./cli/bind.mjs",

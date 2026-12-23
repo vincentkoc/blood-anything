@@ -62,7 +62,7 @@ The isolated Homebrew harness needs Homebrew's optional `formula_test` gem group
 ```sh
 brew install-bundler-gems --add-groups=formula_test
 brew ruby -- scripts/test_formula.rb --check-tools "$(dirname "$(command -v node)")"
-brew ruby -- scripts/test_formula.rb /path/to/verified-blood.tar.gz /path/to/blood-anything-0.1.1-source.tar.gz "$(dirname "$(command -v node)")"
+brew ruby -- scripts/test_formula.rb /path/to/verified-blood.tar.gz /path/to/blood-anything-source.tar.gz "$(dirname "$(command -v node)")"
 ```
 
 See [the native workflow](.github/workflows/test.yml) for the macOS and Linux matrix, isolated Homebrew test and installed wheel check. Report skipped checks, tool versions and whether the host was emulated. Include only a sanitized summary from `report` in a shared review. Keep recordings, private sample files, logs and absolute paths out of commits.
