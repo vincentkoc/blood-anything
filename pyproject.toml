@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "blood-anything"
-version = "0.1.1"
+version = "0.1.2"
 description = "Record pure functions and challenge native Blood ports with differential tests"
 requires-python = ">=3.11"
 readme = "README.md"

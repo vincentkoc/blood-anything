@@ -20,14 +20,14 @@ Blood は WebAssembly も対象としています。この CLI が検証する�
 
 ## インストールしてプロジェクトをスキャンする
 
-**Node.js 24+** と Git を用意し、プロジェクト内で次のコマンドを実行します。
+**Node.js 24+** を用意し、プロジェクト内で次のコマンドを実行します。
 
 ```sh
-npm install -g github:vincentkoc/blood-anything#v0.1.1
+npm install -g @vincentkoc/blood-anything
 blood-anything plan .
 ```
 
-npm は GitHub から CLI をインストールします。`plan` はソースを読むだけで、コードの実行やファイルの変更はしません。計画にはコンパイラ、モデル、アカウントは不要です。`automatic`（ドラフトを生成可能）、`needs_types`（シグネチャや例が必要）、`manual`（手動で実装）を確認してください。
+`plan` はソースを読むだけで、コードの実行やファイルの変更はしません。計画にはコンパイラ、モデル、アカウントは不要です。`automatic`（ドラフトを生成可能）、`needs_types`（シグネチャや例が必要）、`manual`（手動で実装）を確認してください。
 
 [プロジェクト内にインストール](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [エージェントの設定](../agents.md) · [npx](../install.md#run-without-a-checkout) · [skills.sh](https://www.skills.sh/vincentkoc/blood-anything/blood-anything)
 

@@ -65,3 +65,20 @@ test("capture real Python calls and reject empty or unrelated scripts", () => {
     /complete calls/,
   );
 });
+
+test("Node records typeless TypeScript but still reports stderr from the original", () => {
+  scratch((dir) => {
+    const path = join(dir, "source.ts");
+    writeFileSync(join(dir, "package.json"), "{}");
+    writeFileSync(path, "export const f = (n: number): number => n + 1;");
+    assert.deepEqual(observe(path, "f", [[1], [2]]), [2, 3]);
+    writeFileSync(
+      path,
+      'export function f(n: number): number { console.error("observed noise"); return n; }',
+    );
+    assert.throws(
+      () => observe(path, "f", [[1]]),
+      /unexpected stderr.*observed noise/,
+    );
+  });
+});

@@ -20,14 +20,14 @@ Blood 也支持 WebAssembly 目标。本工具只检查原生构建。如果你�
 
 ## 安装并扫描项目
 
-使用 **Node.js 24+** 和 Git，在你的项目中运行以下命令。
+使用 **Node.js 24+**，在你的项目中运行以下命令。
 
 ```sh
-npm install -g github:vincentkoc/blood-anything#v0.1.1
+npm install -g @vincentkoc/blood-anything
 blood-anything plan .
 ```
 
-npm 从 GitHub 安装 CLI。`plan` 只读取源码，不执行代码，也不修改文件。规划阶段不需要编译器、模型或账号。关注 `automatic`（可以生成草稿）、`needs_types`（需要签名或示例）和 `manual`（手动编写移植代码）。
+`plan` 只读取源码，不执行代码，也不修改文件。规划阶段不需要编译器、模型或账号。关注 `automatic`（可以生成草稿）、`needs_types`（需要签名或示例）和 `manual`（手动编写移植代码）。
 
 [在项目中安装](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [配置智能体](../agents.md) · [npx](../install.md#run-without-a-checkout) · [skills.sh](https://www.skills.sh/vincentkoc/blood-anything/blood-anything)
 

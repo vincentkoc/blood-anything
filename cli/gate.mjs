@@ -30,7 +30,7 @@ import {
 } from "./compare.mjs";
 import { inspectFile } from "./plan.mjs";
 import { probes, settings } from "./probes.mjs";
-import { compilePort, replay } from "./native.mjs";
+import { compilePort, PortTrap, replay } from "./native.mjs";
 
 export const probeFlags = {
   seed: {
@@ -81,17 +81,29 @@ export function stable(evaluate, calls, values, side) {
   );
 }
 
-export function compileAndRun(target, calls, tests = true) {
+export function compileAndRun(
+  target,
+  calls,
+  tests = true,
+  captureTrap = false,
+) {
   return scratch((tmp) => {
     const { path, binary, ...build } = compilePort(tmp, target, tests);
     const run = (rows) => replay(path, rows, target.result);
-    const actual = run(calls);
-    stable(run, calls, actual, "native port");
+    let actual, trap;
+    try {
+      actual = run(calls);
+    } catch (error) {
+      if (!captureTrap || !(error instanceof PortTrap)) throw error;
+      actual = error.completed;
+      trap = error.detail;
+    }
+    if (!trap) stable(run, calls, actual, "native port");
     ensure(
       fileHash(path) === build.binary_sha256,
       "runner changed during replay",
     );
-    return { binary, actual, build };
+    return { binary, actual, build, trap };
   });
 }
 
@@ -101,20 +113,33 @@ export async function trial(target, options) {
   const { calls, ...plan } = await planProbes(target, options);
   const expected = original(target, calls, stable);
   verifyRegressions(target, calls, expected);
-  const { binary, actual, build } = compileAndRun(target, calls);
-  const comparison = compare(
-    calls,
-    expected,
-    actual,
-    plan.groups,
-    target.result,
-  );
-  const first_violation = await compareProperties(
+  const { binary, actual, build, trap } = compileAndRun(
     target,
     calls,
-    expected,
-    actual,
+    true,
+    true,
   );
+  const attempted = trap ? actual.length + 1 : calls.length;
+  let remaining = attempted;
+  const groups = Object.fromEntries(
+    Object.entries(plan.groups).map(([group, size]) => {
+      const count = Math.min(remaining, size);
+      remaining -= count;
+      return [group, count];
+    }),
+  );
+  const attemptedCalls = calls.slice(0, attempted);
+  const comparison = compare(
+    attemptedCalls,
+    expected.slice(0, attempted),
+    actual,
+    groups,
+    target.result,
+    trap,
+  );
+  const first_violation = trap
+    ? null
+    : await compareProperties(target, calls, expected, actual);
   if (first_violation) comparison.status = "FAIL";
   await unchanged(target);
   return {
@@ -131,7 +156,14 @@ export async function trial(target, options) {
       properties: Object.keys(target.properties ?? {}),
       native_tests: build.testCount > 0,
       native_test_count: build.testCount,
-      repeatable: true,
+      ...(trap
+        ? {
+            unrun: calls.length - attempted,
+            distinct: new Set(attemptedCalls.map((row) => JSON.stringify(row)))
+              .size,
+          }
+        : {}),
+      repeatable: trap ? null : true,
       first_violation,
       warnings: target.snapshot.warnings,
     },

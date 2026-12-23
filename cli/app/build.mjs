@@ -47,7 +47,11 @@ export function packageInputs(input) {
     }
   } else {
     for (const name of readdirSync(source).sort()) {
-      if (!name.endsWith(".blood")) continue;
+      if (
+        name === ".blood" ||
+        !(name.endsWith(".blood") || name === "package.lock")
+      )
+        continue;
       const path = join(source, name);
       ensure(lstatSync(path).isFile(), "expected regular Blood sources");
       files.set(name, readFileSync(path));

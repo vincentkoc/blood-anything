@@ -10,6 +10,7 @@ import {
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { sourceSnapshot, verifyFiles } from "../../cli/dependencies.mjs";
+import { prepare } from "../../cli/workspace.mjs";
 
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), "blood-deps-"));
@@ -60,4 +61,21 @@ test("Python package initializers and Ruby relative helpers are pinned", async (
     "fee.rb",
     "price.rb",
   ]);
+});
+
+test("bridge locates transitive ESM imports missing the full file name", async (t) => {
+  const put = fixture(t);
+  const top = put(
+    "main.mts",
+    "export { f } from './mid.mts'; export const g = (n: number): number => n;",
+  );
+  put("mid.mts", "export { f } from './leaf';");
+  put("leaf.mts", "export const f = (n: number): number => n + 1;");
+  const args = [top, "g", put("work")];
+  await assert.rejects(
+    prepare(args),
+    /mid\.mts:1: Node ESM requires the full file name for "\.\/leaf"/,
+  );
+  put("mid.mts", "export { f } from './leaf.mts';");
+  assert.equal((await prepare(args)).report.status, "BRIDGED");
 });

@@ -118,9 +118,19 @@ export function run(
         " exited " +
         (child.signal ?? child.status) +
         (detail ? ": " + detail : ""),
+      {
+        cause: {
+          status: child.status,
+          stdout: child.stdout,
+          stderr: child.stderr,
+        },
+      },
     );
   }
   if (quiet && child.stderr.length)
-    throw new Error("unexpected stderr from the observed function");
+    throw new Error(
+      "unexpected stderr from the observed function: " +
+        child.stderr.toString().trim().slice(0, 500),
+    );
   return child.stdout;
 }

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { root, scratch, save, run } from "../../cli/system.mjs";
 import { buildApp, packageInputs } from "../../cli/app/build.mjs";
@@ -29,4 +29,28 @@ test("composition never follows unlisted paths or source symlinks", () =>
       files: { "../secret.blood": "hash", "workspace.blood": "hash" },
     });
     assert.throws(() => packageInputs(dir), /source path/);
+  }));
+
+test("the lockfile is part of the package snapshot and the local store is not", () =>
+  scratch((dir) => {
+    writeFileSync(join(dir, "package.blood"), 'Package { name: "test" }');
+    mkdirSync(join(dir, ".blood"));
+    const lock = join(dir, "package.lock");
+    writeFileSync(lock, "Lock { deps: [] }");
+    const before = packageInputs(dir);
+    assert.deepEqual(
+      [...before.files.keys()],
+      ["package.blood", "package.lock"],
+    );
+    assert.equal(
+      before.files.get("package.lock").toString(),
+      "Lock { deps: [] }",
+    );
+    writeFileSync(lock, "changed");
+    assert.notEqual(
+      packageInputs(dir).sources["package.lock"],
+      before.sources["package.lock"],
+    );
+    symlinkSync(lock, join(dir, "linked.blood"));
+    assert.throws(() => packageInputs(dir), /regular/);
   }));

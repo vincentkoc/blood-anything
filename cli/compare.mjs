@@ -42,13 +42,17 @@ export function required(target) {
   );
 }
 
-export function compare(calls, expected, actual, groups, result) {
+export function compare(calls, expected, actual, groups, result, trap) {
   results(expected, calls.length, result);
-  results(actual, calls.length, result);
+  if (trap) {
+    ensure(actual.length === calls.length - 1, "invalid trap position");
+    if (actual.length) results(actual, actual.length, result);
+  } else results(actual, calls.length, result);
   const matched_by_group = {};
   let matched = 0,
     i = 0,
-    first_mismatch = null;
+    first_mismatch = null,
+    first_trap = null;
   for (const [group, size] of Object.entries(groups)) {
     ensure(
       Number.isSafeInteger(size) && size >= 0 && size <= calls.length - i,
@@ -56,7 +60,16 @@ export function compare(calls, expected, actual, groups, result) {
     );
     let hits = 0;
     for (let n = 0; n < size; n++, i++) {
-      if (isDeepStrictEqual(expected[i], actual[i])) {
+      if (trap && i === actual.length) {
+        first_trap = {
+          index: i,
+          group,
+          args: calls[i],
+          expected: expected[i],
+          trap,
+        };
+        first_mismatch ??= first_trap;
+      } else if (isDeepStrictEqual(expected[i], actual[i])) {
         hits++;
       } else {
         first_mismatch ??= {
@@ -79,6 +92,7 @@ export function compare(calls, expected, actual, groups, result) {
     total: i,
     matched,
     first_mismatch,
+    ...(first_trap ? { first_trap } : {}),
   };
 }
 

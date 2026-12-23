@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 — 2026-12-23
+
+- Record Node modules in packages without a module type while still reporting unexpected stderr. Name the input when a Node original throws or returns a nonportable value.
+- Tell users to record before running the gate, diff or confidence check. Report native traps as gate failures with the input, trap location and completed comparisons.
+- Detect transitive local ESM imports that need full file names at bridge time. Accept TypeScript string-literal unions as string wire types.
+- Stage application packages with their lockfiles and skip the compiler’s local store.
+- Install the current scoped npm release in the README and install guide examples.
+
+## Post-0.1.1 distribution verification
 
 - Point Homebrew and current Git installation examples at the checksum-verified v0.1.1 preview. Anonymous Git npx installation and the prepare-only demo passed. The refreshed [public tap smoke](https://github.com/vincentkoc/blood-anything/actions/runs/51300322954) verified stable Homebrew on Apple Silicon macOS 15. Scoped npm 0.1.1 publication is verified with the native shipping demo and typed bindings.
 

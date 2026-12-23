@@ -59,8 +59,15 @@ class AppTests(unittest.TestCase):
     )
     def test_blood_cli_and_replay(self):
         app.record(EXAMPLES / "cli.json", self.dest)
-        report = app.check(self.dest, package=EXAMPLES / "blood", gate=True)
+        package = self.root / "package"
+        shutil.copytree(EXAMPLES / "blood", package)
+        (package / ".blood").mkdir()
+        (package / "package.lock").write_text("Lock { deps: [] }")
+        report = app.check(self.dest, package=package, gate=True)
         self.assertEqual((report["matched"], report["status"]), (5, "PASS"))
+        self.assertEqual(
+            set(report["sources"]), {"main.blood", "package.blood", "package.lock"}
+        )
         replay = app.check(self.dest, binary=self.dest / ".blood/app")
         self.assertFalse(replay["original_rechecked"])
         self.assertEqual(replay["binary_sha256"], report["binary_sha256"])

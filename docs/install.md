@@ -3,13 +3,13 @@
 Use **Node.js 24+**. Install once, then run the command in your project.
 
 ```sh
-npm install -g @vincentkoc/blood-anything@0.1.1
+npm install -g @vincentkoc/blood-anything
 blood-anything plan .
 ```
 
-`@vincentkoc/blood-anything@0.1.1` installs the verified developer preview from the npm registry. The unscoped registry name `blood-anything` belongs to a different package.
+`@vincentkoc/blood-anything` installs the current npm release. The unscoped registry name `blood-anything` belongs to a different package.
 
-For the verified GitHub alternative, use `npm install -g github:vincentkoc/blood-anything#v0.1.1` with Git installed. Replace the tag with a reviewed commit ID to pin that revision.
+To install a specific GitHub revision, choose a tag from the [release page](https://github.com/vincentkoc/blood-anything/releases) and use `npm install -g github:vincentkoc/blood-anything#TAG` with Git installed.
 
 `plan` reads source files without importing them. To try it without your own code, [prepare a demo](#run-without-a-checkout). For native comparisons, [set up the compiler](#install-a-compiler-for-the-node-cli) or [use Homebrew](#install-with-homebrew).
 
@@ -18,7 +18,7 @@ For the verified GitHub alternative, use `npm install -g github:vincentkoc/blood
 For a project-local CLI or the Node bindings, install locally instead. Commit the lockfile. Import the bindings from `@vincentkoc/blood-anything`.
 
 ```sh
-npm install @vincentkoc/blood-anything@0.1.1
+npm install @vincentkoc/blood-anything
 ./node_modules/.bin/blood-anything plan .
 ```
 
@@ -33,7 +33,7 @@ git clone https://github.com/vincentkoc/blood-anything.git
 cd blood-anything
 ```
 
-Already working in a checkout? Stay at its root. For changes to the CLI itself, see [contributor setup](https://github.com/vincentkoc/blood-anything/blob/main/CONTRIBUTING.md#set-up-a-checkout). To test a local archive, run `npm pack --ignore-scripts`, then `npm install -g ./vincentkoc-blood-anything-0.1.1.tgz` to install that archive.
+Already working in a checkout? Stay at its root. For changes to the CLI itself, see [contributor setup](https://github.com/vincentkoc/blood-anything/blob/main/CONTRIBUTING.md#set-up-a-checkout). To test a local archive, run `npm pack --ignore-scripts`, then pass the resulting archive to `npm install -g` to install that archive.
 
 ## Install a compiler for the Node CLI
 
@@ -69,25 +69,25 @@ brew test vincentkoc/blood-anything/blood-anything
 blood-anything doctor --build --language typescript
 ```
 
-The stable formula builds version 0.1.1 from its checksum-verified GitHub release archive with `npm ci --ignore-scripts --omit=dev`. Use `brew install --HEAD vincentkoc/blood-anything/blood-anything` only to test current `main`. It installs the Node CLI, its parsers and a private copy of Blood and the standard library. It supports Apple Silicon on macOS 15+ with the Command Line Tools, and Linux ARM64 or x86-64 with Homebrew LLVM. Only `blood-anything` goes on your path. Use `blood-anything toolchain guide list` or `blood-anything toolchain guide std` for the installed compiler’s own reference.
+The stable formula builds from its checksum-verified GitHub release archive with `npm ci --ignore-scripts --omit=dev`. Use `brew install --HEAD vincentkoc/blood-anything/blood-anything` only to test current `main`. It installs the Node CLI, its parsers and a private copy of Blood and the standard library. It supports Apple Silicon on macOS 15+ with the Command Line Tools, and Linux ARM64 or x86-64 with Homebrew LLVM. Only `blood-anything` goes on your path. Use `blood-anything toolchain guide list` or `blood-anything toolchain guide std` for the installed compiler’s own reference.
 
 To exercise the formula without touching a tap or the Cellar, use a checkout with matching Blood and stable source archives and Node 24+ with npm. The harness needs Homebrew's formula test gems and an explicit Node directory because Homebrew sanitizes PATH. It verifies and extracts the stable archive, then exercises stable and HEAD in separate temporary prefixes. Both run a complete JS port.
 
 ```sh
 brew install-bundler-gems --add-groups=formula_test
 brew ruby -- scripts/test_formula.rb --check-tools "$(dirname "$(command -v node)")"
-brew ruby -- scripts/test_formula.rb /path/to/blood-release.tgz /path/to/blood-anything-0.1.1-source.tar.gz "$(dirname "$(command -v node)")"
+brew ruby -- scripts/test_formula.rb /path/to/blood-release.tgz /path/to/blood-anything-source.tar.gz "$(dirname "$(command -v node)")"
 ```
 
 ## Run without a checkout
 
-For a one-off trial with Node 24+ and Git, prepare the shipping example in a new directory. This does not install a permanent command or run the original code.
+For a one-off trial with Node 24+, prepare the shipping example in a new directory. This does not install a permanent command or run the original code.
 
 ```sh
-npx --yes github:vincentkoc/blood-anything#v0.1.1 demo study --prepare-only
+npx --yes --package=@vincentkoc/blood-anything blood-anything demo study --prepare-only
 ```
 
-Read `study/README.md`. The explicit equivalent is `npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#v0.1.1 blood-anything demo study --prepare-only`.
+Read `study/README.md`.
 
 With the CLI installed, prepare the TypeScript and JavaScript project without compiling or executing the example:
 

@@ -30,6 +30,8 @@ To [check a candidate in another job](contracts.md), use `contract save` to copy
 
 ## Repair a failure
 
+If the original throws or returns an unsupported value on a Node probe, the gate stops and reports the failing input. If the native port traps during comparison, the gate reports the trap and the results up to that input. Remaining inputs are unrun and the port cannot be approved.
+
 Use `shrink DIR` to reduce a return-value mismatch before editing. Use the reported arguments, group and seed. Fix the port, rerun `diff`, rerun the failing seed with the same count, then try a fresh seed. Seed replay assumes the same code, frontend and tools. To replace a baseline, create a new workspace and review the difference. Never bless a mismatch by changing the expected answer.
 
 ## Freeze properties

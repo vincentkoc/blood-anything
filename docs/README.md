@@ -28,6 +28,6 @@ A **recording** stores the original answers for known calls. `diff` checks those
 
 ## Reference
 
-Use the [command reference](commands.md) or `blood-anything help --json`. For offline reading, run `blood-anything guide`. Exit `0` means success, `1` indicates a mismatch or blocked portfolio, and `2` indicates an invalid command, failed tool or unusable recording. The `mcp` command reserves standard output for its protocol.
+Use the [command reference](commands.md) or `blood-anything help --json`. For offline reading, run `blood-anything guide`. Exit `0` means success, `1` indicates a mismatch, a native trap during the gate comparison, or a blocked portfolio, and `2` indicates an invalid command, failed tool or unusable recording. The `mcp` command reserves standard output for its protocol.
 
 See the [migration checklist](parity.md), [verifier regression map](verifier.md#regression-map-for-the-16-lessons) and [contributor guide](https://github.com/vincentkoc/blood-anything/blob/main/CONTRIBUTING.md) for coverage, remaining work and test commands.
