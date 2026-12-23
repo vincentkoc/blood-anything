@@ -5,7 +5,17 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import bridge, cases, evidence, properties, runtime, sources, workflow, workload
+from . import (
+    bridge,
+    cases,
+    evidence,
+    properties,
+    runtime,
+    selftest,
+    sources,
+    workflow,
+    workload,
+)
 
 
 def parser():
@@ -14,7 +24,12 @@ def parser():
         description="Check native Blood ports against trusted source functions.",
     )
     commands = p.add_subparsers(dest="command", required=True)
-    commands.add_parser("doctor", help="locate Blood, Clang and optional Node")
+    commands.add_parser(
+        "doctor", help="check native tools and optional source runtimes"
+    )
+    commands.add_parser(
+        "selftest", help="run planted failures and a good port end to end"
+    )
     scan = commands.add_parser("analyze", help="rank candidates without running them")
     scan.add_argument("root", type=Path, nargs="?", default=Path.cwd())
     profile = commands.add_parser(
@@ -115,11 +130,33 @@ def parser():
 
 
 def dispatch(args):
+    if args.command == "selftest":
+        return selftest.run()
     if args.command == "doctor":
-        tools = {k: shutil.which(k) for k in ("blood", "clang", "node")}
+        tools = {k: shutil.which(k) for k in ("blood", "clang", "node", "ruby", "go")}
+        versions = {"python": sys.version.split()[0]}
+        for name, path in tools.items():
+            if path:
+                try:
+                    version = (
+                        subprocess.check_output(
+                            [path, "version" if name == "go" else "--version"],
+                            stderr=subprocess.STDOUT,
+                            timeout=10,
+                        )
+                        .decode()
+                        .splitlines()
+                    )
+                    if version:
+                        versions[name] = version[0]
+                except (OSError, subprocess.SubprocessError, UnicodeError):
+                    continue
         return {
-            "status": "OK" if tools["blood"] and tools["clang"] else "MISSING",
+            "status": "OK"
+            if "blood" in versions and "clang" in versions
+            else "MISSING",
             "tools": tools,
+            "versions": versions,
         }
     if args.command == "analyze":
         if not args.root.is_dir():

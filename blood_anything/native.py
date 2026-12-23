@@ -1,6 +1,7 @@
 """A fresh, typed, native Blood runner. Never link the source implementation."""
 
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -58,7 +59,18 @@ def run(cmd, cwd, timeout, payload=b""):
     return p.stdout.decode()
 
 
+def screen(code):
+    """Flag obvious capability requests before building a purportedly pure port."""
+    text = re.sub(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"', " ", code, flags=re.DOTALL)
+    if re.search(
+        r"\b(needs|provide|extern|namespace)\b|\bstd\s*\.\s*(sys|os|ffi|Unsafe)\b|@(export|c_fn)\b",
+        text,
+    ):
+        raise ValueError("a pure port cannot request effects, FFI or another namespace")
+
+
 def compile_port(directory: Path, code, types, result):
+    screen(code)
     (directory / "package.blood").write_text(PACKAGE, encoding="utf-8")
     (directory / "main.blood").write_text(
         harness(code, types, result), encoding="utf-8"
