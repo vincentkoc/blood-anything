@@ -1,10 +1,12 @@
+import { lstatSync } from "node:fs";
+import { unchanged } from "./compare.mjs";
 import { join } from "node:path";
 import { readManifest, preview } from "./manifest.mjs";
-import { locked, objectHash, fileHash } from "./workspace.mjs";
-import { newDirectory, ensure, save } from "./system.mjs";
+import { locked, objectHash, fileHash, load } from "./workspace.mjs";
+import { newDirectory, ensure, save, readJson } from "./system.mjs";
 import { sourceSnapshot } from "./dependencies.mjs";
 import { convert } from "./convert.mjs";
-import { approved } from "./gate.mjs";
+import { approved, gate } from "./gate.mjs";
 import { settings } from "./probes.mjs";
 
 export function pin(manifest) {
@@ -52,28 +54,95 @@ function summary(receipt) {
   };
 }
 
-async function runUnit(unit, dir, options) {
-  const result = await convert([unit.source, unit.name, dir], {
-    ...unit.flags,
-    seed: options.seed,
-    count: options.count,
-  });
+function resumePlan(manifest, root) {
+  const plan = readJson(join(root, "manifest.lock.json"));
+  const prior = readJson(join(root, "batch.json"));
+  ensure(prior.lock_sha256 === objectHash(plan), "batch lock changed");
+  ensure(
+    plan.schema === 1 &&
+      plan.manifest_sha256 === manifest.manifest_sha256 &&
+      plan.units.length === manifest.units.length &&
+      plan.units.every(
+        (u, i) =>
+          u.inputs_sha256 === objectHash(manifest.units[i]) &&
+          u.id === manifest.units[i].id,
+      ),
+    "batch inputs changed; review and use a new destination",
+  );
+  return { plan, prior };
+}
+
+async function runUnit(unit, dir, options, previous) {
+  const existing = lstatSync(dir, { throwIfNoEntry: false });
+  if (existing) {
+    ensure(
+      previous && existing.isDirectory(),
+      "unexpected existing unit directory",
+    );
+    const target = load(dir);
+    ensure(
+      target.batch_input_sha256 === options.inputs_sha256,
+      "unit no longer belongs to this batch",
+    );
+    await unchanged(target);
+    let prior;
+    try {
+      prior = approved(dir).report;
+    } catch {
+      /* A stale or failed gate must be rechecked. */
+    }
+    if (
+      prior &&
+      prior.seed === options.seed &&
+      prior.requested_per_group >= options.count
+    )
+      return { ...summary(prior), action: "reused" };
+    const fixed = await gate(dir, {
+      seed: options.seed,
+      count: Math.max(target.baseline.min_count, options.count),
+    });
+    return { ...summary(fixed), action: "rechecked" };
+  }
+  ensure(
+    !previous ||
+      previous.status === "PENDING" ||
+      (previous.status === "RUNNING" && !previous.started),
+    "missing recorded unit; refusing to recreate its baseline",
+  );
+  const result = await convert(
+    [unit.source, unit.name, dir],
+    {
+      ...unit.flags,
+      seed: options.seed,
+      count: options.count,
+    },
+    options.inputs_sha256,
+  );
   return { ...summary(result), action: "converted" };
 }
 
 export async function batch([file, root], flags = {}) {
   const manifest = await readManifest(file);
+  ensure(!(flags["dry-run"] && flags.resume), "choose --dry-run or --resume");
   if (flags["dry-run"]) return preview(manifest);
   ensure(root, "batch execution requires a new output directory");
-  newDirectory(root);
+  if (flags.resume)
+    ensure(
+      lstatSync(root).isDirectory(),
+      "expected an existing batch directory",
+    );
+  else newDirectory(root);
   return locked(root, async () => {
-    const plan = pin(manifest);
-    save(join(root, "manifest.lock.json"), plan);
+    const { plan, prior } = flags.resume
+      ? resumePlan(manifest, root)
+      : { plan: pin(manifest) };
+    if (!prior) save(join(root, "manifest.lock.json"), plan);
     const path = join(root, "batch.json");
     const report = {
       schema: 1,
       status: "RUNNING",
       manifest_sha256: plan.manifest_sha256,
+      lock_sha256: objectHash(plan),
       units: plan.units.map((unit) => ({
         id: unit.id,
         status: "PENDING",
@@ -86,9 +155,13 @@ export async function batch([file, root], flags = {}) {
       const item = report.units[i];
       try {
         item.status = "RUNNING";
+        item.started = true;
         save(path, report);
         await current(unit);
-        Object.assign(item, await runUnit(unit, dir, plan.units[i]));
+        Object.assign(
+          item,
+          await runUnit(unit, dir, plan.units[i], prior?.units[i]),
+        );
         await current(unit);
         if (item.status === "PASS")
           ensure(
@@ -123,6 +196,11 @@ export const batchCommands = {
     "MANIFEST [NEW_DIR]",
     "Convert only the trusted units named in a manifest",
     {
+      resume: {
+        type: "boolean",
+        description:
+          "Reuse prior gates and recheck repaired implementations under the original lock",
+      },
       "dry-run": {
         type: "boolean",
         description:

@@ -20,9 +20,9 @@ export const convertFlags = {
   ...probeFlags,
 };
 
-export async function convert(args, flags = {}) {
+export async function convert(args, flags = {}, batchInput) {
   const options = settings(flags);
-  const { trace, report } = await prepare(args, flags, true);
+  const { trace, report } = await prepare(args, flags, true, batchInput);
   const dir = args[2];
   await record(dir, trace);
   if (flags.props) {
@@ -36,6 +36,6 @@ const command = [
   "SOURCE FUNCTION NEW_DIR",
   "Translate, record and verify a trusted function",
   convertFlags,
-  convert,
+  (args, flags) => convert(args, flags),
 ];
 export const convertCommands = { convert: command, go: command };

@@ -95,6 +95,7 @@ export async function prepare(
   [file, name, directory],
   flags = {},
   automatic = false,
+  batchInput,
 ) {
   ensure(
     !lstatSync(directory, { throwIfNoEntry: false }),
@@ -165,6 +166,7 @@ export async function prepare(
     language: read.language,
     sha256: read.sha256,
     ...shape,
+    ...(batchInput ? { batch_input_sha256: batchInput } : {}),
     int_range: range,
     snapshot,
     translation,
