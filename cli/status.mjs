@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, lstatSync } from "node:fs";
 import { join } from "node:path";
 import { header } from "./contract.mjs";
-import { bridgeInfo, load } from "./workspace.mjs";
+import { bridgeInfo, load, objectHash } from "./workspace.mjs";
 import { readJson, ensure } from "./system.mjs";
 import { approved } from "./gate.mjs";
 import { coverage } from "./confidence.mjs";
@@ -126,6 +126,32 @@ export function status(root) {
         .filter(isPort)
         .sort();
   const units = dirs.map(brief);
+  if (
+    existsSync(join(root, "manifest.lock.json")) ||
+    existsSync(join(root, "batch.json"))
+  ) {
+    const plan = readJson(join(root, "manifest.lock.json")),
+      report = readJson(join(root, "batch.json"));
+    ensure(objectHash(plan) === report.lock_sha256, "batch lock changed");
+    const byDirectory = new Map(units.map((item) => [item.directory, item]));
+    for (const entry of plan.units) {
+      const directory = join(root, entry.id),
+        item = byDirectory.get(directory);
+      if (!item) units.push({ directory, stage: "missing", next: null });
+      else if (
+        item.stage === "passed" &&
+        load(directory).batch_input_sha256 !== entry.inputs_sha256
+      ) {
+        Object.assign(item, {
+          stage: "blocked",
+          next: null,
+          reason: "workspace changed owners",
+        });
+      }
+    }
+    if (existsSync(join(root, ".writer")))
+      units.push({ directory: root, stage: "busy", next: null });
+  }
   const counts = {};
   for (const unit of units) counts[unit.stage] = (counts[unit.stage] ?? 0) + 1;
   return {

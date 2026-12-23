@@ -69,6 +69,15 @@ function resumePlan(manifest, root) {
       ),
     "batch inputs changed; review and use a new destination",
   );
+  ensure(
+    Array.isArray(prior.units) &&
+      prior.units.length === plan.units.length &&
+      prior.units.every(
+        (item, i) =>
+          item.id === plan.units[i].id && item.seed === plan.units[i].seed,
+      ),
+    "incomplete or inconsistent batch history",
+  );
   return { plan, prior };
 }
 
@@ -104,9 +113,7 @@ async function runUnit(unit, dir, options, previous) {
     return { ...summary(fixed), action: "rechecked" };
   }
   ensure(
-    !previous ||
-      previous.status === "PENDING" ||
-      (previous.status === "RUNNING" && !previous.started),
+    !previous || (previous.status === "PENDING" && !previous.started),
     "missing recorded unit; refusing to recreate its baseline",
   );
   const result = await convert(
@@ -143,7 +150,8 @@ export async function batch([file, root], flags = {}) {
       status: "RUNNING",
       manifest_sha256: plan.manifest_sha256,
       lock_sha256: objectHash(plan),
-      units: plan.units.map((unit) => ({
+      units: plan.units.map((unit, i) => ({
+        started: Boolean(prior?.units[i].started),
         id: unit.id,
         status: "PENDING",
         seed: unit.seed,
@@ -173,9 +181,14 @@ export async function batch([file, root], flags = {}) {
       }
       save(path, report);
     }
-    for (const item of report.units) {
+    ensure(
+      fileHash(file) === plan.manifest_sha256,
+      "manifest changed during conversion",
+    );
+    for (const [i, item] of report.units.entries()) {
       if (item.status !== "PASS") continue;
       try {
+        await current(manifest.units[i]);
         ensure(
           approved(join(root, item.id)).report.gate_id === item.gate_id,
           "gate changed during batch",

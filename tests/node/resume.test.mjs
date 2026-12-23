@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { writeFileSync, readFileSync, rmSync } from "node:fs";
 import { save, readJson } from "../../cli/system.mjs";
+import { status } from "../../cli/status.mjs";
 import { batch } from "../../cli/batch.mjs";
 import { project } from "./fixture.mjs";
 
@@ -52,6 +53,11 @@ test("lost units and changed seed locks cannot be silently rebuilt", async (t) =
   });
   await batch([file, dir]);
   rmSync(join(dir, "test"), { recursive: true });
+  assert.equal(status(dir).counts.missing, 1);
+  const resultsPath = join(dir, "batch.json");
+  const interrupted = readJson(resultsPath);
+  interrupted.units[0].status = "PENDING";
+  save(resultsPath, interrupted);
   const result = await batch([file, dir], { resume: true });
   assert.equal(result.status, "FAIL");
   assert.match(result.units[0].error, /missing recorded/);
