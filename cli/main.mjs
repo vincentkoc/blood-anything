@@ -21,6 +21,7 @@ import { verifierCommands } from "./verifier.mjs";
 import { challengeCommands } from "./challenge.mjs";
 import { shrinkCommands } from "./shrink.mjs";
 import { markdown, reportCommands } from "./report.mjs";
+import { canaryCommands } from "./canary.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
 import { ensure, version } from "./system.mjs";
@@ -49,6 +50,7 @@ const commands = {
   ...challengeCommands,
   ...shrinkCommands,
   ...reportCommands,
+  ...canaryCommands,
   doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
 };
 
