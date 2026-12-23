@@ -1,6 +1,6 @@
 import { rustMatch } from "./rust/match.mjs";
-import { header, typeName } from "./contract.mjs";
-import { field, functions, js, kids, select } from "./syntax.mjs";
+import { header, typeName, signature } from "./contract.mjs";
+import { field, js, kids, select } from "./syntax.mjs";
 import {
   helpers,
   literal,
@@ -220,13 +220,19 @@ class Emitter {
       reject(node, "invalid method arguments");
     }
     if (!target || env.has(target)) reject(node, "dynamic call");
-    if (
-      this.lang === "python" &&
-      functions(this.parsed).some((f) => f.name === target)
-    ) {
+    const definition =
+      fn?.type === "identifier" &&
+      ["python", "rust", "go", "typescript"].includes(this.lang)
+        ? select(this.parsed, target, true)
+        : null;
+    if (definition) {
       if (this.active.has(target)) reject(node, "recursive helper");
-      const definition = select(this.parsed, target);
-      const result = typeName(definition.result);
+      const shape = signature(definition);
+      if (!shape && this.lang !== "python")
+        reject(node, "local helper needs a scalar signature");
+      if (shape && shape.types.join(",") !== kinds)
+        reject(node, "local helper argument types differ");
+      const result = shape?.result ?? typeName(definition.result);
       const key = [target, ...types].join(":");
       if (!this.symbols.has(key)) {
         const symbol = "helper_" + this.symbols.size;

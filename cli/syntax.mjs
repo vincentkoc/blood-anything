@@ -168,15 +168,13 @@ function argumentsOf(node) {
   });
 }
 
-function* declarations(root, language) {
+function* declarations(root, language, local) {
   for (let node of kids(root)) {
     if (js(language)) {
-      if (
-        node.type !== "export_statement" ||
-        node.children.some((n) => n.type === "default")
-      )
-        continue;
-      node = field(node, "declaration");
+      if (node.type === "export_statement") {
+        if (node.children.some((n) => n.type === "default")) continue;
+        node = field(node, "declaration");
+      } else if (!local) continue;
       if (!node) continue;
       if (["lexical_declaration", "variable_declaration"].includes(node.type)) {
         for (const binding of kids(node)) {
@@ -193,7 +191,9 @@ function* declarations(root, language) {
     } else if (language === "rust") {
       if (
         node.type !== "function_item" ||
-        kids(node).find((n) => n.type === "visibility_modifier")?.text !== "pub"
+        (!local &&
+          kids(node).find((n) => n.type === "visibility_modifier")?.text !==
+            "pub")
       )
         continue;
       const restriction = field(node, "type_parameters")
@@ -238,74 +238,79 @@ function externalRustInput(root) {
     });
 }
 
-function collect({ root, language }) {
+function collect({ root, language }, local) {
   const external = language === "rust" && externalRustInput(root);
-  return Array.from(declarations(root, language), ([id, node, special]) => {
-    const params = argumentsOf(node);
-    const body = field(node, "body");
-    const risks = [];
-    if (special) risks.push(special);
-    if (external) risks.push("Rust requires standalone source");
-    if (node.children.some((n) => n.type === "async")) risks.push("async");
-    if (
-      node.type === "generator_function_declaration" ||
-      body?.descendantsOfType(["yield", "yield_expression"]).length
-    )
-      risks.push("generator");
-    if (
-      !params.length ||
-      params.some((p) => p.unsupported) ||
-      new Set(params.map((p) => p.name)).size !== params.length
-    )
-      risks.push("unsupported parameters");
-    if (!body) risks.push("missing implementation");
-    if (
-      body?.descendantsOfType([
-        "global_statement",
-        "nonlocal_statement",
-        "await_expression",
-        "await",
-      ]).length
-    )
-      risks.push("external state");
-    if (
-      body?.descendantsOfType([
-        "for_statement",
-        "while_statement",
-        "for",
-        "while",
-        "for_in_statement",
-      ]).length
-    )
-      risks.push("loop");
-    if (
-      body?.descendantsOfType([
-        "raise_statement",
-        "throw_statement",
-        "try_statement",
-      ]).length
-    )
-      risks.push("exceptions");
-    return {
-      name: id.text,
-      language,
-      node,
-      params,
-      body,
-      line: line(node),
-      risks,
-      result: (field(node, "return_type") ?? field(node, "result"))?.text
-        .replace(/^:\s*/, "")
-        .trim(),
-    };
-  });
+  return Array.from(
+    declarations(root, language, local),
+    ([id, node, special]) => {
+      const params = argumentsOf(node);
+      const body = field(node, "body");
+      const risks = [];
+      if (special) risks.push(special);
+      if (external) risks.push("Rust requires standalone source");
+      if (node.children.some((n) => n.type === "async")) risks.push("async");
+      if (
+        node.type === "generator_function_declaration" ||
+        body?.descendantsOfType(["yield", "yield_expression"]).length
+      )
+        risks.push("generator");
+      if (
+        !params.length ||
+        params.some((p) => p.unsupported) ||
+        new Set(params.map((p) => p.name)).size !== params.length
+      )
+        risks.push("unsupported parameters");
+      if (!body) risks.push("missing implementation");
+      if (
+        body?.descendantsOfType([
+          "global_statement",
+          "nonlocal_statement",
+          "await_expression",
+          "await",
+        ]).length
+      )
+        risks.push("external state");
+      if (
+        body?.descendantsOfType([
+          "for_statement",
+          "while_statement",
+          "for",
+          "while",
+          "for_in_statement",
+        ]).length
+      )
+        risks.push("loop");
+      if (
+        body?.descendantsOfType([
+          "raise_statement",
+          "throw_statement",
+          "try_statement",
+        ]).length
+      )
+        risks.push("exceptions");
+      return {
+        name: id.text,
+        language,
+        node,
+        params,
+        body,
+        line: line(node),
+        risks,
+        result: (field(node, "return_type") ?? field(node, "result"))?.text
+          .replace(/^:\s*/, "")
+          .trim(),
+      };
+    },
+  );
 }
 
 // Entries hold live Tree-sitter nodes and must never outlive the parse callback.
-const indexes = new WeakMap();
-function index(parsed) {
+const exportsIndex = new WeakMap(),
+  localIndex = new WeakMap();
+function index(parsed, local = false) {
+  const indexes = local ? localIndex : exportsIndex;
   if (!indexes.has(parsed)) {
-    const all = collect(parsed),
+    const all = collect(parsed, local),
       names = new Map();
     for (const entry of all) {
       if (!names.has(entry.name)) names.set(entry.name, []);
@@ -317,8 +322,9 @@ function index(parsed) {
 }
 export const functions = (parsed) => index(parsed).all;
 
-export function select(parsed, name) {
-  const matches = index(parsed).names.get(name) ?? [];
+export function select(parsed, name, local = false) {
+  const matches = index(parsed, local).names.get(name) ?? [];
+  if (local && !matches.length) return null;
   ensure(
     matches.length === 1,
     "expected one top-level function or named export: " + name,
