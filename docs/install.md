@@ -2,6 +2,12 @@
 
 Node 24+ runs the CLI. The six WebAssembly grammars work offline. Planning and editing need no compiler. Verification uses [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19), its matching `std-store` and Clang 16+. Install Python 3.11+, Ruby 2.6+, Go 1.19+ or `rustc` 1.63+ only to execute those originals. For Rust, check `rustc --version` first. The compiler must support the original syntax. For example, [Rust 1.65](https://blog.rust-lang.org/2022/11/03/Rust-1.65.0/) introduced `let ... else`. If rustup reports a missing manifest, select a working toolchain with `RUSTUP_TOOLCHAIN`.
 
+## Choose how to run it
+
+- **From source:** follow the [checkout quickstart](../README.md#try-it-from-a-checkout). In guide examples, replace `blood-anything` with `node bin/blood-anything.mjs` from the repository root. No global install is needed.
+- **One trial:** [prepare a demo with npx](#run-without-a-checkout). A one-off `npx` invocation does not add a permanent command to your shell.
+- **Daily use:** [install with Homebrew](#install-with-homebrew) for a command on your path, or [install in a project](#run-with-npx) and use `npx --no-install blood-anything` there.
+
 ## Run with npx
 
 The package is private. With Git access to this repository, use the explicit source.
@@ -106,7 +112,21 @@ Prefer `setup` to work offline. The skills CLI example opts out of [installation
 
 The Python implementation remains available for Python applications, profiling and existing workspaces. Use a dedicated virtual environment and run `python3 -m pip install '.[convert]'` from the checkout. Invoke `python3 -m blood_anything` explicitly when both CLIs are installed. `blood-anything --version` identifies the Node package. Use one frontend for the lifetime of each workspace. A shared wire format allows standalone exports from either implementation, while their gate receipts and probe sequences differ.
 
+## Check your setup
+
+Run `blood-anything doctor --build --language javascript` using the invocation you chose above. For the shipping demo look for both `ok` rows: `source` checks three calls and `native` verifies a build, a test and two calls. Other languages marked `optional` do not block this demo.
+
+| Symptom | Next step |
+| --- | --- |
+| `blood-anything` not found after npx | Repeat the [full npx command](#run-without-a-checkout) or use the local project invocation above. |
+| Compiler or standard library missing | Keep `blood` beside `std-store`. Add the containing directory to the current shell’s `PATH` and check Clang 16+ with `clang --version`. |
+| `source` fails for a particular language | Check that language’s [runtime and signature](first-port.md#source-languages), then run `doctor --build --language` with its name. |
+| Demo directory already exists | Choose a fresh name. A prepared directory contains instructions, not a completed build. Use the existing result for inspection rather than overwriting it. |
+| A compiled function disagrees with the original | Keep its workspace and [replay the failing input](first-port.md#2-try-nearby-inputs). Reinstalling the CLI won’t fix a logic error. |
+
 ## Verify an installation
+
+For contributors testing a checkout:
 
 ```sh
 npm ci --ignore-scripts
