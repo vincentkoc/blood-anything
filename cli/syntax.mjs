@@ -218,13 +218,25 @@ function* declarations(root, language, local) {
 }
 
 function externalRustInput(root) {
+  const available = new Set(["std", "core", "self"]);
+  for (const item of kids(root))
+    if (item.type === "mod_item" && field(item, "body"))
+      available.add(field(item, "name").text);
+  function externalImport(arg) {
+    if (arg.type === "use_list") return kids(arg).some(externalImport);
+    const prefix = arg.text.match(/^(?:::)?([a-zA-Z_]\w*)/)?.[1];
+    return !available.has(prefix);
+  }
   return root
     .descendantsOfType([
       "mod_item",
       "macro_invocation",
       "extern_crate_declaration",
+      "use_declaration",
     ])
     .some((node) => {
+      if (node.type === "use_declaration")
+        return externalImport(field(node, "argument"));
       if (node.type === "mod_item") return !field(node, "body");
       if (node.type === "extern_crate_declaration") return true;
       const macro = field(node, "macro")?.text.split("::").at(-1);
