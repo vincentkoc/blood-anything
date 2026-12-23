@@ -1,3 +1,4 @@
+import { routeStatus } from "./route.mjs";
 import { approved } from "./gate.mjs";
 import { load } from "./workspace.mjs";
 import { js } from "./syntax.mjs";
@@ -65,6 +66,11 @@ export function confidence(dir) {
     scope: "recorded and generated calls",
   };
   const warnings = [...target.snapshot.warnings, ...checked.warnings];
+  const routing = js(target.language) ? routeStatus(dir) : null;
+  if (routing?.status === "ERROR")
+    warnings.push(
+      "wrapped caller route is stale or invalid. Disable before reviewing a new route.",
+    );
   if (target.int_range)
     warnings.push(
       "integer arguments restricted to " + JSON.stringify(target.int_range),
@@ -86,6 +92,7 @@ export function confidence(dir) {
   return {
     status: "PASS",
     gate: report,
+    routing,
     coverage: recorded,
     checked,
     domain,

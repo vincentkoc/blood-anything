@@ -1,3 +1,5 @@
+import { routeStatus } from "./route.mjs";
+import { js } from "./syntax.mjs";
 import { existsSync, readdirSync, lstatSync } from "node:fs";
 import { join } from "node:path";
 import { header } from "./contract.mjs";
@@ -34,6 +36,7 @@ export function brief(dir) {
       language: meta.language,
       signature: header(meta),
       translation: meta.translation,
+      ...(js(meta.language) ? { routing: routeStatus(dir) } : {}),
     });
     if (!has("record.json") && !has("baseline.json"))
       return {

@@ -193,6 +193,9 @@ export function render(report) {
   if (report.stage)
     return [
       report.stage + "  " + report.directory,
+      report.routing
+        ? "route: " + report.routing.mode + " (" + report.routing.status + ")"
+        : null,
       report.reason,
       report.next?.map(quote).join(" "),
     ]
@@ -220,6 +223,9 @@ export function render(report) {
     return [
       render(report.gate),
       "domain: " + report.domain,
+      ...(report.routing
+        ? ["route: " + report.routing.mode + " (" + report.routing.status + ")"]
+        : []),
       ...report.warnings.map((note) => "warning: " + note),
     ].join("\n");
   }

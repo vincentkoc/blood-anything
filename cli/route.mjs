@@ -81,15 +81,20 @@ export function switchRoute(dir, mode, { keep = false } = {}) {
 }
 
 export function routeStatus(dir) {
-  const current = route(dir);
-  if (current.mode !== "original") {
-    try {
-      active(dir, current);
-    } catch (e) {
-      return { status: "ERROR", ...current, error: e.message };
-    }
+  let current = { mode: "unknown" };
+  try {
+    current = route(dir);
+    if (current.mode === "original") {
+      const meta = readJson(join(dir, "bridge.json"));
+      ensure(
+        meta?.format === "blood-anything/node@1" && js(meta.language),
+        "expected a JavaScript or TypeScript workspace",
+      );
+    } else active(dir, current);
+    return { status: "OK", ...current };
+  } catch (e) {
+    return { status: "ERROR", ...current, error: e.message };
   }
-  return { status: "OK", ...current };
 }
 
 export const routeCommands = {
