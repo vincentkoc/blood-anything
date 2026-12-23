@@ -1,3 +1,4 @@
+import { isDeepStrictEqual as equal } from "node:util";
 import { join } from "node:path";
 import { locked, load } from "./workspace.mjs";
 import { inputs, limits } from "./contract.mjs";
@@ -45,8 +46,18 @@ function* reduced(args, range) {
   }
 }
 
+function variant(value) {
+  if (value === null) return "none";
+  return typeof value === "object" ? Object.keys(value)[0] : typeof value;
+}
 function sameFailure(first, expected, actual) {
-  if (expected === actual) return false;
+  if (equal(expected, actual)) return false;
+  if (
+    variant(first.expected) !== variant(expected) ||
+    variant(first.actual) !== variant(actual)
+  )
+    return false;
+  if (typeof expected === "object" || typeof actual === "object") return true;
   if (typeof expected === "boolean")
     return first.expected === expected && first.actual === actual;
   if (typeof expected === "number")
@@ -120,9 +131,9 @@ export function shrink([dir], flags = {}) {
       function reproduce(item) {
         const { expected, actual } = evaluate([item.args]);
         ensure(
-          expected[0] === item.expected &&
-            actual[0] === item.actual &&
-            actual[0] !== expected[0],
+          equal(expected[0], item.expected) &&
+            equal(actual[0], item.actual) &&
+            !equal(actual[0], expected[0]),
           "mismatch does not reproduce in isolation",
         );
       }

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { outcome } from "./outcomes.mjs";
 import { approved } from "./gate.mjs";
 import { digest, ensure, root, save, write, newDirectory } from "./system.mjs";
 import { inputs } from "./contract.mjs";
@@ -23,7 +24,7 @@ export function call(dir, rows, gateId) {
 
 export function wireContract({ target, report }) {
   return {
-    schema: 1,
+    schema: outcome(target.result) ? 2 : 1,
     inputs: target.types,
     result: target.result,
     int_range: target.int_range,
@@ -50,6 +51,11 @@ export function bundle(dir, destination) {
   newDirectory(destination);
   write(join(destination, "runner"), data, 0o700);
   write(join(destination, "index.mjs"), binding);
+  if (contract.schema === 2)
+    write(
+      join(destination, "outcomes.mjs"),
+      readFileSync(new URL("./outcomes.mjs", import.meta.url)),
+    );
   save(join(destination, "contract.json"), contract);
   return { status: "EXPORTED", directory: destination, ...contract };
 }

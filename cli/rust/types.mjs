@@ -1,6 +1,21 @@
 import { ensure } from "../system.mjs";
 
 export function wireType(type, result = false) {
+  if (result) {
+    const option = /^(?:std::option::)?Option\s*<\s*([^<>,]+)\s*>$/.exec(type);
+    if (option) return "Option<" + payload(option[1]) + ">";
+    const variant =
+      /^(?:std::result::)?Result\s*<\s*([^<>,]+),\s*([^<>,]+)\s*>$/.exec(type);
+    if (variant)
+      return "Result<" + payload(variant[1]) + ", " + payload(variant[2]) + ">";
+  }
+  return leaf(type, result);
+}
+function payload(type) {
+  return leaf(type.trim(), true);
+}
+function leaf(type, result) {
+  if (result && /^&\s*'static\s+str$/.test(type)) return "str";
   switch (type) {
     case "i32":
     case "i64":

@@ -1,3 +1,4 @@
+import { outcome, unpack } from "./outcomes.mjs";
 import { rustSignature } from "./rust/types.mjs";
 import { ensure, digest } from "./system.mjs";
 
@@ -30,7 +31,8 @@ export function signature(fn, explicit) {
       types.length === fn.params.length,
       "signature arity differs from source",
     );
-    const result = typeName(parts[1]);
+    const text = parts[1].trim().replace(/,\s*/g, ", ");
+    const result = rust && outcome(text) ? text : typeName(text);
     if (rust)
       ensure(
         types.every((v, i) => v === rust.types[i]) && result === rust.result,
@@ -135,8 +137,14 @@ export function results(values, size, expected) {
     "expected one result per call",
   );
   const kind = expected ?? scalar(values[0], false);
-  for (const value of values)
-    ensure(scalar(value, false) === kind, "result type differs from " + kind);
+  for (const value of values) {
+    const payload = unpack(value, kind);
+    if (payload)
+      ensure(
+        scalar(payload.value, false) === payload.type,
+        "result type differs from " + kind,
+      );
+  }
   return kind;
 }
 

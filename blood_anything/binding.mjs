@@ -7,6 +7,9 @@ import { fileURLToPath } from "node:url";
 const runner = fileURLToPath(new URL("./runner", import.meta.url));
 const contract = JSON.parse(readFileSync(new URL("./contract.json", import.meta.url), "utf8"));
 const fullRange = [-2147483648, 2147483647];
+// Scalar bundles remain self-contained. Outcome bundles ship the same decoder as the gate.
+const outputs = contract.schema === 2 ? await import("./outcomes.mjs") : null;
+if (outputs && !outputs.outcome(contract.result)) throw new TypeError("unknown output contract");
 
 function validate(value, kind, range, input) {
   if (kind === "bool" && typeof value === "boolean") return;
@@ -22,8 +25,8 @@ export function batch(rows) {
       (contract.arch && contract.arch !== process.arch)) {
     throw new Error("native bundle targets another platform");
   }
-  if (contract.schema !== 1 || !Array.isArray(rows) || !rows.length) {
-    throw new TypeError("expected a nonempty batch and a v1 contract");
+  if (![1, 2].includes(contract.schema) || !Array.isArray(rows) || !rows.length) {
+    throw new TypeError("expected a nonempty batch and a supported contract");
   }
   const data = Array.from(rows, (row) => {
     if (!Array.isArray(row) || row.length !== contract.inputs.length) {
@@ -53,6 +56,12 @@ export function batch(rows) {
   const lines = output.slice(0, -1).split("\n");
   if (lines.length !== rows.length) throw new Error("wrong result count");
   return lines.map((line) => {
+    if (outputs) {
+      const value = outputs.nativeValue(line, contract.result);
+      const payload = outputs.unpack(value, contract.result);
+      if (payload) validate(payload.value, payload.type, fullRange, false);
+      return value;
+    }
     if (contract.result === "i64" && !/^-?(?:0|[1-9][0-9]*)$/.test(line)) {
       throw new Error("expected integral native output");
     }

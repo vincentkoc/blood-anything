@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { join } from "node:path";
 import { inputs, results } from "./contract.mjs";
 import { ensure, save } from "./system.mjs";
@@ -70,7 +71,7 @@ export function verifyRegressions(target, calls, expected) {
   const actual = new Map(calls.map((row, i) => [key(row), expected[i]]));
   for (const item of history) {
     ensure(
-      actual.get(key(item.args)) === item.expected,
+      isDeepStrictEqual(actual.get(key(item.args)), item.expected),
       "source changed on a previously failing input",
     );
   }

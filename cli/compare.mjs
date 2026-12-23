@@ -53,7 +53,7 @@ export function compare(calls, expected, actual, groups, result) {
     );
     let hits = 0;
     for (let n = 0; n < size; n++, i++) {
-      if (expected[i] === actual[i]) {
+      if (isDeepStrictEqual(expected[i], actual[i])) {
         hits++;
       } else {
         first_mismatch ??= {
@@ -103,8 +103,14 @@ export function original(target, calls, repeat) {
 export async function compareProperties(target, calls, expected, actual) {
   if (!target.properties) return null;
   return (
-    (await evaluate(target.properties, calls, expected, "original")) ??
-    (await evaluate(target.properties, calls, actual, "port"))
+    (await evaluate(
+      target.properties,
+      calls,
+      expected,
+      "original",
+      target.result,
+    )) ??
+    (await evaluate(target.properties, calls, actual, "port", target.result))
   );
 }
 

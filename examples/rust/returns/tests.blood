@@ -1,0 +1,11 @@
+namespace replay
+
+test "return the specific weight error" {
+    assert port(0, true) is .Err(low) && low == "nonpositive"
+    assert port(30001, true) is .Err(high) && high == "too heavy"
+}
+
+test "charge by the half kilo" {
+    assert port(1, true) is .Ok(first) && first == 300
+    assert port(501, false) is .Ok(second) && second == 850
+}

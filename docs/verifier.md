@@ -33,6 +33,7 @@ Use a known good port and an intentionally changed implementation under identica
 | Bad boundary | A strict comparison at an inclusive cut point | The exact threshold appears in a counterexample. |
 | Encoding | Count bytes for JS string length | A multibyte case distinguishes the two functions. |
 | Suppressed work | Exit zero with no results, drop a row, repeat another row | No successful comparison. Require one result per requested call in order. |
+| Declared error | Return `Ok(7)` or `Err(8)` when the source returns `Err(7)` | Reject the wrong tag and wrong payload independently. A panic must stop observation. |
 | Runtime error | Throw, panic, hang, crash or emit malformed data | Stop with a diagnostic. No accepted exception or skipped input. |
 | Side effects | Write to a stream, mutate a Ruby string, depend on a counter | Reject unsupported effects and order-dependent answers. Keep non-observable side effects outside the contract. |
 | Stale source | Edit an imported helper without changing its importer | Require a fresh recording for a changed file in the tracked dependency set. |

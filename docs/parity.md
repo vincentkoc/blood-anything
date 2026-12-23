@@ -51,8 +51,9 @@ The [verification scenarios](verifier.md) apply the Mojo retrospective to the fa
 - [x] Model Unicode length, borrowed strings and negative division by source.
 - [x] Produce an independently checked Blood source library.
 - [x] Validate compiler-generated code in a multi-package Blood consumer.
-- [ ] Support richer boundary types only with lossless observation and replay.
-- [ ] Compare error outcomes as part of a declared contract.
+- [x] Support [Rust optional returns](rust-results.md) through observation, native checks and offline replay.
+- [x] Compare Rust `Result` tags and exact payloads as part of a declared contract.
+- [x] Reject a panic even when the function declares an error variant.
 
 ### Establish confidence
 

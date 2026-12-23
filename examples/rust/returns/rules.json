@@ -1,0 +1,6 @@
+{
+  "valid parcels": "is_ok(result) == (1 <= a0 <= 30000)",
+  "empty parcel": "err_is(result, \"nonpositive\") == (a0 <= 0)",
+  "overweight": "err_is(result, \"too heavy\") == (a0 > 30000)",
+  "first local tier": "ok_is(result, 300) == (a1 and 1 <= a0 <= 500)"
+}

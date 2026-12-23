@@ -1,3 +1,4 @@
+import { outcome } from "../outcomes.mjs";
 import { ensure } from "../system.mjs";
 
 // Fixed-width integers and length-prefixed UTF-8 keep calls out of compiler input.
@@ -38,8 +39,8 @@ export function decode(bytes, count, type, nonce) {
     take(nonce.length).equals(nonce),
     "unexpected Rust observation output",
   );
-  const values = Array.from({ length: count }, () => {
-    switch (type) {
+  function scalar(kind) {
+    switch (kind) {
       case "i64":
         return take(4).readInt32LE();
       case "bool": {
@@ -52,6 +53,14 @@ export function decode(bytes, count, type, nonce) {
       default:
         throw new Error("unknown Rust wire type");
     }
+  }
+  const shape = outcome(type);
+  const values = Array.from({ length: count }, () => {
+    if (!shape) return scalar(type);
+    const tag = take(1)[0];
+    ensure(tag <= 1, "unknown Rust outcome tag");
+    if (shape.kind === "option") return tag ? scalar(shape.some) : null;
+    return tag ? { err: scalar(shape.err) } : { ok: scalar(shape.ok) };
   });
   ensure(
     take(nonce.length).equals(nonce) && offset === bytes.length,

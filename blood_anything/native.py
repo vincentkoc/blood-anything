@@ -29,8 +29,11 @@ def harness(code, types, result, *, entry="port"):
         "FIELDS": fields,
         "ENTRY": entry,
         "RESULT": result,
+        "WRITE": "std.sys.Stdio.write_out(std.json.encode(result))?",
     }
-    return re.sub(r"@(ARGS|CODE|FIELDS|ENTRY|RESULT)@", lambda m: parts[m[1]], template)
+    return re.sub(
+        r"@(ARGS|CODE|FIELDS|ENTRY|RESULT|WRITE)@", lambda m: parts[m[1]], template
+    )
 
 
 def run(cmd, cwd, timeout, payload=b"", *, env=None):
