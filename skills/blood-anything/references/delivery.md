@@ -15,6 +15,8 @@ Exports are independent copies. Disabling a live wrapper does not revoke a copie
 
 Use `blood-anything worth-it ROOT SCRIPT` on a trusted representative Python or ESM workload before optimizing. Inclusive times overlap. Do not add speedup ceilings. `blood-anything bench DIR --rounds 5 --cases cases.json` compares paired, verified batches including startup and transport. The Node CLI builds Rust and Go observers outside timed regions. It alternates which side goes first, checks every answer and omits a warm-up pair. Without `--cases` the full approved sequence is timed. A bad custom case can invalidate a sampled pass. The separate Python SDK includes Go compilation. Report the measured workload and cost scope. Measure the actual application before claiming an end-to-end speedup.
 
+For plausible batch boundaries run `bench DIR --batch-sizes 1,16,128,1024 --rounds 7 --json`. Review `repeated_positions`, both medians and paired wins. A null `sustained_from` means the run did not establish a consistent lead. Report that outcome even if one size looks fast. The CLI uses a fresh process per batch.
+
 ## Explicit JS or TypeScript routing
 
 Use an installed local package, a Node workspace and a named ESM export. Only edit the consumer with authorization. Load the trusted module once at startup.
