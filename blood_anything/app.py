@@ -273,6 +273,8 @@ def _compare(dest, package, binary, port, gate):
         if package:
             files = {}
             for source in package.glob("*.blood"):
+                if source.name == ".blood":
+                    continue
                 if source.is_symlink() or not source.is_file():
                     raise ValueError("expected regular Blood sources")
                 data_bytes = source.read_bytes()
@@ -301,7 +303,9 @@ def _compare(dest, package, binary, port, gate):
         if manifest.read_bytes() != data or (dest / "app.json").read_bytes() != raw:
             raise ValueError("app inputs changed during replay")
         if package and files != {
-            p.name: unit.digest(p.read_bytes()) for p in package.glob("*.blood")
+            p.name: unit.digest(p.read_bytes())
+            for p in package.glob("*.blood")
+            if p.name != ".blood"
         }:
             raise ValueError("app package changed during replay")
         mismatch = _first(expected, actual)

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Exclude the compiler-owned .blood directory from application source staging and from the post-build package check.
 - Identify the importing file and line during bridge setup when Node needs an explicit local file name.
 - Tell users to run record when gate, diff or confidence reaches a bridged workspace without a baseline.
 - Record typeless Node modules while preserving strict stderr checks. Include a short stderr excerpt when the original writes to that stream.
