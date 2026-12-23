@@ -4,8 +4,10 @@ import base64
 import http.client
 import json
 import os
+import selectors
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 from . import native, unit
@@ -180,6 +182,50 @@ def _first(expected, actual):
     return None
 
 
+def _read_port(pipe):
+    """The child announces its ephemeral loopback port on the first line."""
+    deadline = time.monotonic() + 10
+    with selectors.DefaultSelector() as selector:
+        selector.register(pipe, selectors.EVENT_READ)
+        data = b""
+        while len(data) < 6:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0 or not selector.select(remaining):
+                raise ValueError("server timed out announcing a port")
+            ch = os.read(pipe.fileno(), 1)
+            if ch == b"\n" and data:
+                return _port(int(data))
+            if not ch.isdigit():
+                break
+            data += ch
+    raise ValueError("server must print its loopback port followed by a newline")
+
+
+def _server(spec, cwd, binary):
+    # Only the exact child we started is stopped. Externally supplied servers
+    # use --port and are never managed by the replay process.
+    with subprocess.Popen(
+        [str(binary)],
+        cwd=cwd,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+    ) as child:
+        try:
+            port = _read_port(child.stdout)
+            if port == spec["port"]:
+                raise ValueError("server reused the original port")
+            return observe(spec, cwd, port=port)
+        finally:
+            if child.poll() is None:
+                child.terminate()
+                try:
+                    child.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    child.kill()
+                    child.wait()
+
+
 def check(dest, *, package=None, binary=None, port=None, gate=False):
     if not (dest / "app.json").is_file():
         raise ValueError("record the app first")
@@ -202,9 +248,9 @@ def _compare(dest, package, binary, port, gate):
     spec = json.loads(data)
     validate(spec)
     if sum(x is not None for x in (package, binary, port)) != 1 or (
-        spec["kind"] == "http"
-    ) != (port is not None):
-        raise ValueError("select --package or --binary for a CLI, --port for HTTP")
+        spec["kind"] != "http" and port is not None
+    ):
+        raise ValueError("select --package, --binary or an HTTP --port")
     if port is not None and _port(port) == spec["port"]:
         raise ValueError("target port must differ from the recorded original")
     expected = meta["expected"]
@@ -244,7 +290,10 @@ def _compare(dest, package, binary, port, gate):
             binary = binary.resolve(strict=True)
             image = binary.read_bytes()
             report["binary_sha256"] = unit.digest(image)
-            actual = observe(spec, manifest.parent, command=[str(binary)])
+            if spec["kind"] == "http":
+                actual = _server(spec, manifest.parent, binary)
+            else:
+                actual = observe(spec, manifest.parent, command=[str(binary)])
             if binary.read_bytes() != image:
                 raise ValueError("app binary changed during replay")
         else:

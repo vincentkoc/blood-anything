@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 from blood_anything import app
+from examples.app.health import Health
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples" / "app"
 
@@ -64,8 +65,8 @@ class AppTests(unittest.TestCase):
         self.assertFalse(replay["original_rechecked"])
         self.assertEqual(replay["binary_sha256"], report["binary_sha256"])
 
-    def server(self, extra):
-        server = HTTPServer(("127.0.0.1", 0), Handler)
+    def server(self, extra, handler=Handler):
+        server = HTTPServer(("127.0.0.1", 0), handler)
         server.extra = extra
         thread = threading.Thread(
             target=server.serve_forever, args=(0.02,), daemon=True
@@ -75,6 +76,21 @@ class AppTests(unittest.TestCase):
         self.addCleanup(thread.join)
         self.addCleanup(server.shutdown)
         return server
+
+    @unittest.skipUnless(
+        shutil.which("blood") and shutil.which("clang"), "requires native tools"
+    )
+    def test_native_http_package_and_saved_server(self):
+        original = self.server(b"", Health)
+        spec = json.loads((EXAMPLES / "http.json").read_bytes())
+        spec["port"] = original.server_port
+        self.manifest.write_text(json.dumps(spec))
+        app.record(self.manifest, self.dest)
+        report = app.check(self.dest, package=EXAMPLES / "http", gate=True)
+        self.assertEqual(report["matched"], 2)
+        original.shutdown()
+        replay = app.check(self.dest, binary=self.dest / ".blood/app")
+        self.assertEqual(replay["status"], "PASS")
 
     def test_loopback_body_change_even_with_same_status(self):
         original = self.server(b"")

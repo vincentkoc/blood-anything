@@ -80,7 +80,7 @@ The function contract covers synchronous calls of fixed positive arity, with one
 
 - [The gate](docs/gate.md) checks the recording, original, Blood build, optional native tests, fresh and mutated inputs, and any frozen properties. A pass covers the sampled inputs. It provides no theorem about unseen calls.
 - [The rollout guide](docs/rollout.md) covers test capture, profiling, paired measurements, Python shadowing, explicit switch and rollback, and a standalone export with Node bindings.
-- [The app guide](docs/apps.md) checks CLI streams and exit codes or HTTP status, selected headers and body bytes.
+- [The app guide](docs/apps.md) checks CLI streams and exit codes or HTTP status, selected headers and body bytes. It includes a [Blood server](examples/app/http) for two loopback routes.
 - [The HTML example](examples/escape) compares a Blood escaper with Python's standard library on 406 calls, checking three properties on both sides.
 
 All commands support `--json` after the command name (after the operation for `app`). Exit 0 indicates success, 1 a mismatch or blocked portfolio, 2 an invalid command, failed tool or unusable recording. A successful gate never switches callers by itself.

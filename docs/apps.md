@@ -16,7 +16,18 @@ The recording stores the exit code and exact stdout and stderr bytes, encoded in
 
 ## Local HTTP
 
-Run two trusted, disposable servers with the same fixture data, one on each loopback port. Save a manifest like this as `requests.json`.
+To try the included health endpoint, run `python3 examples/app/health.py` in a separate terminal. It listens on loopback port 8080. Then run these commands from the checkout.
+
+```sh
+blood-anything app record examples/app/http.json .ports/health
+blood-anything app gate .ports/health --package examples/app/http
+# The original may now be stopped with Ctrl-C in its terminal.
+blood-anything app replay .ports/health --binary .ports/health/.blood/app
+```
+
+For an HTTP manifest, `--package` builds a server and `--binary` starts an existing one. The program must listen on an ephemeral IPv4 loopback port and print its decimal port followed by a newline to stdout within ten seconds. Keep stdout reserved for that line. The driver runs the cases and stops its own child. The example server handles just these small GET fixtures.
+
+For existing servers, run two trusted instances with the same fixture data, one on each loopback port. Save a manifest like this as `requests.json`.
 
 ```json
 {
