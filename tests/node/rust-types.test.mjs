@@ -3,6 +3,38 @@ import assert from "node:assert/strict";
 import { parseText, select, functions } from "../../cli/syntax.mjs";
 import { signature } from "../../cli/contract.mjs";
 
+test("Rust signature overrides accept the full declaration or the full wire type", async () => {
+  await parseText(
+    "rust",
+    [
+      "pub fn rate(n:i32,tag:&str)->Result<i32, &'static str>{Ok(n)}",
+      "pub fn size(s:&str)->Option<usize>{Some(s.len())}",
+      "pub fn fee(n:i64)->i64{n}",
+    ].join("\n"),
+    (p) => {
+      const rate = select(p, "rate"),
+        size = select(p, "size");
+      for (const declaration of [
+        "i32, &str -> Result<i32,&'static str>",
+        "i64,str->Result<i64, str>",
+      ])
+        assert.deepEqual(signature(rate, declaration), signature(rate));
+      assert.deepEqual(
+        signature(size, "&str -> Option < usize >"),
+        signature(size),
+      );
+      for (const invalid of [
+        "i32, String->Result<i32,&'static str>",
+        "i32,&str->Result<i64,&'static str>",
+        "i32,&str->Result<i32,&'staticstr>",
+        "i64,str->Result<str,i64>",
+      ])
+        assert.throws(() => signature(rate, invalid));
+      assert.throws(() => signature(select(p, "fee"), "i32->i32"));
+    },
+  );
+});
+
 test("only public Rust functions with concrete supported scalar signatures are admitted", async () => {
   const code = [
     "fn hidden(x:i32)->i32{x}",

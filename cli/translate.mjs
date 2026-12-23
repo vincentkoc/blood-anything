@@ -1,4 +1,9 @@
-import { constructorValue } from "./rust/variants.mjs";
+import {
+  constructorValue,
+  propagate,
+  variantMethod,
+} from "./rust/variants.mjs";
+import { variantMatch, bindVariant } from "./rust/variant-match.mjs";
 import { rustMatch } from "./rust/match.mjs";
 import { header, typeName, signature } from "./contract.mjs";
 import { field, js, kids, select } from "./syntax.mjs";
@@ -81,6 +86,7 @@ class Emitter {
     this.dependencies = new Map();
     this.active = new Set();
     this.symbols = new Map();
+    this.bindingIndex = 0;
   }
 
   helper(name, args) {
@@ -188,6 +194,16 @@ class Emitter {
     const kinds = types.join(",");
     if (receiver) {
       const value = this.expression(receiver, env);
+      if (this.lang === "rust") {
+        const called = variantMethod(
+          node,
+          value,
+          method,
+          args,
+          this.dependencies,
+        );
+        if (called) return called;
+      }
       if (this.lang === "rust" && !args.length && value.type === "str") {
         if (["clone", "to_owned", "to_string", "as_str"].includes(method))
           return value;
@@ -262,6 +278,22 @@ class Emitter {
         return this.helper("absolute", values);
     }
     reject(node, "unsupported call " + target);
+  }
+
+  condition(node, env) {
+    if (this.lang === "rust" && node.type === "let_condition") {
+      const value = this.expression(required(node, "value"), env);
+      const { label, scope } = bindVariant(
+        required(node, "pattern"),
+        value,
+        env,
+        () => "item_" + this.bindingIndex++,
+      );
+      return { text: value.text + " is " + label, scope };
+    }
+    const value = this.expression(node, env);
+    if (value.type !== "bool") reject(node, "condition needs a boolean");
+    return { text: value.text, scope: new Map(env) };
   }
 
   expression(node, env, expected) {
@@ -344,9 +376,25 @@ class Emitter {
           parts.length === 1 ? parts[0] : "(" + parts.join(" && ") + ")",
         );
       }
-      case "match_expression":
+      case "try_expression":
         if (this.lang !== "rust") reject(node);
-        return rustMatch(node, emit);
+        return propagate(
+          node,
+          this.expression(only(node), env),
+          this.returnType,
+        );
+      case "match_expression": {
+        if (this.lang !== "rust") reject(node);
+        const subject = this.expression(required(node, "value"), env);
+        const tagged = variantMatch(
+          node,
+          subject,
+          env,
+          () => "item_" + this.bindingIndex++,
+          (expr, scope) => this.expression(expr, scope, expected),
+        );
+        return tagged ?? rustMatch(node, emit);
+      }
       case "type_cast_expression": {
         const value = emit(required(node, "value"));
         if (
@@ -367,16 +415,15 @@ class Emitter {
             : ["consequence", "condition", "alternative"].map((k) =>
                 required(node, k),
               );
-        const branch = (n) =>
+        const condition = this.condition(test, env);
+        const branch = (n, scope) =>
           node.type === "if_expression" &&
           ["block", "else_clause"].includes(n.type)
-            ? branch(only(n))
-            : emit(n);
-        const a = branch(yes),
-          condition = emit(test),
-          b = branch(no);
-        if (condition.type !== "bool" || a.type !== b.type)
-          reject(node, "incompatible conditional");
+            ? branch(only(n), scope)
+            : this.expression(n, scope, expected);
+        const a = branch(yes, condition.scope),
+          b = branch(no, env);
+        if (a.type !== b.type) reject(node, "incompatible conditional");
         return val(
           "(if " +
             condition.text +
@@ -446,6 +493,25 @@ class Emitter {
             reject(stmt, "mutable local");
           name = required(stmt, "pattern");
           rhs = required(stmt, "value");
+          const fallback = field(stmt, "alternative");
+          if (fallback) {
+            if (this.lang !== "rust" || field(stmt, "type"))
+              reject(stmt, "expected unannotated Rust let else");
+            const checked = this.expression(rhs, env);
+            const { label, scope } = bindVariant(
+              name,
+              checked,
+              env,
+              () => "item_" + this.bindingIndex++,
+            );
+            output.push(
+              indent + "let " + label + " = " + checked.text + " else {",
+              ...this.block(fallback, new Map(env), result, depth + 1, false),
+              indent + "}",
+            );
+            env = scope;
+            continue;
+          }
         } else if (stmt.type === "lexical_declaration") {
           const binding = only(stmt);
           name = required(binding, "name");
@@ -480,9 +546,7 @@ class Emitter {
           stmt.childrenForFieldName("alternative").length > 1
         )
           reject(stmt, "unsupported conditional scope");
-        const condition = this.expression(required(stmt, "condition"), env);
-        if (condition.type !== "bool")
-          reject(stmt, "condition needs a boolean");
+        const condition = this.condition(required(stmt, "condition"), env);
         const yes = required(
           stmt,
           stmt.type === "if_modifier" ? "body" : "consequence",
@@ -490,7 +554,13 @@ class Emitter {
         const no = field(stmt, "alternative");
         output.push(
           indent + "if " + condition.text + " {",
-          ...this.block(yes, new Map(env), result, depth + 1, implicit && last),
+          ...this.block(
+            yes,
+            condition.scope,
+            result,
+            depth + 1,
+            implicit && last,
+          ),
         );
         if (no) {
           if (!last)
@@ -534,9 +604,15 @@ class Emitter {
     const implicit =
       ["ruby", "rust"].includes(this.lang) ||
       (fn.node.type === "arrow_function" && fn.body.type !== "statement_block");
-    const code = this.block(fn.body, env, contract.result, 1, implicit);
-    this.active.delete(fn.name);
-    return header(contract, name) + " {\n" + code.join("\n") + "\n}";
+    const previous = this.returnType;
+    this.returnType = contract.result;
+    try {
+      const code = this.block(fn.body, env, contract.result, 1, implicit);
+      return header(contract, name) + " {\n" + code.join("\n") + "\n}";
+    } finally {
+      this.returnType = previous;
+      this.active.delete(fn.name);
+    }
   }
 }
 

@@ -34,6 +34,33 @@ export async function outcomeControls(base, check) {
         isDeepStrictEqual(first?.actual, expected),
     );
   }
+  const eager = join(base, "eager.rs"),
+    extra = join(base, "check-default");
+  writeFileSync(
+    eager,
+    [
+      "fn found(n:i32)->Option<i32> { Some(n) }",
+      "fn fallback(n:i32)->Result<i32,i32> { if n==7 {return Err(99);} Ok(-1) }",
+      header + " {Ok(found(n).unwrap_or(fallback(n)?))}",
+    ].join("\n"),
+  );
+  await prepare([eager, "check", extra], { draft: true, cases });
+  await record(extra);
+  const trial = () => gate(extra, { seed: 18, count: 3 });
+  check("eager fallback propagates", (await trial()).status === "PASS");
+  writeFileSync(
+    join(extra, "port.blood"),
+    "pub fn port(n:i64) -> Result<i64, i64> { .Ok(n) }\n",
+  );
+  const missed = await trial();
+  check(
+    "ignored eager error",
+    missed.status === "FAIL" &&
+      isDeepStrictEqual(missed.first_mismatch?.args, [7]) &&
+      isDeepStrictEqual(missed.first_mismatch?.expected, { err: 99 }) &&
+      isDeepStrictEqual(missed.first_mismatch?.actual, { ok: 7 }),
+  );
+
   const broken = join(base, "panic.rs");
   writeFileSync(broken, header + '{ let _ = n; panic!("exercise-stop") }');
   const { shape } = await inspectFile(broken, "check");

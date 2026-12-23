@@ -8,6 +8,7 @@ test("typed result controls classify wrong tags, payloads and panics separately"
   await scratchAsync((dir) =>
     outcomeControls(dir, (label, success) => outcomes.set(label, success)),
   );
-  assert.equal(outcomes.size, 4);
+  assert.equal(outcomes.size, 6);
+  assert.ok(outcomes.get("ignored eager error"));
   for (const [label, ok] of outcomes) assert.equal(ok, true, label);
 });

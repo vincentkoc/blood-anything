@@ -56,6 +56,9 @@ The [verification scenarios](verifier.md) apply the Mojo retrospective to the fa
 - [x] Validate compiler-generated code in a multi-package Blood consumer.
 - [x] Support [Rust optional returns](rust-results.md) through observation, native checks and offline replay.
 - [x] Compare Rust `Result` tags and exact payloads as part of a declared contract.
+- [x] Preserve `?` propagation and fallback evaluation order across Rust helper calls.
+- [x] Check exhaustive matches, conditional bindings and early returns on both paths.
+- [x] Cross-check three independently compiled [stock functions](rust-results.md#keep-the-first-error) on one gate's inputs.
 - [x] Reject a panic even when the function declares an error variant.
 
 ### Establish confidence

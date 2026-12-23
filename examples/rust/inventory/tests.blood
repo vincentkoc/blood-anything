@@ -1,0 +1,13 @@
+namespace replay
+
+test "validate in order" {
+    assert port(-1, 0, false) is .Err(stock) && stock == "missing stock"
+    assert port(0, 0, false) is .Err(qty) && qty == "invalid quantity"
+    assert port(9, 11, false) is .Err(short) && short == "out of stock"
+}
+
+test "quota versus priority" {
+    assert port(20, 10, false) is .Ok(regular) && regular == 10
+    assert port(20, 11, false) is .Err(blocked) && blocked == "quota"
+    assert port(20, 11, true) is .Ok(left) && left == 9
+}

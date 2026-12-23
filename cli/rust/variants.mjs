@@ -1,6 +1,17 @@
+import { projection } from "./projection.mjs";
 import { field, kids, select } from "../syntax.mjs";
 import { reject } from "../scalars.mjs";
 import { outcome } from "../outcomes.mjs";
+
+// Blood's postfix ? propagates the same absence or error. Avoid inferring
+// a conversion when the failure payloads belong to different wire types.
+export function propagate(node, value, result) {
+  const inner = outcome(value.type),
+    outer = outcome(result);
+  if (!inner || !outer || inner.kind !== outer.kind || inner.err !== outer.err)
+    reject(node, "? requires matching Option or Result error types");
+  return { text: "(" + value.text + ")?", type: inner.some ?? inner.ok };
+}
 
 // Use the declared return slot. An untyped local or nested variant needs a hand port.
 export function constructorValue(parsed, node, env, type, emit) {
@@ -24,4 +35,34 @@ export function constructorValue(parsed, node, env, type, emit) {
   const value = emit(args[0]);
   if (value.type !== payload) reject(node, tag + " payload must be " + payload);
   return { text: "." + tag + "(" + value.text + ")", type };
+}
+
+export function variantMethod(node, receiver, method, args, dependencies) {
+  const shape = outcome(receiver.type);
+  if (!shape) return null;
+  const projected = projection(
+    node,
+    shape,
+    receiver,
+    method,
+    args,
+    dependencies,
+  );
+  if (projected) return projected;
+  const option = shape.kind === "option";
+  const present = option ? "Some" : "Ok";
+  const missing = option ? "None" : "Err(_)";
+  const predicates = option ? ["is_some", "is_none"] : ["is_ok", "is_err"];
+  const index = predicates.indexOf(method);
+  if (args.length || index === -1)
+    reject(node, "unsupported Rust outcome method " + method);
+  return {
+    type: "bool",
+    text:
+      "(" +
+      receiver.text +
+      " is ." +
+      (index === 0 ? present + "(_)" : missing) +
+      ")",
+  };
 }

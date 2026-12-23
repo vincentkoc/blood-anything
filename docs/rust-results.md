@@ -26,6 +26,30 @@ The [original](../examples/rust/returns/postage.rs) returns `Result<i32, &'stati
 
 The seed above also exercises 50 fresh and 50 nearby inputs, two native tests and four sampled predicates. See `coverage.variants` in the confidence report for counts from the recording and `checked.variants` for the full gate. A missing variant adds a warning. Include one case per distinct failure reason in the initial recording.
 
+## Keep the first error
+
+In [the stock example](../examples/rust/inventory/reserve.rs), missing stock takes priority over an invalid quantity. A standard customer cannot order more than ten, even when the item is available. A priority customer can. These rules make the order of the checks observable.
+
+```sh
+src=examples/rust/inventory
+blood-anything batch "$src/manifest.json" .ports/inventory
+blood-anything call .ports/inventory/reserve "$src/cases.json" --json
+blood-anything call .ports/inventory/reason "$src/cases.json" --json
+blood-anything fuzz .ports/inventory/reserve --seed 84 --count 100
+blood-anything library .ports/inventory/reserve .ports/stock --name stock
+```
+
+The manifest builds three ports with eight common recorded inputs. The `reserve` gate also checks two native tests and [five predicates](../examples/rust/inventory/rules.json). For `[-1,0,false]` expect `{"err":"missing stock"}`, `false` and `"missing stock"` from the three workspaces `reserve`, `availability` and `reason`. Change `[20,11,false]` to `[20,11,true]` and the reservation changes from `{"err":"quota"}` to `{"ok":9}`. The [integration test](../tests/node/rust-inventory.test.mjs) compares these projections on all 108 calls from the reservation gate.
+
+### Expressions that carry a failure
+
+- `?` can propagate an absent `Option` or a `Result` error of the same wire type from a private helper. Each helper has its own return type.
+- Test a tag with `is_some`, `is_none`, `is_ok` or `is_err`. Convert with `ok_or`, `ok` and `err`, or select a scalar with `unwrap_or`.
+- Match both tags in two unguarded arms. Bind a simple lowercase name or ignore the payload with `_`. An `if let` binding is local to its success branch. A `let … else` needs a returning alternative and [Rust 1.65 or later](https://blog.rust-lang.org/2022/11/03/Rust-1.65.0/).
+- Check eager arguments on a successful receiver too. In `find(n).unwrap_or(code(n)?)`, if `find(7)` returns `Some(7)` and `code(7)` returns `Err(99)`, the enclosing function returns `Err(99)`. Moving `code(n)` into the missing arm changes behavior. The CLI's `selftest --all` includes that mistake.
+
+Use a manual bridge for guarded patterns, closures, user-defined error conversions or a nested destructuring pattern. Supply the exact Rust signature or the complete wire signature when passing `--types`. For `postage` these are `"i32,bool->Result<i32, &'static str>"` and `'i64,bool->Result<i64,str>'`. Prefer inference for an annotated function.
+
 ## Map the boundary
 
 | Source return | Blood return | Node value |

@@ -1,0 +1,7 @@
+{
+  "stock takes priority": "err_is(result, \"missing stock\") == (a0 < 0)",
+  "positive order": "err_is(result, \"invalid quantity\") == (a0 >= 0 and a1 <= 0)",
+  "availability before quota": "err_is(result, \"out of stock\") == (a0 >= 0 and a1 > a0)",
+  "standard quota": "err_is(result, \"quota\") == (a0 >= a1 and a1 > 10 and not a2)",
+  "valid order": "is_ok(result) == (a0 >= a1 and a1 > 0 and (a2 or a1 <= 10))"
+}

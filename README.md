@@ -126,7 +126,7 @@ blood-anything convert examples/pricing.go Shipping .ports/go
 blood-anything convert examples/pricing.rs shipping .ports/rs
 ```
 
-The [Rust postage example](examples/rust) includes a private helper, string and integer patterns, branch thresholds and a separate Blood consumer. [Port a fallible quote](docs/rust-results.md) to check both the success and exact error payloads.
+The [Rust postage example](examples/rust) includes a private helper, string and integer patterns, branch thresholds and a separate Blood consumer. [Port a fallible quote](docs/rust-results.md) to check both the success and exact error payloads. The [three-function inventory example](docs/rust-results.md#keep-the-first-error) follows `?` through private helpers and checks which error wins.
 
 For a trusted JS or TypeScript workload, the Node CLI can rank observed exports and record calls directly. Review [the limits of capture](docs/rollout.md#choose-and-record) first.
 

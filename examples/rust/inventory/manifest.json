@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "units": [
+    {
+      "id": "reserve",
+      "source": "reserve.rs",
+      "function": "reserve",
+      "cases": "cases.json",
+      "props": "rules.json",
+      "tests": "tests.blood",
+      "seed": 77
+    },
+    {
+      "id": "availability",
+      "source": "reserve.rs",
+      "function": "can_reserve",
+      "cases": "cases.json",
+      "seed": 77
+    },
+    {
+      "id": "reason",
+      "source": "reserve.rs",
+      "function": "reason",
+      "cases": "cases.json",
+      "seed": 77
+    }
+  ]
+}

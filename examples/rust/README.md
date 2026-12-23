@@ -1,5 +1,7 @@
 # Port a Rust postage quote
 
+Start here for scalar returns. Continue with [a fallible quote](../../docs/rust-results.md#try-a-fallible-postage-quote) for tagged failure reasons and [stock reservations](../../docs/rust-results.md#keep-the-first-error) for `?`, `ok_or`, `unwrap_or` and exhaustive matches.
+
 The public entry point takes a borrowed region, a signed weight and a membership flag. A private helper uses ordered string patterns. The weight bands use inclusive ranges. Compare 500 with 501 grams and 1,000 with 1,001 grams. Treat the fallback region and a nonpositive weight as separate cases.
 
 Use the Node CLI, Blood 0.0.19, Clang 16+ and a working `rustc`. Run from the repository root.
