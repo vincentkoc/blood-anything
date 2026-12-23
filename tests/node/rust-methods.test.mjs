@@ -48,10 +48,10 @@ for (const [type, body, answers] of [
     assert.deepEqual(call(dir, rows), answers);
   });
 
-test("eager fallbacks, panicking methods and closures require review", async (t) => {
+test("mismatched defaults, panicking methods and closures require review", async (t) => {
   for (const suffix of [
-    "unwrap_or(n+1)",
-    "unwrap_or(price(n).unwrap_or(0))",
+    "unwrap_or(true)",
+    "unwrap_or(price(n))",
     "unwrap()",
     "unwrap_or_else(|| 1)",
   ]) {

@@ -199,7 +199,6 @@ class Emitter {
           node,
           value,
           method,
-          nodes,
           args,
           this.dependencies,
         );

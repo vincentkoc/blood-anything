@@ -2,12 +2,27 @@ import { reject } from "../scalars.mjs";
 
 // Give the constructor its complete result type even when a following method
 // or ? provides no contextual type. Passing the fallback preserves Rust's
-// eager ok_or argument evaluation.
+// eager ok_or and unwrap_or evaluation, including early returns via ?.
 const owned = (name, type) => (type === "str" ? name + ".clone()" : name);
 
 export function projection(node, shape, receiver, method, args, dependencies) {
   let type, arms;
-  if (method === "ok_or") {
+  if (method === "unwrap_or") {
+    type = shape.some ?? shape.ok;
+    if (args.length !== 1 || args[0].type !== type)
+      reject(node, "unwrap_or requires a fallback with the same scalar type");
+    const [present, missing] =
+      shape.kind === "option" ? ["Some", "None"] : ["Ok", "Err(_)"];
+    arms =
+      "." +
+      present +
+      "(v) => " +
+      owned("v", type) +
+      ", ." +
+      missing +
+      " => " +
+      owned("fallback", type);
+  } else if (method === "ok_or") {
     if (
       shape.kind !== "option" ||
       args.length !== 1 ||
