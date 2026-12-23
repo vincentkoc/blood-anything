@@ -94,6 +94,73 @@ function quote(arg) {
 }
 
 export function render(report) {
+  if (report.languages && Array.isArray(report.checks)) {
+    const failures = report.checks.filter((item) => !item.passed);
+    return [
+      "selftest: " +
+        report.status +
+        "  " +
+        report.passed +
+        "/" +
+        report.total +
+        " checks  " +
+        report.languages.join(", "),
+      ...failures.map((row) =>
+        [row.language, row.scenario, row.error].filter(Boolean).join("  "),
+      ),
+    ].join("\n");
+  }
+  if (report.mode === "canary")
+    return (
+      "canary: " +
+      report.status +
+      "  " +
+      report.control_matches +
+      " control matches, " +
+      report.rejected +
+      "/" +
+      report.perturbed +
+      " altered answers rejected"
+    );
+  if (report.mode === "mutation") {
+    const { recorded, additional, survived, inconclusive } = report.counts;
+    return [
+      "mutate: " +
+        report.status +
+        "  " +
+        recorded +
+        " detected by recording, " +
+        additional +
+        " by additional cases, " +
+        survived +
+        " survived, " +
+        inconclusive +
+        " inconclusive",
+      ...report.trials.map(
+        (row) =>
+          "line " +
+          row.line +
+          "  " +
+          row.from +
+          " to " +
+          row.to +
+          "  " +
+          row.outcome,
+      ),
+      report.truncated ? "Reached variant limit. More edits remain." : null,
+      report.scope,
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }
+  if (report.status === "REPRODUCED")
+    return [
+      "Checked " +
+        report.trials +
+        " candidates" +
+        (report.budget_exhausted ? " (budget exhausted)" : ""),
+      JSON.stringify(report.best),
+    ].join("\n");
   if (report.stage)
     return [
       report.stage + "  " + report.directory,
