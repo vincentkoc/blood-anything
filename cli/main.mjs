@@ -132,6 +132,12 @@ function quote(arg) {
 }
 
 export function render(report) {
+  if (report.status === "EXHAUSTED" && report.mode === "fuzz")
+    return (
+      "fuzz: EXHAUSTED  The gate already covers all " +
+      report.domain_size +
+      " inputs. No new comparison ran."
+    );
   if (report.filename && report.sha256 && report.url) {
     if (report.directory)
       return [
@@ -321,6 +327,8 @@ export function render(report) {
         groups +
         ")",
     ];
+    if (report.mode === "fuzz")
+      lines.push(report.added + " additional inputs outside the gate sample");
     if (report.seed !== undefined)
       lines.push(
         "--seed " + report.seed + " --count " + report.requested_per_group,
@@ -601,5 +609,5 @@ export async function main(argv) {
   if (json && argv[0] !== "mcp") console.log(JSON.stringify(report));
   else if (report.status === "ERROR") console.error(render(report));
   else console.log(render(report));
-  return { FAIL: 1, ERROR: 2, MISSING: 2 }[report.status] ?? 0;
+  return { FAIL: 1, ERROR: 2, MISSING: 2, EXHAUSTED: 2 }[report.status] ?? 0;
 }
