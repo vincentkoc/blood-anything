@@ -7,7 +7,7 @@ import { load, readUtf8 } from "./workspace.mjs";
 import { required, compare, compareProperties, unchanged } from "./compare.mjs";
 import { inputs, results } from "./contract.mjs";
 import { verifyRegressions, regressions } from "./regressions.mjs";
-import { evaluate } from "./properties.mjs";
+import { evaluate, validateRules } from "./properties.mjs";
 import { saveNew } from "./junit.mjs";
 import { ensure, digest } from "./system.mjs";
 import { outcome } from "./outcomes.mjs";
@@ -51,21 +51,7 @@ function validate(doc) {
       : doc.client === undefined,
     "invalid replay client pins",
   );
-  if (doc.properties !== undefined)
-    ensure(
-      doc.properties &&
-        typeof doc.properties === "object" &&
-        !Array.isArray(doc.properties) &&
-        Object.keys(doc.properties).length &&
-        Object.entries(doc.properties).every(
-          ([key, expr]) =>
-            key.trim() &&
-            typeof expr === "string" &&
-            expr.trim() &&
-            expr.length <= 512,
-        ),
-      "invalid replay properties",
-    );
+  if (doc.properties !== undefined) validateRules(doc.properties);
   inputs(doc.calls, doc, doc.int_range);
   results(doc.expected, doc.calls.length, doc.result);
   const allowed =

@@ -183,9 +183,7 @@ function predicate(node, shape) {
   }
 }
 
-export async function evaluate(rules, rows, values, side, type) {
-  const shape = outcome(type);
-  if (shape) results(values, rows.length, type);
+export function validateRules(rules) {
   ensure(
     rules &&
       typeof rules === "object" &&
@@ -193,15 +191,27 @@ export async function evaluate(rules, rows, values, side, type) {
       Object.keys(rules).length,
     "expected named properties",
   );
+  const entries = Object.entries(rules);
+  for (const [name, expression] of entries)
+    ensure(
+      name.trim() &&
+        typeof expression === "string" &&
+        expression.trim() &&
+        expression.length <= 512,
+      "expected named expressions up to 512 characters",
+    );
+  return entries;
+}
+
+export async function evaluate(rules, rows, values, side, type) {
+  const shape = outcome(type);
+  if (shape) results(values, rows.length, type);
+  const entries = validateRules(rules);
   ensure(
     rows.length === values.length && rows.length > 0,
     "expected one result per call",
   );
-  for (const [name, expression] of Object.entries(rules)) {
-    ensure(
-      name.trim() && typeof expression === "string" && expression.length <= 512,
-      "expected named expressions up to 512 characters",
-    );
+  for (const [name, expression] of entries) {
     const verify = await parseText("python", expression, ({ root }) => {
       ensure(
         root.descendantsOfType("identifier").some((n) => n.text === "result"),

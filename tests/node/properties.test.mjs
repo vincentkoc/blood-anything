@@ -1,3 +1,4 @@
+import { validateRules } from "../../cli/properties.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
@@ -52,4 +53,20 @@ test("a true branch cannot hide malformed logic or execute a property", async ()
   ]) {
     await assert.rejects(evaluate({ bad: expr }, [[0]], [1], "port"));
   }
+});
+
+test("preflight validates every property declaration before evaluating rows", () => {
+  for (const invalid of [
+    null,
+    [],
+    {},
+    { foo: 1 },
+    { foo: "   " },
+    { " ": "result == 1" },
+    { foo: "x".repeat(513) },
+  ])
+    assert.throws(() => validateRules(invalid), /named/);
+  assert.deepEqual(validateRules({ threshold: "result > a0" }), [
+    ["threshold", "result > a0"],
+  ]);
 });
