@@ -1,12 +1,11 @@
 """Capture a baseline once; validate it on each fresh comparison."""
 
 import secrets
-import subprocess
 import tempfile
 from pathlib import Path
 
 from . import bridge, cases, native, properties, sources
-from .unit import digest, load, result_type, save, write
+from .unit import digest, load, publish, result_type, save, write
 
 
 def record(source, name, inputs, dest, auto=False):
@@ -33,20 +32,9 @@ def check(dest, command, count=50, seed=None):
     receipt = dest / "gate.json"
     if not (dest / "record.json").is_file():
         raise ValueError("no recording; run record before gate")
-    save(receipt, {"schema": 1, "status": "RUNNING", "seed": seed})
-    try:
-        report = compare(load(dest), command, count, seed)
-    except (
-        OSError,
-        ValueError,
-        KeyError,
-        TypeError,
-        subprocess.SubprocessError,
-    ) as exc:
-        save(receipt, {"schema": 1, "status": "ERROR", "error": str(exc), "seed": seed})
-        raise
-    save(receipt, report)
-    return report
+    return publish(
+        receipt, lambda: compare(load(dest), command, count, seed), seed=seed
+    )
 
 
 def compare(unit, command, count, seed):

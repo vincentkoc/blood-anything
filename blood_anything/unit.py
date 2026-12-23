@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import subprocess
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -30,6 +31,24 @@ def write(path, data, *, executable=False):
 
 def save(path, obj):
     write(path, (json.dumps(obj, indent=2, allow_nan=False) + "\n").encode())
+
+
+def publish(path, operation, **context):
+    """An interrupted or failed recheck must never leave the old PASS in place."""
+    save(path, {"schema": 1, "status": "RUNNING", **context})
+    try:
+        report = operation()
+    except (
+        OSError,
+        ValueError,
+        KeyError,
+        TypeError,
+        subprocess.SubprocessError,
+    ) as exc:
+        save(path, {"schema": 1, "status": "ERROR", "error": str(exc), **context})
+        raise
+    save(path, report)
+    return report
 
 
 def result_type(values, length):

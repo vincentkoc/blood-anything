@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from . import (
+    app,
     bridge,
     cases,
     evidence,
@@ -124,12 +125,38 @@ def parser():
     ]:
         sub = commands.add_parser(cmd, help=help_text)
         sub.add_argument("directory", type=Path)
-    for sub in commands.choices.values():
+    applications = commands.add_parser(
+        "app", help="record and compare CLI or loopback HTTP behavior"
+    )
+    operations = applications.add_subparsers(dest="action", required=True)
+    capture = operations.add_parser("record")
+    capture.add_argument("manifest", type=Path)
+    capture.add_argument("directory", type=Path)
+    for name in ("gate", "replay"):
+        compare = operations.add_parser(name)
+        compare.add_argument("directory", type=Path)
+        target = compare.add_mutually_exclusive_group(required=True)
+        target.add_argument("--binary", type=Path)
+        target.add_argument("--package", type=Path)
+        target.add_argument("--port", type=int)
+    for sub in [*commands.choices.values(), *operations.choices.values()]:
+        if sub is applications:
+            continue
         sub.add_argument("--json", action="store_true", help="machine-readable result")
     return p
 
 
 def dispatch(args):
+    if args.command == "app":
+        if args.action == "record":
+            return app.record(args.manifest, args.directory)
+        return app.check(
+            args.directory,
+            package=args.package,
+            binary=args.binary,
+            port=args.port,
+            gate=args.action == "gate",
+        )
     if args.command == "selftest":
         return selftest.run()
     if args.command == "doctor":

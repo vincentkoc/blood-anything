@@ -1,0 +1,11 @@
+{
+  "kind": "cli",
+  "command": ["python3", "greeter.py"],
+  "cases": [
+    {"args": []},
+    {"args": ["Ada"]},
+    {"args": [""]},
+    {"args": ["猫 🦊"]},
+    {"args": ["two words"]}
+  ]
+}
