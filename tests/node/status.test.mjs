@@ -9,7 +9,9 @@ import { project } from "./fixture.mjs";
 
 test("brief reports an exact retry, an approved gate, a stale edit and a blocked source", async (t) => {
   const { base, src, dir } = project(t);
+  assert.equal(status(base).status, "FAIL");
   await prepare([src, "fee", dir]);
+  assert.equal(status(base).status, "FAIL");
   assert.equal(brief(dir).stage, "bridged");
   await record(dir);
   assert.equal(brief(dir).stage, "implement");
@@ -36,6 +38,7 @@ test("brief reports an exact retry, an approved gate, a stale edit and a blocked
   await gate(dir, { seed: 17, count: 4 });
   symlinkSync(dir, join(base, "linked"));
   assert.deepEqual(status(base).counts, { passed: 1 });
+  assert.equal(status(base).status, "OK");
   assert.equal(status(dir).units[0].stage, "passed");
   writeFileSync(join(dir, "port.blood"), "// changed");
   assert.equal(brief(dir).stage, "stale");

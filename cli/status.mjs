@@ -128,7 +128,12 @@ export function status(root) {
   const units = dirs.map(brief);
   const counts = {};
   for (const unit of units) counts[unit.stage] = (counts[unit.stage] ?? 0) + 1;
-  return { status: "OK", units, counts };
+  return {
+    status:
+      units.length && units.every((u) => u.stage === "passed") ? "OK" : "FAIL",
+    units,
+    counts,
+  };
 }
 
 export const statusCommands = {
