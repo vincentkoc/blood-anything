@@ -1,3 +1,4 @@
+import { junit, saveNew } from "./junit.mjs";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { approved } from "./gate.mjs";
@@ -152,7 +153,15 @@ export const reportCommands = {
   report: [
     "DIR",
     "Summarize current function evidence without including call data",
-    {},
-    ([dir]) => summarize(dir),
+    {
+      junit: { type: "string", description: "Write a new JUnit XML report" },
+      markdown: { type: "string", description: "Write a new Markdown summary" },
+    },
+    ([dir], flags = {}) => {
+      const summary = summarize(dir);
+      if (flags.junit) saveNew(flags.junit, junit(summary));
+      if (flags.markdown) saveNew(flags.markdown, markdown(summary));
+      return summary;
+    },
   ],
 };
