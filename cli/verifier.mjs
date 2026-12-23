@@ -1,3 +1,4 @@
+import { compilerEnv } from "./toolchain/environment.mjs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { readFileSync, readdirSync } from "node:fs";
@@ -28,7 +29,8 @@ export function engineId(files, runtime) {
 
 let identity;
 export function verifier() {
-  if (identity) return identity;
+  const cpu = digest(compilerEnv().BLOOD_CPU ?? "");
+  if (identity?.cpu_sha256 === cpu) return identity;
   const inputs = Object.create(null);
   for (const dir of ["cli", "blood_anything/drivers"]) {
     for (const file of readdirSync(join(root, dir), { recursive: true })) {
@@ -45,6 +47,7 @@ export function verifier() {
     node: process.version,
     arch: process.arch,
     platform: process.platform,
+    cpu_sha256: cpu,
   };
   identity = Object.freeze({
     status: "OK",

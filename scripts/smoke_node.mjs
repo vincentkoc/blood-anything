@@ -97,7 +97,15 @@ try {
   const env = { ...process.env, PATH: tools };
   const run = (args, status = 0) =>
     JSON.parse(invoke(binary, [...args, "--json"], env, status));
-  const doctor = run(["doctor"]);
+  const pin = run(["toolchain", "info"]);
+  assert.equal(pin.version, "0.0.19");
+  assert.match(pin.sha256, /^[a-f0-9]{64}$/);
+  const doctor = run(["doctor", "--language", "typescript", "--build"]);
+  assert.equal(doctor.checks.native.tests, 1);
+  assert.equal(doctor.checks.native.matched, 2);
+  assert.deepEqual(run(["doctor", "--language", "python"], 2).missing, [
+    "python3",
+  ]);
   assert.equal(doctor.checks.python3.ok, false);
   assert.equal(doctor.status, "OK");
   assert.equal(run(["setup", "--dry-run"]).status, "PREVIEW");

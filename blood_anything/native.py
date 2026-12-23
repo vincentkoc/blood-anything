@@ -2,6 +2,7 @@
 
 import json
 import os
+import platform
 import re
 import subprocess
 from pathlib import Path
@@ -36,7 +37,19 @@ def harness(code, types, result, *, entry="port"):
     )
 
 
+def compiler_env(env):
+    if (
+        platform.system() == "Linux"
+        and platform.machine().lower() in ("x86_64", "amd64")
+        and not env.get("BLOOD_CPU")
+    ):
+        return {**env, "BLOOD_CPU": "generic"}
+    return env
+
+
 def run(cmd, cwd, timeout, payload=b"", *, env=None):
+    if cmd[0] == "blood":
+        env = compiler_env(os.environ if env is None else env)
     p = subprocess.run(
         cmd,
         check=False,
@@ -89,6 +102,22 @@ def replay(directory, rows, result):
     return values
 
 
+def _native_observation(choice):
+    if not isinstance(choice, dict):
+        return False
+    observed = choice.get("observation")
+    return (
+        choice.get("engine") == "native"
+        and choice.get("cached") is False
+        and choice.get("refusal") == ""
+        and isinstance(observed, dict)
+        and observed.get("engine") == "native"
+        and observed.get("stop") == "Complete"
+        and type(observed.get("ran")) is int
+        and observed["ran"] > 0
+    )
+
+
 def test_port(directory):
     data = json.loads(
         run(
@@ -114,6 +143,10 @@ def test_port(directory):
         and data.get("ok") is True
         and all(type(data.get(key)) is int for key in counts)
         and data["exit_code"] == 0
+        and data.get("requested_engine") == "native"
+        and isinstance(data.get("choices"), list)
+        and len(data["choices"]) == data["picked"]
+        and all(_native_observation(choice) for choice in data["choices"])
         and data["picked"] > 0
         and data["picked"] == data["executed"] == data["passed"]
         and all(

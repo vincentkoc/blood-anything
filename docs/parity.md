@@ -22,6 +22,9 @@ The [verification scenarios](verifier.md) apply the Mojo retrospective to the fa
 
 - [x] Run the packed CLI through `npx` in an empty project.
 - [x] Run the same commands from a Homebrew formula in this repository.
+- [x] Pin the same three compiler archives in the CLI and Homebrew.
+- [x] Verify a local or streamed compiler archive before extraction into a new directory.
+- [x] Compile, execute and check native tests from `doctor --build`.
 - [x] Show the tool version and source-language prerequisites without loading a project.
 - [x] Diagnose missing or incompatible native tools with an actionable fix.
 - [x] Complete a JS or TS conversion, gate and library export without a Python executable.

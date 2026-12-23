@@ -24,14 +24,14 @@ brew tap vincentkoc/blood-anything https://github.com/vincentkoc/blood-anything.
 brew install --HEAD vincentkoc/blood-anything/blood-anything
 ```
 
-For native checks install [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19) with its matching `std-store` and Clang 16+ on `PATH`. The CLI bundles six parsers. JavaScript and TypeScript ports work without Python. See [installation](docs/install.md) for a local archive, a pinned revision and the optional Python SDK.
+Homebrew includes [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19) and its standard library. With npx, use `toolchain install NEW_DIR` and add that directory to `PATH`. Native checks also need Clang 16+. JavaScript and TypeScript ports work without Python. See [installation](docs/install.md) for supported platforms, offline installation and the optional Python SDK.
 
 ## Run a port
 
 Run these commands from a checkout containing the examples. For a local development install, use `npm ci --ignore-scripts` and replace `blood-anything` with `node bin/blood-anything.mjs`.
 
 ```sh
-blood-anything doctor
+blood-anything doctor --build --language javascript
 blood-anything plan examples
 blood-anything convert examples/pricing.mjs shipping .ports/shipping \
   --cases examples/cases.json --tests examples/port_tests.blood \
@@ -67,7 +67,7 @@ Use `next` to find an unfinished boundary. A failed batch retains each workspace
 
 ## Use with an agent
 
-The [Blood Anything skill](skills/blood-anything/SKILL.md) lives in this repository. Install it into a project from an accessible checkout or with an account that can read the repository. The CLI and Blood toolchain are separate installs.
+The [Blood Anything skill](skills/blood-anything/SKILL.md) lives in this repository. Install it into a project from an accessible checkout or with an account that can read the repository. Installing the skill by itself leaves the CLI and compiler untouched.
 
 ```sh
 blood-anything setup --dry-run

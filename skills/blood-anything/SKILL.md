@@ -18,7 +18,9 @@ Preserve the original as the behavioral reference. Deliver readable Blood source
 
 ## Prepare
 
-Run `blood-anything doctor --json`. Check the tools for the selected language. The skill and compiler are separate from the CLI. Prefer the Node 24+ CLI. In a trusted checkout use `npm ci --ignore-scripts` and `node bin/blood-anything.mjs`. With private Git access, use `npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything` as the command prefix. Homebrew users can tap `vincentkoc/blood-anything` with the explicit repository URL and install `--HEAD vincentkoc/blood-anything/blood-anything`. Never infer a public registry name. Keep each workspace on its original frontend. For a Python SDK workspace, invoke `python3 -m blood_anything` with the `convert` extra. Use Blood 0.0.19 with its bundled standard library and Clang 16+.
+Prefer the Node 24+ CLI. In a trusted checkout use `npm ci --ignore-scripts` and `node bin/blood-anything.mjs`. With private Git access use `npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything` as the command prefix. Never infer a public registry name. Keep each workspace on its original frontend. For an existing Python SDK workspace use `python3 -m blood_anything` with the `convert` extra.
+
+For native work, run `blood-anything doctor --build --language rust --json` with the actual source language. Check for Clang 16+ and Blood 0.0.19. Homebrew bundles Blood with this CLI. For npm, `toolchain info` identifies the matching archive. If installation is in scope, `toolchain install NEW_DIR` checks and extracts it. Add that directory to `PATH` for the session. Use `--archive FILE` for a local copy.
 
 `plan` and `bridge` read source without loading it. Execute only trusted modules, scripts, tests, builds and binaries. The CLI has no sandbox. Keep recordings, gate details and real inputs in a private ignored directory. Never publish them as examples.
 
