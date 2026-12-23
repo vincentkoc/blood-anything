@@ -57,6 +57,8 @@ class Unit:
     result: str
     code: bytes
     hashes: dict
+    properties: dict | None
+    tests: bytes | None
 
     @property
     def runtime(self):
@@ -86,7 +88,10 @@ def load(root):
     if digest(source.read_bytes()) != meta["sha256"]:
         raise ValueError("source changed since recording; record into a new directory")
     code = (root / "port.blood").read_bytes()
+    tests = root / "port_tests.blood"
+    tests = tests.read_bytes() if tests.is_file() else None
     hashes = {
+        "tests_sha256": digest(tests) if tests is not None else None,
         "source_sha256": meta["sha256"],
         "port_sha256": digest(code),
         "recording_sha256": digest(raw),
@@ -102,6 +107,8 @@ def load(root):
         result,
         code,
         hashes,
+        meta.get("properties"),
+        tests,
     )
 
 

@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from . import bridge, cases, native, sources
+from . import bridge, cases, native, properties, sources
 from .unit import digest, load, result_type, save, write
 
 
@@ -67,6 +67,8 @@ def compare(unit, command, count, seed):
     inputs = unit.rows + fresh + near
     with tempfile.TemporaryDirectory(prefix="blood-anything-") as tmp:
         directory = Path(tmp)
+        if unit.tests is not None:
+            (directory / "port_tests.blood").write_bytes(unit.tests)
         report["compiler"] = native.compile_port(
             directory, unit.code.decode(), unit.types, unit.result
         )
@@ -75,6 +77,10 @@ def compare(unit, command, count, seed):
         if command == "build":
             unit.verify()
             return report
+        if command == "gate":
+            report["native_tests"] = unit.tests is not None
+            if unit.tests is not None:
+                native.run(["blood", "test"], directory, 120)
         expected = sources.observe(unit.source, unit.name, inputs)
         if (
             result_type(expected, len(inputs)) != unit.result
@@ -120,9 +126,16 @@ def compare(unit, command, count, seed):
         total=len(inputs),
         distinct=len(set(map(tuple, inputs))),
     )
+    if unit.properties is not None:
+        report["properties"] = list(unit.properties)
+        violation = properties.evaluate(
+            unit.properties, inputs, expected, "original"
+        ) or properties.evaluate(unit.properties, inputs, actual, "port")
+        if violation:
+            report.update(status="FAIL", first_violation=violation)
     if failures:
         report.update(first_mismatch=failures[0], mismatches=failures[:10])
-    elif command == "gate":
+    elif command == "gate" and report["status"] == "PASS":
         unit.runtime.mkdir(mode=0o700, exist_ok=True)
         write(unit.runtime / "runner", binary, executable=True)
     return report

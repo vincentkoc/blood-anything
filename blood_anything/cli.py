@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import bridge, cases, runtime, sources, workflow, workload
+from . import bridge, cases, properties, runtime, sources, workflow, workload
 
 
 def parser():
@@ -81,6 +81,11 @@ def parser():
                 default=50,
                 help="up to N per held-out group (1–1000)",
             )
+    props = commands.add_parser(
+        "props", help="check and freeze named properties on recorded answers"
+    )
+    props.add_argument("directory", type=Path)
+    props.add_argument("rules", type=Path)
     call = commands.add_parser(
         "call", help="run the last passing binary on a JSON batch"
     )
@@ -138,6 +143,8 @@ def dispatch(args):
         return workflow.record(
             args.source, args.function, args.cases, args.directory, args.draft
         )
+    if args.command == "props":
+        return properties.freeze(args.directory, args.rules)
     if args.command == "call":
         return {
             "status": "OK",
@@ -186,6 +193,8 @@ def main(argv=None):
         )
         if "seed" in report:
             print(f"seed: {report['seed']}")
+        if "first_violation" in report:
+            print(json.dumps(report["first_violation"]))
         if "first_mismatch" in report:
             print(json.dumps(report["first_mismatch"]))
     else:

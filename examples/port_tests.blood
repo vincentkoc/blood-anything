@@ -1,0 +1,7 @@
+namespace replay
+
+test "free shipping starts at exactly 5000 cents" {
+    assert port(4999, false) == 795
+    assert port(5000, false) == 0
+    assert port(0, true) == 0
+}
