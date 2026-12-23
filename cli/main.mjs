@@ -9,6 +9,7 @@ import { deliverCommands } from "./deliver.mjs";
 import { libraryCommands } from "./library.mjs";
 import { confidenceCommands } from "./confidence.mjs";
 import { statusCommands } from "./status.mjs";
+import { setupCommands } from "./setup.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
 import { ensure, version } from "./system.mjs";
@@ -25,6 +26,7 @@ const commands = {
   ...libraryCommands,
   ...confidenceCommands,
   ...statusCommands,
+  ...setupCommands,
   doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
 };
 
