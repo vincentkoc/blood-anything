@@ -50,7 +50,7 @@ The smallest qualifying tested size appears in `sustained_from`. Blood must have
 
 ## JavaScript and TypeScript switch and rollback
 
-Install the [package](install.md#run-with-npx) in the consumer. A Homebrew or npx executable alone does not add a module to the application's dependencies. For the sample below, put `consumer.mjs` next to `pricing.mjs` and create the workspace with this Node CLI.
+Install the [package](install.md#install-in-a-project) in the consumer. A global npm or Homebrew installation alone does not add a module to the application's dependencies. For the sample below, put `consumer.mjs` next to `pricing.mjs` and create the workspace with this Node CLI.
 
 ```sh
 blood-anything convert pricing.mjs shipping .ports/fees --cases cases.json

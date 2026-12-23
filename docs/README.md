@@ -1,6 +1,6 @@
 # Blood Anything guides
 
-[Run the shipping demo](../README.md#try-it-from-a-checkout) to see a compiling port charge the wrong price. If you already have a checkout, start at `npm ci --ignore-scripts`. The guides use `blood-anything` for the installed Node CLI. From the repository root, substitute `node bin/blood-anything.mjs`.
+[Install the CLI and scan your code](../README.md#install-and-scan-your-project). Start with `blood-anything plan .` to see which functions have a draft. Then [profile a real workload](rollout.md#choose-and-record) to decide whether a port would make a noticeable difference.
 
 **Work with trusted code and synthetic data.** Planning reads source files. Recording executes the original, and verification builds and runs native code. There is no sandbox, model API or telemetry. Keep workspaces and samples private.
 
@@ -9,8 +9,9 @@
 | I want to… | Start here |
 | --- | --- |
 | Inspect a demo without installing a compiler | [Prepare the files](install.md#run-without-a-checkout) with Node 24+ |
-| Install the CLI or fix a missing tool | [Install](install.md) via npx, Homebrew or a checkout, then [check the toolchain](install.md#check-your-setup) |
+| Install the CLI or fix a missing tool | [Install](install.md) with npm or Homebrew, then [check the toolchain](install.md#check-your-setup) |
 | Find a function the converter understands | [Plan a conversion](conversion.md) and [check the language requirements](first-port.md#source-languages) |
+| Compare with a standard library | [Check a Blood implementation of Python’s `html.escape`](gate.md#freeze-properties) against 406 calls |
 | Write or repair a port myself | [Replay a failing case](first-port.md), change the candidate and rerun the check |
 | Preserve Rust errors and missing values | [Port `Option` and `Result`](rust-results.md) and verify which error wins |
 | Ask an agent to help | [Set up the skill or MCP](agents.md) and [evaluate the result](skill-evaluation.md) |

@@ -1,16 +1,16 @@
 # Find and fix a shipping error
 
-The [JavaScript demo](../README.md#try-it-from-a-checkout) shows the whole process in one command. Here you’ll do it by hand against the [Python original](../examples/pricing.py), so you can see which check catches the bug. You’ll change only the candidate in `.ports/repair`.
+The default `blood-anything demo first-port` runs this check against JavaScript. Here you’ll do it by hand against the [Python original](../examples/pricing.py), so you can see which check catches the bug. You’ll change only the candidate in `.ports/repair`.
 
-Start at the repository root after the [checkout setup](../README.md#try-it-from-a-checkout). You also need Python 3.11+ for the original, not the Python SDK. Run trusted code only. Keep `.ports/` private. Start with a new workspace and use the same shell throughout.
+Start at the repository root after [getting the examples](install.md#use-the-repository-examples) and [setting up the compiler](install.md#install-a-compiler-for-the-node-cli). You also need Python 3.11+ for the original, not the Python SDK. Run trusted code only. Keep `.ports/` private. Start with a new workspace and use the same shell throughout.
 
 ## 1. Save the original answers
 
 ```sh
-node bin/blood-anything.mjs bridge examples/pricing.py shipping .ports/repair \
+blood-anything bridge examples/pricing.py shipping .ports/repair \
   --cases examples/cases.json --port examples/wrong.blood
-node bin/blood-anything.mjs record .ports/repair
-node bin/blood-anything.mjs diff .ports/repair
+blood-anything record .ports/repair
+blood-anything diff .ports/repair
 ```
 
 `bridge` prepares a workspace without importing the source. `record` runs the original. `diff` checks the candidate against those saved answers:
@@ -26,7 +26,7 @@ The [cases](../examples/cases.json) cover a nonmember at $49.99, another at $75 
 This command should exit **1**. Run it separately from the repair commands.
 
 ```sh
-node bin/blood-anything.mjs gate .ports/repair --seed 42
+blood-anything gate .ports/repair --seed 42
 ```
 
 ```text
@@ -44,10 +44,10 @@ Review the [corrected function](../examples/shipping.blood), [native test](../ex
 ```sh
 cp examples/shipping.blood .ports/repair/port.blood
 cp examples/port_tests.blood .ports/repair/
-node bin/blood-anything.mjs props .ports/repair examples/properties.json
-node bin/blood-anything.mjs gate .ports/repair --seed 42
-node bin/blood-anything.mjs gate .ports/repair
-node bin/blood-anything.mjs confidence .ports/repair
+blood-anything props .ports/repair examples/properties.json
+blood-anything gate .ports/repair --seed 42
+blood-anything gate .ports/repair
+blood-anything confidence .ports/repair
 ```
 
 The first check repeats the failing seed. Expect `103/103` matches. The second chooses a new seed. Its total can change because the verifier retains earlier counterexamples that the new sample misses. `confidence` checks the current evidence; it doesn’t switch callers.
@@ -56,7 +56,7 @@ The first check repeats the failing seed. Expect `103/103` matches. The second c
 
 Use `plan` to [inspect the supported syntax](conversion.md). `convert` (alias `go`) records, translates, compiles and checks a supported function. To provide a reviewed implementation, add `--port path/to/port.blood`. To start from a typed stub, use `bridge` without `--port` and read `PORT.md`. Implement `port` without a namespace or `main`.
 
-For an unannotated function, you can infer a signature from known calls instead. These examples use the installed CLI; from a checkout replace `blood-anything` with `node bin/blood-anything.mjs`.
+For an unannotated function, you can infer a signature from known calls instead.
 
 ```sh
 blood-anything record examples/pricing.mjs shipping examples/cases.json .ports/js
@@ -96,8 +96,21 @@ For a Python workload, try `blood-anything convert examples/pricing.py shipping 
 
 The function contract covers synchronous calls of fixed positive arity, with one exact type per column and a single return type. Use booleans, UTF-8 strings without NUL inputs or signed 32-bit integers carried in Blood `i64`. The Rust frontend also accepts one layer of `Option` or `Result` around these return values. For partial integer domains set `--int-range LOW HIGH` on `bridge` or `go`. The gate records the restriction and the bindings enforce it on every integer input. Exceptions, side effects, objects, floats and stateful behavior are outside this contract. Throws and unsupported probes block the check.
 
+## Convert the JavaScript version
+
+To reproduce the workspace used by the [verifier guide](verifier.md), run the following from the repository root. Use a new `.ports/shipping` directory.
+
+```sh
+blood-anything convert examples/pricing.mjs shipping .ports/shipping \
+  --cases examples/cases.json --tests examples/port_tests.blood \
+  --props examples/properties.json --seed 42
+blood-anything call .ports/shipping examples/cases.json
+```
+
+Expect `103/103` matches and `results [795,0,0]`.
+
 ## After a pass
 
-Use `blood-anything confidence .ports/shipping` after the [direct conversion](../README.md#run-a-port). To create a standalone Blood library and test it from a separate consumer, run `blood-anything library .ports/shipping packages/fees --name fees` with a fresh destination. [Compare batch sizes and try shadow mode](rollout.md) before switching any callers.
+Use `blood-anything confidence .ports/shipping` after the [direct conversion](#convert-the-javascript-version). To create a standalone Blood library and test it from a separate consumer, run `blood-anything library .ports/shipping packages/fees --name fees` with a fresh destination. [Compare batch sizes and try shadow mode](rollout.md) before switching any callers.
 
 [All guides](README.md) · [Gate details](gate.md) · [Command reference](commands.md)
