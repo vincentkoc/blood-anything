@@ -54,7 +54,9 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npm run format:check
+          rustc --version
           npm test
+          node bin/blood-anything.mjs selftest --all
           node scripts/smoke_node.mjs
       - name: Install and exercise the Homebrew formula in a temporary prefix
         if: runner.os == 'macOS'

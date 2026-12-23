@@ -8,6 +8,10 @@ const tools = {
   clang: ["--version", "Install Clang 16 or later for the build host."],
   python3: ["--version", "Python sources need Python 3.11 or later."],
   ruby: ["--version", "Ruby sources need Ruby 2.6 or later."],
+  rustc: [
+    "--version",
+    "Standalone Rust sources need rustc 1.63 or later on PATH.",
+  ],
   go: ["version", "Go sources need Go 1.19 or later."],
 };
 
@@ -23,6 +27,7 @@ function check(name, flag, remedy) {
       clang: major >= 16,
       python3: major > 3 || (major === 3 && minor >= 11),
       ruby: major > 2 || (major === 2 && minor >= 6),
+      rustc: major > 1 || (major === 1 && minor >= 63),
       go: major > 1 || (major === 1 && minor >= 19),
     }[name];
     return { version: banner, ok: valid, ...(valid ? {} : { remedy }) };
@@ -53,6 +58,7 @@ export function doctor() {
       python: "python3",
       ruby: "ruby",
       go: "go",
+      rust: "rustc",
     },
   };
 }

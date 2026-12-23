@@ -27,6 +27,9 @@ test("doctor distinguishes native dependencies from optional runtimes", () => {
   assert.deepEqual(doc.missing, ["blood", "clang"]);
   assert.equal(doc.checks.node.ok, true);
   assert.equal(doc.checks.python3.ok, false);
+  assert.equal(doc.runtimes.rust, "rustc");
+  assert.equal(doc.checks.rustc.ok, false);
+  assert.match(doc.checks.rustc.remedy, /rustc 1\.63/);
   assert.ok(doc.checks.blood.remedy.includes("0.0.19"));
 });
 
