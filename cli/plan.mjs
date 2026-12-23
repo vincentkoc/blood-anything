@@ -6,6 +6,12 @@ import { translate } from "./translate.mjs";
 import { ensure, digest } from "./system.mjs";
 import { boundaries } from "./scalars.mjs";
 
+const hashes = new WeakMap();
+function fingerprint(parsed) {
+  if (!hashes.has(parsed)) hashes.set(parsed, digest(parsed.bytes));
+  return hashes.get(parsed);
+}
+
 // Every entry point, including explicit hand ports, uses this same admission rule.
 function inspect(parsed, name, explicit) {
   const fn = select(parsed, name);
@@ -17,7 +23,7 @@ function inspect(parsed, name, explicit) {
     arity: fn.params.length,
     shape,
     hints,
-    sha256: digest(parsed.bytes),
+    sha256: fingerprint(parsed),
   };
   if (!shape)
     return {
