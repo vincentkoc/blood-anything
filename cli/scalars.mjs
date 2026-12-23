@@ -47,10 +47,19 @@ export function stringValue(node, language) {
   return value;
 }
 
+function decimal(node) {
+  const text = ["integer_literal", "negative_literal"].includes(node.type)
+    ? node.text.replace(/(?:i32|i64|usize)$/, "").replaceAll("_", "")
+    : node.text;
+  return /^-?(0|[1-9][0-9]*)$/.test(text) && int32(Number(text))
+    ? Number(text)
+    : null;
+}
+
 export function numberValue(node) {
-  if (!/^-?(0|[1-9][0-9]*)$/.test(node.text) || !int32(Number(node.text)))
-    reject(node, "expected a signed 32-bit decimal integer");
-  return Number(node.text);
+  return (
+    decimal(node) ?? reject(node, "expected a signed 32-bit decimal integer")
+  );
 }
 
 export const helpers = {
@@ -122,11 +131,11 @@ function* targets(fn) {
     const i = index(arg);
     const length = index(asLength(arg));
     if (i < 0 && length < 0) return;
-    if (/^[-]?(0|[1-9]\d*)$/.test(other.text) && int32(Number(other.text))) {
-      if (i >= 0) yield [i, Number(other.text)];
+    const value = decimal(other);
+    if (value !== null) {
+      if (i >= 0) yield [i, value];
       if (length >= 0)
-        for (const text of lengthEdges(Number(other.text)))
-          yield [length, text];
+        for (const text of lengthEdges(value)) yield [length, text];
     } else if (
       i >= 0 &&
       ["string", "interpreted_string_literal", "string_literal"].includes(
@@ -137,6 +146,23 @@ function* targets(fn) {
         yield* strings(i, stringValue(other, fn.language));
       } catch {
         /* A manual port may use other literals. */
+      }
+    }
+  }
+  if (fn.language === "rust") {
+    for (const expr of fn.body.descendantsOfType("match_expression")) {
+      const subject = field(expr, "value");
+      for (const arm of kids(field(expr, "body"))) {
+        const pattern = field(arm, "pattern");
+        if (!pattern) continue;
+        for (const item of pattern.descendantsOfType([
+          "integer_literal",
+          "negative_literal",
+          "string_literal",
+        ])) {
+          if (item.parent.type !== "negative_literal")
+            yield* comparison(subject, item);
+        }
       }
     }
   }
