@@ -5,6 +5,7 @@ import { workspaceCommands } from "./workspace.mjs";
 import { planCommands } from "./plan.mjs";
 import { analysisCommands } from "./analyze.mjs";
 import { convertCommands } from "./convert.mjs";
+import { deliverCommands } from "./deliver.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
 import { ensure, version } from "./system.mjs";
@@ -17,6 +18,7 @@ const commands = {
   ...gateCommands,
   ...planCommands,
   ...convertCommands,
+  ...deliverCommands,
   doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
 };
 

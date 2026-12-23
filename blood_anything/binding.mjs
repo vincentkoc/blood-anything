@@ -18,6 +18,10 @@ function validate(value, kind, range, input) {
 }
 
 export function batch(rows) {
+  if ((contract.platform && contract.platform !== process.platform) ||
+      (contract.arch && contract.arch !== process.arch)) {
+    throw new Error("native bundle targets another platform");
+  }
   if (contract.schema !== 1 || !Array.isArray(rows) || !rows.length) {
     throw new TypeError("expected a nonempty batch and a v1 contract");
   }
@@ -42,11 +46,16 @@ export function batch(rows) {
     maxBuffer: 32 * 1024 * 1024,
   });
   if (child.error) throw child.error;
+  if (child.stderr.length) throw new Error("unexpected native stderr");
   if (child.status !== 0) throw new Error("Blood runner failed");
-  const output = new TextDecoder("utf-8", { fatal: true }).decode(child.stdout);
-  const lines = output.replace(/\n$/, "").split("\n");
+  const output = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(child.stdout);
+  if (!output.endsWith("\n")) throw new Error("incomplete native output");
+  const lines = output.slice(0, -1).split("\n");
   if (lines.length !== rows.length) throw new Error("wrong result count");
   return lines.map((line) => {
+    if (contract.result === "i64" && !/^-?(?:0|[1-9][0-9]*)$/.test(line)) {
+      throw new Error("expected integral native output");
+    }
     const value = JSON.parse(line);
     validate(value, contract.result, fullRange, false);
     return value;
