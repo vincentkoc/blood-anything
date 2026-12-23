@@ -4,6 +4,8 @@ Use `build DIR` to run Blood check, lint and build without executing the origina
 
 Only `gate DIR` publishes a runner for callers. It first marks `gate.json` as running. A failed or interrupted recheck makes the previous pass unusable. See [the verifier controls](verifier.md) to calibrate the checker or try extra cases. Keep one writer per workspace. An error during a gate is recorded with the seed when the workspace is writable.
 
+For a restricted function, read the bounds beside the local verdict. Both the Node CLI and Python SDK show them on the first line of `gate` and `diff`. For example, `PASS  3/3 match (3 recorded, 0 fresh, 0 near) [integer inputs -1..1]` may cover every value of one integer argument in that interval. It says nothing about `2`. The bounds apply to every integer input. The same interval appears in `int_range` in the Node CLI’s local JSON for `diff`, `gate`, `challenge`, `fuzz` and `drift`.
+
 ## Checks
 
 1. Validate the recording schema, argument matrix, result types, source digest and recorded input digest. Formatting changes to the cases JSON do not change its meaning.

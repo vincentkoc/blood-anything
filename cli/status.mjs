@@ -35,6 +35,7 @@ export function brief(dir) {
       function: meta.function,
       language: meta.language,
       signature: header(meta),
+      int_range: meta.int_range,
       translation: meta.translation,
       ...(js(meta.language) ? { routing: routeStatus(dir) } : {}),
     });

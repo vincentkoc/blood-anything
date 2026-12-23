@@ -117,10 +117,12 @@ def compare(unit, command, count, seed):
         raise ValueError("implement port.blood before checking")
     report = {"status": "BUILT", "schema": 1, **unit.hashes}
     fresh, near = [], []
+    if command in {"diff", "gate"}:
+        report["int_range"] = unit.limits
     if command == "gate":
         fresh, near, cut_count = _held_out(unit, count, seed)
         size = cases.domain_size(unit.types, unit.limits)
-        report.update(int_range=unit.limits, boundary_count=cut_count, domain_size=size)
+        report.update(boundary_count=cut_count, domain_size=size)
         if not fresh and not near and len(set(map(tuple, unit.rows))) != size:
             raise ValueError("no held-out cases generated")
         report.update(

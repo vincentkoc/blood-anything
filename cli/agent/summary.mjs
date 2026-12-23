@@ -2,7 +2,7 @@ import { obligations, workspaceOption } from "../obligations.mjs";
 import { digest, ensure } from "../system.mjs";
 import { integer } from "../probes.mjs";
 
-export const views = ["functions", "open", "issues"];
+export const views = ["functions", "open", "restricted", "issues"];
 export const pageBytes = 16384;
 
 export function identifier({ path, line, name }) {
@@ -37,7 +37,12 @@ export function functionRow(row) {
     wave: row.wave,
     decision: row.decision,
     stage: row.stage,
-    ...(row.evidence ? { checked_calls: row.evidence.calls } : {}),
+    ...(row.evidence
+      ? {
+          checked_calls: row.evidence.calls,
+          restricted_integers: row.evidence.restricted_integers,
+        }
+      : {}),
   };
 }
 
@@ -76,6 +81,7 @@ export function page(data, flags = {}) {
     full = false;
   for (const row of source) {
     if (view === "open" && row.evidence) continue;
+    if (view === "restricted" && !row.evidence?.restricted_integers) continue;
     if (total++ < offset || rows.length >= limit || full) continue;
     const value = view === "issues" ? row : functionRow(row);
     bytes += Buffer.byteLength(JSON.stringify(value)) + 1;
@@ -118,7 +124,10 @@ export const summaryCommands = {
     "Page through compact migration status without running project code",
     {
       ...workspaceOption,
-      view: { type: "string", description: "functions, open or issues" },
+      view: {
+        type: "string",
+        description: "functions, open, restricted or issues",
+      },
       offset: { type: "string", description: "Start at this zero-based row" },
       limit: {
         type: "string",

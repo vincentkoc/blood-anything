@@ -6,7 +6,7 @@ import { fileHash, readRows, objectHash } from "./workspace.mjs";
 import { sourceSnapshot } from "./dependencies.mjs";
 import { inspectFile } from "./plan.mjs";
 import { inputs, limits } from "./contract.mjs";
-import { settings } from "./probes.mjs";
+import { settings, rangeFlag } from "./probes.mjs";
 
 const paths = ["source", "cases", "port", "tests", "props", "from_tests"];
 const keys = [
@@ -130,12 +130,15 @@ export function preview(manifest) {
     status: "PREVIEW",
     schema: 1,
     manifest_sha256: manifest.manifest_sha256,
-    units: manifest.units.map(({ id, language, name, decision, warnings }) => ({
-      id,
-      language,
-      function: name,
-      decision,
-      warnings,
-    })),
+    units: manifest.units.map(
+      ({ id, language, name, decision, warnings, flags }) => ({
+        int_range: rangeFlag(flags["int-range"]),
+        id,
+        language,
+        function: name,
+        decision,
+        warnings,
+      }),
+    ),
   };
 }

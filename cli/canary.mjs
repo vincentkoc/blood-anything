@@ -48,6 +48,7 @@ export function canary([dir]) {
     status:
       negative.matched === 0 && negative.status === "FAIL" ? "PASS" : "FAIL",
     mode: "canary",
+    int_range: target.int_range,
     control_matches: control.matched,
     perturbed: altered.length,
     rejected: negative.total - negative.matched,

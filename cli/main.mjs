@@ -1,3 +1,4 @@
+import { rangeNotice } from "./contract.mjs";
 import { gateCommands } from "./gate.mjs";
 import { comparisonCommands } from "./compare.mjs";
 import { propertyCommands } from "./properties.mjs";
@@ -181,7 +182,8 @@ export function render(report) {
     return (
       "fuzz: EXHAUSTED  The gate already covers all " +
       report.domain_size +
-      " inputs. No new comparison ran."
+      " inputs. No new comparison ran." +
+      rangeNotice(report.int_range)
     );
   if (report.filename && report.sha256 && report.url) {
     if (report.directory)
@@ -255,11 +257,13 @@ export function render(report) {
       report.rejected +
       "/" +
       report.perturbed +
-      " altered answers rejected"
+      " altered answers rejected" +
+      rangeNotice(report.int_range)
     );
   if (report.mode === "bench" && report.sweep) {
     return [
-      "calls   original ms   Blood ms   Blood pair wins",
+      "calls   original ms   Blood ms   Blood pair wins" +
+        rangeNotice(report.int_range),
       ...report.sweep.map(
         (r) =>
           String(r.calls_per_batch).padEnd(8) +
@@ -286,7 +290,8 @@ export function render(report) {
         report.rounds +
         " pairs, " +
         report.calls_per_batch +
-        " calls per batch",
+        " calls per batch" +
+        rangeNotice(report.int_range),
       "original " +
         report.original_ms.toFixed(3) +
         " ms, Blood " +
@@ -309,7 +314,8 @@ export function render(report) {
         survived +
         " survived, " +
         inconclusive +
-        " inconclusive",
+        " inconclusive" +
+        rangeNotice(report.int_range),
       ...report.trials.map(
         (row) =>
           "line " +
@@ -346,7 +352,7 @@ export function render(report) {
     );
   if (report.stage && report.directory)
     return [
-      report.stage + "  " + report.directory,
+      report.stage + "  " + report.directory + rangeNotice(report.int_range),
       report.routing
         ? "route: " + report.routing.mode + " (" + report.routing.status + ")"
         : null,
@@ -359,7 +365,12 @@ export function render(report) {
     return [
       report.status,
       ...report.units.map((row) =>
-        [row.id, row.status ?? row.decision, row.action, row.error]
+        [
+          row.id,
+          (row.status ?? row.decision) + rangeNotice(row.int_range),
+          row.action,
+          row.error,
+        ]
           .filter(Boolean)
           .join("  "),
       ),
@@ -368,7 +379,12 @@ export function render(report) {
   if (report.units && report.counts)
     return (
       report.units
-        .map((unit) => unit.stage.padEnd(18) + unit.directory)
+        .map(
+          (unit) =>
+            unit.stage.padEnd(18) +
+            unit.directory +
+            rangeNotice(unit.int_range),
+        )
         .join("\n") || "no workspaces"
     );
   if (report.results && Array.isArray(report.results))
@@ -398,7 +414,8 @@ export function render(report) {
         report.total +
         " match (" +
         groups +
-        ")",
+        ")" +
+        rangeNotice(report.int_range),
     ];
     if (report.mode === "fuzz")
       lines.push(report.added + " additional inputs outside the gate sample");
@@ -443,6 +460,7 @@ export function render(report) {
           r.path ? r.path + (r.line ? ":" + r.line : "") : null,
           r.name,
           r.abbreviated ? "(abbreviated)" : null,
+          r.restricted_integers ? "[restricted integer inputs]" : null,
         ]
           .filter(Boolean)
           .join("  "),
@@ -465,7 +483,10 @@ export function render(report) {
               "/" +
               report.verification.total +
               "  " +
-              report.verification.status,
+              report.verification.status +
+              (report.verification.restricted_integers
+                ? " [restricted integer inputs]"
+                : ""),
           ]
         : []),
       report.guidance,
@@ -518,7 +539,15 @@ export function render(report) {
     return [
       ...report.functions.map(
         (row) =>
-          row.stage.padEnd(15) + row.path + ":" + row.line + " " + row.name,
+          row.stage.padEnd(15) +
+          row.path +
+          ":" +
+          row.line +
+          " " +
+          row.name +
+          (row.evidence?.restricted_integers
+            ? " [restricted integer inputs]"
+            : ""),
       ),
       ...report.unhandled.map(
         (r) =>

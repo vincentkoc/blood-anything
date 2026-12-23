@@ -364,13 +364,16 @@ def main(argv=None):
         print(f"{len(report['candidates'])} candidates")
     elif "groups" in report:
         counts = ", ".join(f"{v} {k}" for k, v in report["groups"].items())
+        notice = ""
+        if report.get("int_range"):
+            low, high = cases.validate_range([], report["int_range"])
+            if (low, high) != cases.validate_range([], None):
+                notice = f" [integer inputs {low}..{high}]"
         print(
-            f"{args.command}: {status}  {report['matched']}/{report['total']} match ({counts})"
+            f"{args.command}: {status}  {report['matched']}/{report['total']} match ({counts}){notice}"
         )
         if "seed" in report:
             print(f"seed: {report['seed']}")
-        if report.get("int_range"):
-            print(f"integer inputs restricted to {report['int_range']}")
         if "first_violation" in report:
             print(json.dumps(report["first_violation"]))
         if "first_mismatch" in report:

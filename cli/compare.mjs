@@ -146,7 +146,7 @@ export function diagnose(dir, mode) {
     );
     await unchanged(target);
     if (first_violation) report.status = "FAIL";
-    return { ...report, mode, first_violation };
+    return { ...report, mode, int_range: target.int_range, first_violation };
   });
 }
 

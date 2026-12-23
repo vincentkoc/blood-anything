@@ -96,6 +96,7 @@ export function mutate([dir], flags = {}) {
   return {
     status: flags.strict && !clean ? "FAIL" : "OK",
     mode: "mutation",
+    int_range: target.int_range,
     trials,
     counts,
     detected,

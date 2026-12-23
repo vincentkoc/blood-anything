@@ -7,7 +7,7 @@ import { newDirectory, ensure, save, readJson } from "./system.mjs";
 import { sourceSnapshot } from "./dependencies.mjs";
 import { convert } from "./convert.mjs";
 import { approved, gate } from "./gate.mjs";
-import { settings } from "./probes.mjs";
+import { settings, rangeFlag } from "./probes.mjs";
 
 export function pin(manifest) {
   return {
@@ -159,6 +159,7 @@ export async function batch([file, root], flags = {}) {
       units: plan.units.map((unit, i) => ({
         started: Boolean(prior?.units[i].started),
         id: unit.id,
+        int_range: rangeFlag(manifest.units[i].flags["int-range"]),
         status: "PENDING",
         seed: unit.seed,
       })),

@@ -65,6 +65,7 @@ export async function bench(dir, flags = {}) {
   return {
     schema: 1,
     mode: "bench",
+    int_range: target.int_range,
     status: "PASS",
     language: target.language,
     source_runtime: report.runtime,

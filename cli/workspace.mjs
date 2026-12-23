@@ -24,6 +24,7 @@ import {
   inputDigest,
   samples,
   header,
+  restrictedIntegers,
   limits,
 } from "./contract.mjs";
 import { rangeFlag } from "./probes.mjs";
@@ -99,6 +100,13 @@ function guide(meta) {
     "Read the source at " +
       meta.source +
       " and review cases.json. Before recording, add cases on both sides of each branch.",
+    ...(restrictedIntegers(meta.int_range)
+      ? [
+          "Every integer input must stay in the inclusive range " +
+            meta.int_range.join("..") +
+            ".",
+        ]
+      : []),
     "Use `blood-anything brief .` to resume. Use `blood-anything record .` only after reviewing the source and fixtures.",
     "",
     "Implement `" +
@@ -219,6 +227,7 @@ export async function prepare(
       directory,
       calls: rows.length,
       signature: header(shape),
+      int_range: range,
       translation,
     },
   };
@@ -230,6 +239,7 @@ function readBridge(dir) {
     meta?.schema === 1 && meta.format === "blood-anything/node@1",
     "expected a Node bridge; create a new workspace for a different format",
   );
+  limits(meta.int_range, meta.types);
   return { meta, source: resolve(dir, meta.source) };
 }
 
@@ -324,6 +334,7 @@ export async function record(dir, trace) {
       directory: dir,
       calls: rows.length,
       signature: header(meta),
+      int_range: meta.int_range,
       translation: meta.translation,
     };
   });
