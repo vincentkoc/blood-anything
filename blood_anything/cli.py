@@ -120,6 +120,11 @@ def parser():
     )
     props.add_argument("directory", type=Path)
     props.add_argument("rules", type=Path)
+    export = commands.add_parser(
+        "export", help="copy the approved executable, contract and Node binding"
+    )
+    export.add_argument("directory", type=Path)
+    export.add_argument("destination", type=Path)
     call = commands.add_parser(
         "call", help="run the last passing binary on a JSON batch"
     )
@@ -239,6 +244,8 @@ def dispatch(args):
         )
     if args.command == "props":
         return properties.freeze(args.directory, args.rules)
+    if args.command == "export":
+        return runtime.export(args.directory, args.destination)
     if args.command == "call":
         return {
             "status": "OK",

@@ -15,3 +15,6 @@ blood-anything = "blood_anything.cli:main"
 
 [tool.setuptools]
 packages = ["blood_anything"]
+
+[tool.setuptools.package-data]
+blood_anything = ["binding.mjs"]

@@ -102,3 +102,28 @@ def bind(original, directory):
         return expected
 
     return invoke
+
+
+def export(directory, dest):
+    """Copy a tested executable and its public wire contract, never the cases."""
+    target, report = unit.approved(directory)
+    if dest.exists():
+        raise ValueError(f"{dest} already exists; choose a new directory")
+    binary = (target.runtime / "runner").read_bytes()
+    if unit.digest(binary) != report["binary_sha256"]:
+        raise ValueError("runner changed during export")
+    binding = Path(__file__).with_name("binding.mjs").read_bytes()
+    contract = {
+        "schema": 1,
+        "inputs": target.types,
+        "result": target.result,
+        "int_range": target.limits,
+        "binary_sha256": report["binary_sha256"],
+        "compiler": report["compiler"],
+        "gate_id": report["gate_id"],
+    }
+    dest.mkdir(mode=0o700, parents=True)
+    unit.write(dest / "runner", binary, executable=True)
+    unit.write(dest / "index.mjs", binding)
+    unit.save(dest / "contract.json", contract)
+    return {"status": "EXPORTED", "directory": str(dest), **contract}
