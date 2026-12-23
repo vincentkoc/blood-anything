@@ -28,6 +28,12 @@ const methods = {
     "end_with?": "ends_with",
     "include?": "contains",
   },
+  rust: {
+    starts_with: "starts_with",
+    ends_with: "ends_with",
+    contains: "contains",
+    replace: "replace",
+  },
   go: {
     HasPrefix: "starts_with",
     HasSuffix: "ends_with",
@@ -113,7 +119,8 @@ class Emitter {
 
   length(node, receiver) {
     if (receiver.type !== "str") reject(node, "expected a string");
-    if (this.lang === "go") return int(receiver.text + ".len().to_i64()");
+    if (["go", "rust"].includes(this.lang))
+      return int(receiver.text + ".len().to_i64()");
     return this.helper(js(this.lang) ? "utf16_units" : "code_points", [
       receiver.text,
     ]);
@@ -139,6 +146,25 @@ class Emitter {
       const raw = required(node, "object");
       if (required(node, "property").text !== "length") reject(node);
       return this.length(node, this.expression(raw, env));
+    } else if (this.lang === "rust" && fn?.type === "field_expression") {
+      receiver = required(fn, "value");
+      method = required(fn, "field").text;
+      if (
+        method === "count" &&
+        !nodes.length &&
+        receiver.type === "call_expression"
+      ) {
+        const inner = required(receiver, "function");
+        if (
+          inner.type === "field_expression" &&
+          required(inner, "field").text === "chars" &&
+          !kids(required(receiver, "arguments")).length
+        ) {
+          const text = this.expression(required(inner, "value"), env);
+          if (text.type === "str")
+            return this.helper("code_points", [text.text]);
+        }
+      }
     } else if (fn?.type === "identifier") {
       target = fn.text;
     } else if (this.lang === "go" && fn?.type === "selector_expression") {
@@ -160,6 +186,13 @@ class Emitter {
     const kinds = types.join(",");
     if (receiver) {
       const value = this.expression(receiver, env);
+      if (this.lang === "rust" && !args.length && value.type === "str") {
+        if (["clone", "to_owned", "to_string", "as_str"].includes(method))
+          return value;
+        if (method === "len") return this.length(node, value);
+        if (method === "is_empty")
+          return bool("(" + this.length(node, value).text + " == 0)");
+      }
       if (
         this.lang === "ruby" &&
         ["length", "size"].includes(method) &&
@@ -174,7 +207,9 @@ class Emitter {
       if (mapped === "replace") {
         if (
           kinds !== "str,str" ||
-          !["string", "interpreted_string_literal"].includes(nodes[0].type) ||
+          !["string", "interpreted_string_literal", "string_literal"].includes(
+            nodes[0].type,
+          ) ||
           !stringValue(nodes[0], this.lang)
         )
           reject(node, "replacement needs a nonempty literal search string");
@@ -245,6 +280,7 @@ class Emitter {
       case "false":
         return bool(node.type);
       case "string":
+      case "string_literal":
       case "interpreted_string_literal":
         return str(literal(stringValue(node, this.lang)));
       case "not_operator":
