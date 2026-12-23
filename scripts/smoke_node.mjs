@@ -10,6 +10,7 @@ import {
   readFileSync,
   rmSync,
   symlinkSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
@@ -152,6 +153,17 @@ try {
     JSON.parse(readFileSync(join(cwd, "cases.json"), "utf8")),
   );
   assert.equal(port.native_test_count, 1);
+  const challenge = run(["fuzz", "fast", "--count", "25", "--seed", "7"]);
+  assert.equal(challenge.added, 50);
+  assert.equal(challenge.matched, 153);
+  assert.equal(run(["drift", "fast"]).matched, 103);
+  writeFileSync(
+    join(cwd, "revision.mjs"),
+    readFileSync(join(cwd, "pricing.mjs"), "utf8").replace(">= 5000", "> 5000"),
+  );
+  const drift = run(["drift", "fast", "--source", "revision.mjs"], 1);
+  assert.equal(drift.status, "FAIL");
+  assert.deepEqual(drift.first_mismatch.args, [5000, false]);
   assert.equal(run(["canary", "fast"]).rejected, 103);
   assert.equal(run(["challenge", "fast", "cases.json"]).status, "PASS");
   assert.equal(
