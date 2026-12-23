@@ -1,3 +1,4 @@
+import { shadowMismatch } from "./incidents.mjs";
 import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
@@ -11,9 +12,11 @@ export { call };
 
 function warn(code) {
   process.emitWarning(
-    code === "BLOOD_SHADOW_MISMATCH"
-      ? "Blood shadow returned a different value"
-      : "Blood shadow could not check this call",
+    code === "BLOOD_SHADOW_SAVE_FAILED"
+      ? "Blood shadow mismatch could not be saved. Disable the route."
+      : code === "BLOOD_SHADOW_MISMATCH"
+        ? "Blood shadow returned a different value"
+        : "Blood shadow could not check this call",
     { code },
   );
 }
@@ -40,7 +43,7 @@ export async function bind(source, name, workspace, { onWarning = warn } = {}) {
     const setting = route(dir);
     if (setting.mode === "original") return original(...args);
     function candidate() {
-      const { target } = active(dir, setting);
+      const { target, report } = active(dir, setting);
       ensure(
         path === target.source &&
           target.function === name &&
@@ -52,13 +55,21 @@ export async function bind(source, name, workspace, { onWarning = warn } = {}) {
         isDeepStrictEqual(route(dir), setting),
         "route changed during call",
       );
-      return value;
+      return { value, report };
     }
-    if (setting.mode === "native") return candidate();
+    if (setting.mode === "native") return candidate().value;
     const expected = original(...args);
     let warning;
     try {
-      if (!Object.is(candidate(), expected)) warning = "BLOOD_SHADOW_MISMATCH";
+      const { value, report } = candidate();
+      if (!Object.is(value, expected)) {
+        warning = "BLOOD_SHADOW_MISMATCH";
+        try {
+          shadowMismatch(dir, report);
+        } catch {
+          warning = "BLOOD_SHADOW_SAVE_FAILED";
+        }
+      }
     } catch {
       warning = "BLOOD_SHADOW_ERROR";
     }

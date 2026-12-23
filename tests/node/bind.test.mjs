@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { bind, call } from "blood-anything";
 import { fixture } from "./fixture.mjs";
-import { gate } from "../../cli/gate.mjs";
+import { approved, gate } from "../../cli/gate.mjs";
 import { switchRoute } from "../../cli/route.mjs";
 
 test("a running JS consumer sees shadow, enable and rollback without patching the module", async (t) => {
@@ -63,4 +63,24 @@ test("a shadow mismatch returns the original answer and only reports a category"
   switchRoute(dir, "shadow");
   assert.equal(fee(34121), true);
   assert.deepEqual(warnings, [["BLOOD_SHADOW_MISMATCH"]]);
+  assert.throws(() => approved(dir), /shadow mismatch/);
+  assert.throws(() => switchRoute(dir, "native"), /shadow mismatch/);
+  const receipt = JSON.parse(readFileSync(join(dir, "gate.json")));
+  const incident = JSON.parse(
+    readFileSync(
+      join(dir, ".blood", "shadow-" + receipt.port_sha256 + ".json"),
+    ),
+  );
+  assert.deepEqual(incident, {
+    schema: 1,
+    kind: "shadow_mismatch",
+    gate_id: receipt.gate_id,
+  });
+  switchRoute(dir, "original");
+  assert.equal(fee(34121), true);
+  await assert.rejects(gate(dir, { seed: 71, count: 3 }), /shadow mismatch/);
+  writeFileSync(join(dir, "port.blood"), "pub fn port(x:i64)->bool{x>=0}");
+  assert.equal((await gate(dir, { seed: 71, count: 3 })).status, "PASS");
+  switchRoute(dir, "native");
+  assert.equal(fee(34121), true);
 });

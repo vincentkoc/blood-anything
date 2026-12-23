@@ -1,3 +1,4 @@
+import { checkShadow } from "./incidents.mjs";
 import { verifier, currentVerifier } from "./verifier.mjs";
 import {
   includeRegressions,
@@ -152,6 +153,7 @@ export function gate(dir, flags = {}) {
     try {
       start.verifier_id = verifier().verifier_id;
       const target = load(dir);
+      checkShadow(dir, target.hashes.port_sha256);
       const options = settings({
         ...flags,
         count: flags.count ?? Math.max(50, target.baseline.min_count),
@@ -227,6 +229,7 @@ export function approved(dir) {
   );
   const runtime = join(dir, ".blood");
   currentVerifier(report);
+  checkShadow(dir, report.port_sha256);
   const challengeFile = join(dir, "challenge.json");
   if (existsSync(challengeFile)) {
     const extra = readJson(challengeFile);
