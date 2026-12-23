@@ -65,6 +65,7 @@ export async function obligations([root = "."], flags = {}) {
       unresolved_imports: report.unresolved.length,
     },
     functions,
+    steps: report.steps,
     unhandled: report.unhandled,
     skipped: report.skipped,
     unresolved: report.unresolved,

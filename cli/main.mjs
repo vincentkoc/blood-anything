@@ -12,6 +12,7 @@ import { statusCommands } from "./status.mjs";
 import { setupCommands } from "./setup.mjs";
 import { projectCommands } from "./project.mjs";
 import { obligationCommands } from "./obligations.mjs";
+import { nextCommands } from "./next.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
 import { ensure, version } from "./system.mjs";
@@ -31,6 +32,7 @@ const commands = {
   ...setupCommands,
   ...projectCommands,
   ...obligationCommands,
+  ...nextCommands,
   doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
 };
 
@@ -123,6 +125,17 @@ export function render(report) {
     return lines.join("\n");
   }
   if (report.status === "ERROR") return "error: " + report.error;
+  if (report.recommendation) {
+    const r = report.recommendation;
+    return [
+      r.action + "  " + [r.path, r.function].filter(Boolean).join(" "),
+      r.reason,
+      r.cycle?.length ? "Review cycle: " + r.cycle.join(", ") : null,
+      r.argv?.map(quote).join(" "),
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }
   if (report.functions && report.unhandled) {
     const counts = report.counts;
     return [
