@@ -13,22 +13,35 @@ seed: 42
 
 ## Run a port
 
-Use Python 3.11+, [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19) with its bundled standard library, and Clang 16+ on `PATH`. Blood is pre-alpha. Other toolchain versions may change syntax or behavior. From the checkout, install with `uv tool install .` or `python3 -m pip install .` in a virtual environment. Run without installing by substituting `python3 -m blood_anything`.
+Use Python 3.11+, [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19) with its bundled standard library, and Clang 16+ on `PATH`. Blood is pre-alpha. Other toolchain versions may change syntax or behavior. From the checkout, install with `uv tool install '.[convert]'` or `python3 -m pip install '.[convert]'` in a virtual environment. Run without installing by substituting `python3 -m blood_anything`.
 
 ```sh
 blood-anything doctor
-blood-anything analyze examples
-blood-anything go examples/pricing.py shipping .ports/shipping \
+blood-anything plan examples
+blood-anything convert examples/pricing.py shipping .ports/shipping \
   --from-tests examples/exercise.py --seed 42
-# go: PASS  103/103 match (3 recorded, 50 fresh, 50 near)
+# convert: PASS  103/103 match (3 recorded, 50 fresh, 50 near)
 blood-anything call .ports/shipping examples/cases.json
 # results [795, 0, 0]
 blood-anything confidence .ports/shipping
+blood-anything library .ports/shipping packages/fees --name fees
 ```
 
-`go` builds a workspace, records real calls, drafts a simple Python expression, compiles it, and gates the native result. For other functions, supply `--port path/to/port.blood` or use the manual loop below. Each new recording needs a new directory. A failed gate leaves the workspace available for repair.
+`go` is an alias for `convert`. It records calls, translates supported syntax in five languages, compiles the port and checks the result. The [conversion guide](docs/conversion.md) explains the supported subset. For other functions, supply `--port path/to/port.blood` or use the manual loop below. Each new recording needs a new directory. A failed gate leaves the workspace available for repair.
 
 **Trusted local projects only.** The CLI executes modules, tests, builds and native programs without a sandbox. There is no model API or telemetry. Keep workspaces private. They contain source paths, inputs, answers and sometimes diagnostics. Use synthetic data for HTTP fixtures.
+
+## Use with an agent
+
+The [Blood Anything skill](skills/blood-anything/SKILL.md) lives in this repository. Install it into a project from an accessible checkout or with an account that can read the repository. The CLI and Blood toolchain are separate installs.
+
+```sh
+npx skills add /path/to/blood-anything --skill blood-anything --agent codex
+# Or use the GitHub source directly.
+npx skills add vincentkoc/blood-anything --skill blood-anything --agent codex
+```
+
+Try “Use $blood-anything to port shipping in pricing.py. Keep callers unchanged, build a standalone Blood library and report any missing cases.” Use `blood-anything brief DIR` to resume a conversion. A passing library export replays the approved inputs from a separate Blood consumer.
 
 ## Catch and repair the shipping bug
 
@@ -49,7 +62,7 @@ blood-anything status .ports
 
 `bridge` does not load the source. Review its starter cases or supply a JSON array of argument lists such as `[[4999,false],[7500,false],[0,true]]`. Omit `--port` for a typed stub and an agent brief in `PORT.md`. Implement `port` with no namespace or main. Leave the fixtures and original unchanged. The [agent skill](skills/blood-anything/SKILL.md) walks through the same process.
 
-Already have examples for an unannotated function? The original command still infers types by observing the calls.
+To implement an unannotated function by hand, record a set of calls to infer its signature.
 
 ```sh
 blood-anything record examples/pricing.mjs shipping examples/cases.json .ports/js
@@ -60,7 +73,7 @@ blood-anything gate .ports/js --json
 
 ## Source languages
 
-| Source | Runtime | Types for bridge and go |
+| Source | Runtime | Static types for bridge and convert |
 | --- | --- | --- |
 | Python | Python 3.11+ | Scalar annotations or `--types` |
 | JavaScript | Node 24+, named ESM exports | `--types 'i64,bool->i64'` |
@@ -69,10 +82,12 @@ blood-anything gate .ports/js --json
 | Go | Go 1.19+, standalone source file | Named parameters and one scalar return |
 
 ```sh
-blood-anything go examples/pricing.mts shipping .ports/ts --port examples/shipping.blood
-blood-anything go examples/pricing.rb shipping .ports/rb --types 'i64,bool->i64' --port examples/shipping.blood
-blood-anything go examples/pricing.go Shipping .ports/go --port examples/shipping.blood
+blood-anything convert examples/pricing.mts shipping .ports/ts
+blood-anything convert examples/pricing.rb shipping .ports/rb --types 'i64,bool->i64'
+blood-anything convert examples/pricing.go Shipping .ports/go
 ```
+
+The Python package has no required third-party dependencies. The `convert` extra adds the four non-Python source parsers. Omit it for manual ports or automatic Python conversion.
 
 The function contract covers synchronous calls of fixed positive arity, with one exact type per column and a single return type. Use booleans, UTF-8 strings without NUL inputs or signed 32-bit integers carried in Blood `i64`. For partial integer domains set `--int-range LOW HIGH` on `bridge` or `go`. The gate records the restriction and the bindings enforce it on every integer input. Exceptions, side effects, objects, floats and stateful behavior are outside this contract. Throws and unsupported probes block the check.
 
@@ -91,7 +106,8 @@ All commands support `--json` after the command name (after the operation for `a
 python3 -m unittest discover -v    # skips tests with missing runtimes
 python3 scripts/verify.py          # fails on missing tools or skipped tests
 blood-anything selftest            # 19 checks including planted bad ports
-python3 scripts/smoke.py           # requires an installed CLI and Python package
+python3 scripts/smoke.py           # uses an installed wheel with the convert extra
+python3 scripts/check_skill.py     # project-scoped installation in a temporary profile
 ```
 
 Run the smoke script with a virtual environment on `PATH` containing the installed wheel. It works in a fresh directory and tests failure, repair, cutover, rollback, export, the HTML example and a full CLI build.

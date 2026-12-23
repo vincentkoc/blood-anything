@@ -17,7 +17,7 @@ blood-anything bench .ports/fees --rounds 5
 
 `--from-tests` captures up to 10,000 synchronous calls in the main Python thread, preserving order and repeats. The script must call the exact top-level function in the recorded file. Captured results must agree with a fresh run of the original. Failed scripts, empty traces and unsupported values block recording. Use a script that exercises the function directly, without worker processes. The script runs from the current directory with its own directory available for imports.
 
-`--draft` supports a single Python return expression with positional arguments, boolean and integer constants, arithmetic with `+`, `-`, `*`, comparisons, boolean operators and conditional expressions. For more complex functions, omit the flag and implement the stub. Check integer overflow and string semantics by hand.
+Use `--draft` to preview [automatic translation](conversion.md) without running the project. For other functions, omit it and implement the generated signature. Check integer overflow and string semantics by hand.
 
 `bench` alternates original and native batches and excludes a warm-up pair. Every answer must match. Use `--cases FILE` for another workload. The medians include process startup and transport. Go observation also includes compilation. These numbers describe this batch driver. Measure the real application separately.
 
