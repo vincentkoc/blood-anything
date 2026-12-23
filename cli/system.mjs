@@ -118,6 +118,13 @@ export function run(
         " exited " +
         (child.signal ?? child.status) +
         (detail ? ": " + detail : ""),
+      {
+        cause: {
+          status: child.status,
+          stdout: child.stdout,
+          stderr: child.stderr,
+        },
+      },
     );
   }
   if (quiet && child.stderr.length)

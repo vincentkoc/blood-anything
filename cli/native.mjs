@@ -121,14 +121,38 @@ export function decode(stdout, count, result) {
   return values;
 }
 
+export class PortTrap extends Error {
+  constructor(detail, completed, args) {
+    super(
+      "native port trapped on input " + JSON.stringify(args) + ": " + detail,
+    );
+    this.completed = completed;
+    this.detail = detail;
+  }
+}
+
 export function replay(path, rows, result) {
   const data = rows.map((row) =>
     Object.fromEntries(row.map((v, i) => ["a" + i, v])),
   );
-  const output = run(path, [], {
-    input: JSON.stringify(data),
-    timeout: 15000,
-    quiet: true,
-  });
+  let output;
+  try {
+    output = run(path, [], {
+      input: JSON.stringify(data),
+      timeout: 15000,
+      quiet: true,
+    });
+  } catch (error) {
+    const child = error.cause;
+    const detail = child?.stderr
+      ?.toString()
+      .match(/^blood trap: [^\r\n]+/)?.[0];
+    if (child?.status !== 101 || !detail) throw error;
+    // The harness emits one complete line only after a call returns.
+    const count = child.stdout.reduce((n, byte) => n + (byte === 10), 0);
+    if (count >= rows.length || (child.stdout.length && !count)) throw error;
+    const completed = count ? decode(child.stdout, count, result) : [];
+    throw new PortTrap(detail, completed, rows[count]);
+  }
   return decode(output, rows.length, result);
 }

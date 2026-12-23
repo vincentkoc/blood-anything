@@ -73,19 +73,25 @@ export function publicSummary(receipt) {
     property_failure: violation,
   };
   if (mode === "gate") {
+    const trapped =
+      status === "FAIL" &&
+      receipt.repeatable === null &&
+      Boolean(receipt.first_trap) &&
+      count(receipt.unrun);
     ensure(
       count(receipt.native_test_count) &&
         Array.isArray(receipt.properties) &&
         count(receipt.distinct) &&
         receipt.distinct > 0 &&
         receipt.distinct <= total &&
-        receipt.repeatable === true,
+        (receipt.repeatable === true || trapped),
       "incomplete verification data",
     );
     Object.assign(summary, {
       distinct: receipt.distinct,
       native_tests: receipt.native_test_count,
       properties: receipt.properties.length,
+      ...(trapped ? { unrun: receipt.unrun } : {}),
       coverage:
         receipt.domain_size === receipt.distinct ? "finite domain" : "sampled",
     });

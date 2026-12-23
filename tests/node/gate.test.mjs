@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { gate, approved, stable } from "../../cli/gate.mjs";
 import { readJson, save } from "../../cli/system.mjs";
+import { summarize } from "../../cli/report.mjs";
 import { fixture, project } from "./fixture.mjs";
 import { prepare, record } from "../../cli/workspace.mjs";
 
@@ -100,4 +101,37 @@ test("a generated input that throws in the original appears in the error", async
     /original failed at case .* with input \["[^"]+"\]: too long/,
   );
   assert.equal(readJson(join(dir, "gate.json")).status, "ERROR");
+});
+
+test("a native trap fails the comparison with its input and the completed counts", async (t) => {
+  const { base, src, dir } = project(
+    t,
+    "export const fee = (s: string): boolean => s.length < 3;",
+  );
+  const cases = join(base, "cases.json");
+  save(cases, [["ab"], ["abc"], ["a"], ["abcd"]]);
+  await prepare([src, "fee", dir], { cases });
+  await record(dir);
+  writeFileSync(
+    join(dir, "port.blood"),
+    [
+      "pub fn port(a0: str) -> bool {",
+      "    assert a0.len() < 5",
+      "    a0.len() < 3",
+      "}",
+    ].join("\n"),
+  );
+  const report = await gate(dir, { seed: 42 });
+  assert.equal(report.status, "FAIL");
+  assert.deepEqual(report.first_trap.args, ["a🙂"]);
+  assert.match(
+    report.first_trap.trap,
+    /^blood trap: assertion_failed .*main\.blood:\d+$/,
+  );
+  assert.equal(report.matched_by_group.recorded, 4);
+  assert.equal(report.matched, report.total - 1);
+  assert.ok(report.unrun > 0);
+  assert.equal(report.repeatable, null);
+  assert.equal(summarize(dir).status, "FAIL");
+  assert.throws(() => approved(dir), /not passed/);
 });
