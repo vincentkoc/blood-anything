@@ -97,7 +97,9 @@ def compare(unit, command, count, seed):
         fresh, near = cases.generate(unit.rows, count, seed)
         if not fresh and not near and not all(t == "bool" for t in unit.types):
             raise ValueError("no held-out cases generated")
-        report.update(seed=seed, requested_per_group=count)
+        report.update(
+            seed=seed, requested_per_group=count, gate_id=secrets.token_hex(16)
+        )
     groups = {"recorded": len(unit.rows), "fresh": len(fresh), "near": len(near)}
     inputs = unit.rows + fresh + near
     with tempfile.TemporaryDirectory(prefix="blood-anything-") as tmp:

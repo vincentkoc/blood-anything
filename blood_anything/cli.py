@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import sources, workflow
+from . import cases, runtime, sources, workflow
 
 
 def parser():
@@ -44,6 +44,18 @@ def parser():
                 default=50,
                 help="up to N per held-out group (1–1000)",
             )
+    call = commands.add_parser(
+        "call", help="run the last passing binary on a JSON batch"
+    )
+    call.add_argument("directory", type=Path)
+    call.add_argument("cases", type=Path)
+    for cmd, help_text in [
+        ("shadow", "compare bound Python calls while returning original answers"),
+        ("enable", "switch bound Python calls to the gated binary"),
+        ("disable", "route bound calls back to the original"),
+    ]:
+        sub = commands.add_parser(cmd, help=help_text)
+        sub.add_argument("directory", type=Path)
     for sub in commands.choices.values():
         sub.add_argument("--json", action="store_true", help="machine-readable result")
     return p
@@ -64,6 +76,14 @@ def dispatch(args):
         return workflow.record(
             args.source, args.function, args.cases, args.directory, args.draft
         )
+    if args.command == "call":
+        return {
+            "status": "OK",
+            "results": runtime.call(args.directory, cases.load(args.cases)),
+        }
+    modes = {"shadow": "shadow", "enable": "native", "disable": "original"}
+    if args.command in modes:
+        return runtime.switch(args.directory, modes[args.command])
     return workflow.check(
         args.directory,
         args.command,
