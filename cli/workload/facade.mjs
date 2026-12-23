@@ -52,6 +52,11 @@ export function facadeHooks(files, observer) {
     resolve(specifier, context, nextResolve) {
       const result = nextResolve(specifier, context);
       const facade = mapped.get(result.url);
+      if (!facade && result.url.startsWith("file:"))
+        ensure(
+          !mapped.has(result.url.split(/[?#]/, 1)[0]),
+          "workload uses multiple module identities for a selected source",
+        );
       if (!facade || !context.parentURL || context.parentURL === facade)
         return result;
       return { ...result, url: facade, format: "module" };
