@@ -7,7 +7,7 @@ const require = createRequire(import.meta.url);
 const parsers = [
   "tree-sitter.js",
   "tree-sitter.wasm",
-  ...["python", "javascript", "typescript", "ruby", "go"].map(
+  ...["python", "javascript", "typescript", "ruby", "go", "rust"].map(
     (lang) => "tree-sitter-" + lang + ".wasm",
   ),
 ];

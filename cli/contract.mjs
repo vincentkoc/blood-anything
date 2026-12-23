@@ -1,3 +1,4 @@
+import { rustSignature } from "./rust/types.mjs";
 import { ensure, digest } from "./system.mjs";
 
 export const minimum = -2147483648;
@@ -20,6 +21,7 @@ export function typeName(annotation) {
 }
 
 export function signature(fn, explicit) {
+  const rust = fn.language === "rust" ? rustSignature(fn) : null;
   if (explicit !== undefined) {
     const parts = explicit.split("->");
     ensure(parts.length === 2, "use --types 'i64,bool->i64'");
@@ -28,8 +30,15 @@ export function signature(fn, explicit) {
       types.length === fn.params.length,
       "signature arity differs from source",
     );
-    return { types, result: typeName(parts[1]) };
+    const result = typeName(parts[1]);
+    if (rust)
+      ensure(
+        types.every((v, i) => v === rust.types[i]) && result === rust.result,
+        "signature differs from Rust source",
+      );
+    return rust ?? { types, result };
   }
+  if (rust) return rust;
   if (!fn.result || fn.params.some((p) => !p.type)) return null;
   return {
     types: fn.params.map((p) => typeName(p.type)),

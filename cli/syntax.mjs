@@ -14,6 +14,7 @@ const extensions = new Map(
     ".py": "python",
     ".rb": "ruby",
     ".go": "go",
+    ".rs": "rust",
   }),
 );
 const ignore = new Set([
@@ -135,6 +136,15 @@ function argumentsOf(node) {
     switch (p.type) {
       case "identifier":
         return [{ name: p.text }];
+      case "parameter": {
+        const name = field(p, "pattern");
+        if (
+          name?.type === "identifier" &&
+          !kids(p).some((n) => n.type === "mutable_specifier")
+        )
+          return [{ name: name.text, type }];
+        break;
+      }
       case "required_parameter": {
         const id = field(p, "pattern");
         if (id?.type === "identifier" && !field(p, "value"))
@@ -180,6 +190,20 @@ function* declarations(root, language) {
         )
       )
         yield [field(node, "name"), node];
+    } else if (language === "rust") {
+      if (
+        node.type !== "function_item" ||
+        kids(node).find((n) => n.type === "visibility_modifier")?.text !== "pub"
+      )
+        continue;
+      const restriction = field(node, "type_parameters")
+        ? "generic function"
+        : kids(node).some((n) => n.type === "function_modifiers")
+          ? "modified function"
+          : node.previousNamedSibling?.type === "attribute_item"
+            ? "attributed function"
+            : undefined;
+      yield [field(node, "name"), node, restriction];
     } else if (node.type === "decorated_definition") {
       const inner = field(node, "definition");
       if (inner?.type === "function_definition")
