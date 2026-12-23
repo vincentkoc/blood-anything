@@ -43,6 +43,7 @@ test("a real native test and stdin runner preserve line breaks and Unicode", () 
   };
   scratch((dir) => {
     const built = compilePort(dir, target, true);
+    assert.equal(built.testCount, 1);
     const rows = [["a\nb"], ["猫🙂"], ['"'], ["\u2028"], [""]];
     assert.deepEqual(replay(built.path, rows, target.result), rows.flat());
   });
@@ -56,5 +57,18 @@ test("a real native test and stdin runner preserve line breaks and Unicode", () 
         ),
       ),
     /blood exited/,
+  );
+});
+
+test("a test file without an executable test cannot count as evidence", () => {
+  const target = {
+    code: "pub fn port(x: i64) -> i64 { x }",
+    tests: "namespace replay\n// no assertions\n",
+    types: ["i64"],
+    result: "i64",
+  };
+  assert.throws(
+    () => scratch((dir) => compilePort(dir, target, true)),
+    /every native test|blood exited/,
   );
 });

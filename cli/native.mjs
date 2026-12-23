@@ -56,14 +56,33 @@ export function compile(dir, { entry, tests = false, name = "runner" } = {}) {
   const path = resolve(dir, name);
   const binary = readFileSync(path);
   ensure(binary.length > 0, "empty native executable");
+  let testCount = 0;
   if (tests) {
-    execute("test");
+    const report = JSON.parse(
+      run("blood", ["test", "--json", "--engine", "native"], {
+        cwd: dir,
+        timeout: 120000,
+        env: { ...process.env, BLOOD_NO_VERDICT_CACHE: "1" },
+      }),
+    );
+    ensure(
+      report.ok === true &&
+        report.exit_code === 0 &&
+        report.picked > 0 &&
+        report.picked === report.executed &&
+        report.executed === report.passed &&
+        ["cached", "skipped", "refused", "omitted", "failed"].every(
+          (k) => report[k] === 0,
+        ),
+      "expected every native test to run and pass",
+    );
+    testCount = report.passed;
     ensure(
       binary.equals(readFileSync(path)),
       "executable changed during native tests",
     );
   }
-  return { compiler, path, binary, binary_sha256: digest(binary) };
+  return { compiler, path, binary, binary_sha256: digest(binary), testCount };
 }
 
 export function compilePort(dir, target, test) {

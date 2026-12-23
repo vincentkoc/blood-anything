@@ -1,6 +1,7 @@
 """A fresh, typed, native Blood runner. Never link the source implementation."""
 
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -32,12 +33,13 @@ def harness(code, types, result, *, entry="port"):
     return re.sub(r"@(ARGS|CODE|FIELDS|ENTRY|RESULT)@", lambda m: parts[m[1]], template)
 
 
-def run(cmd, cwd, timeout, payload=b""):
+def run(cmd, cwd, timeout, payload=b"", *, env=None):
     p = subprocess.run(
         cmd,
         check=False,
         cwd=cwd,
         input=payload,
+        env=env,
         capture_output=True,
         timeout=timeout,
     )
@@ -82,3 +84,26 @@ def replay(directory, rows, result):
     if any(type(v) is not kind for v in values):
         raise ValueError(f"invalid output for {result}")
     return values
+
+
+def test_port(directory):
+    data = json.loads(
+        run(
+            ["blood", "test", "--json", "--engine", "native"],
+            directory,
+            120,
+            env={**os.environ, "BLOOD_NO_VERDICT_CACHE": "1"},
+        )
+    )
+    if not (
+        data["ok"] is True
+        and data["exit_code"] == 0
+        and data["picked"] > 0
+        and data["picked"] == data["executed"] == data["passed"]
+        and all(
+            data[key] == 0
+            for key in ("cached", "skipped", "refused", "omitted", "failed")
+        )
+    ):
+        raise ValueError("expected every native test to run and pass")
+    return data["passed"]

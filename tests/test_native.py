@@ -24,3 +24,31 @@ class RunnerTests(unittest.TestCase):
             run.return_value = output
             with self.subTest(output=output), self.assertRaises(ValueError):
                 native.replay(Path.cwd(), [[1]], "i64")
+
+    @patch("blood_anything.native.run")
+    def test_native_receipt_needs_a_real_pass(self, run):
+        data = dict(
+            ok=True,
+            exit_code=0,
+            picked=1,
+            executed=1,
+            passed=1,
+            cached=0,
+            skipped=0,
+            refused=0,
+            omitted=0,
+            failed=0,
+        )
+        run.return_value = json.dumps(data)
+        self.assertEqual(native.test_port(Path.cwd()), 1)
+        for changes in (
+            dict(picked=0, executed=0, passed=0),
+            dict(cached=1, executed=0),
+            dict(skipped=1),
+            dict(refused=1),
+            dict(omitted=1),
+            dict(failed=1),
+        ):
+            run.return_value = json.dumps({**data, **changes})
+            with self.assertRaisesRegex(ValueError, "every native test"):
+                native.test_port(Path.cwd())

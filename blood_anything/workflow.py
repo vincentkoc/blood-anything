@@ -145,7 +145,7 @@ def compare(unit, command, count, seed):
         if command == "gate":
             report["native_tests"] = unit.tests is not None
             if unit.tests is not None:
-                native.run(["blood", "test"], directory, 120)
+                report["native_test_count"] = native.test_port(directory)
         expected = sources.observe(unit.source, unit.name, inputs)
         if (
             result_type(expected, len(inputs)) != unit.result
