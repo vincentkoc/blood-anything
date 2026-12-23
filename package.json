@@ -1,0 +1,40 @@
+{
+  "name": "blood-anything",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Convert code to Blood and check native behavior against the original.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "blood-anything": "bin/blood-anything.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vincentkoc/blood-anything.git"
+  },
+  "files": [
+    "bin/",
+    "cli/",
+    "skills/blood-anything/",
+    "examples/",
+    "docs/",
+    "blood_anything/drivers/*.py",
+    "blood_anything/drivers/*.mjs",
+    "blood_anything/drivers/*.go.txt",
+    "blood_anything/drivers/*.rb",
+    "blood_anything/binding.mjs",
+    "blood_anything/drivers/*.blood.in"
+  ],
+  "scripts": {
+    "test": "node --test tests/node/*.test.mjs",
+    "format:check": "prettier --check bin cli tests/node package.json"
+  },
+  "dependencies": {
+    "@vscode/tree-sitter-wasm": "0.3.1"
+  },
+  "devDependencies": {
+    "prettier": "3.6.2"
+  }
+}

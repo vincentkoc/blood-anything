@@ -41,6 +41,24 @@ class Adapters(unittest.TestCase):
             "def echo(x); puts x; x; end",
         )
 
+    @unittest.skipUnless(shutil.which("ruby"), "requires Ruby")
+    def test_ruby_string_mutation_is_observable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "mutate.rb"
+            src.write_text("def f(x); x.replace('other'); 1; end")
+            with self.assertRaisesRegex(ValueError, "input mutation"):
+                sources.observe(src, "f", [["hello"]])
+
+    def test_stderr_is_an_effect_and_empty_success_is_not_an_answer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "f.py"
+            src.write_text("import sys\ndef f(s): print(s,file=sys.stderr); return s")
+            with self.assertRaisesRegex(ValueError, "stderr"):
+                sources.observe(src, "f", [["hello"]])
+            src.write_text("import sys\nsys.exit(0)")
+            with self.assertRaisesRegex(ValueError, "invalid observation output"):
+                sources.observe(src, "f", [["hello"]])
+
     @unittest.skipUnless(shutil.which("go"), "requires Go")
     def test_go(self):
         self.exercise(

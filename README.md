@@ -13,15 +13,29 @@ seed: 42
 {"group": "near", "args": [5000, false], "expected": 0, "actual": 795}
 ```
 
+## Install
+
+Use **Node 24+**. With Git access to this private repository, choose npx or Homebrew.
+
+```sh
+npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything --help
+
+brew tap vincentkoc/blood-anything https://github.com/vincentkoc/blood-anything.git
+brew install --HEAD vincentkoc/blood-anything/blood-anything
+```
+
+For native checks install [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19) with its matching `std-store` and Clang 16+ on `PATH`. The CLI bundles five parsers. JavaScript and TypeScript ports work without Python. See [installation](docs/install.md) for a local archive, a pinned revision and the optional Python SDK.
+
 ## Run a port
 
-Use Python 3.11+, [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19) with its bundled standard library, and Clang 16+ on `PATH`. Blood is pre-alpha. Other toolchain versions may change syntax or behavior. From the checkout, install with `uv tool install '.[convert]'` or `python3 -m pip install '.[convert]'` in a virtual environment. Run without installing by substituting `python3 -m blood_anything`.
+Run these commands from a checkout containing the examples. For a local development install, use `npm ci --ignore-scripts` and replace `blood-anything` with `node bin/blood-anything.mjs`.
 
 ```sh
 blood-anything doctor
 blood-anything plan examples
-blood-anything convert examples/pricing.py shipping .ports/shipping \
-  --from-tests examples/exercise.py --seed 42
+blood-anything convert examples/pricing.mjs shipping .ports/shipping \
+  --cases examples/cases.json --tests examples/port_tests.blood \
+  --props examples/properties.json --seed 42
 # convert: PASS  103/103 match (3 recorded, 50 fresh, 50 near)
 blood-anything call .ports/shipping examples/cases.json
 # results [795, 0, 0]
@@ -38,9 +52,10 @@ blood-anything library .ports/shipping packages/fees --name fees
 The [Blood Anything skill](skills/blood-anything/SKILL.md) lives in this repository. Install it into a project from an accessible checkout or with an account that can read the repository. The CLI and Blood toolchain are separate installs.
 
 ```sh
-npx skills add /path/to/blood-anything --skill blood-anything --agent codex
-# Or use the GitHub source directly.
-npx skills add vincentkoc/blood-anything --skill blood-anything --agent codex
+blood-anything setup --dry-run
+blood-anything setup
+# Or use the skills CLI from a local checkout.
+npx skills@1.12.2 add /path/to/blood-anything --skill blood-anything --agent codex --copy
 ```
 
 Try “Use $blood-anything to port shipping in pricing.py. Keep callers unchanged, build a standalone Blood library and report any missing cases.” Use `blood-anything brief DIR` to resume a conversion. A passing library export replays the approved inputs from a separate Blood consumer.
@@ -89,7 +104,7 @@ blood-anything convert examples/pricing.rb shipping .ports/rb --types 'i64,bool-
 blood-anything convert examples/pricing.go Shipping .ports/go
 ```
 
-The Python package has no required third-party dependencies. The `convert` extra adds the four non-Python source parsers. Omit it for manual ports or automatic Python conversion.
+For a Python workload, try `blood-anything convert examples/pricing.py shipping .ports/py --from-tests examples/exercise.py`. The optional Python SDK offers a separate entry point via `python3 -m blood_anything`. Keep each workspace on the frontend that created it.
 
 The function contract covers synchronous calls of fixed positive arity, with one exact type per column and a single return type. Use booleans, UTF-8 strings without NUL inputs or signed 32-bit integers carried in Blood `i64`. For partial integer domains set `--int-range LOW HIGH` on `bridge` or `go`. The gate records the restriction and the bindings enforce it on every integer input. Exceptions, side effects, objects, floats and stateful behavior are outside this contract. Throws and unsupported probes block the check.
 
@@ -105,13 +120,18 @@ All commands support `--json` after the command name (after the operation for `a
 ## Development
 
 ```sh
+npm ci --ignore-scripts
+npm test
+node scripts/smoke_node.mjs        # isolated installation and native export
 python3 -m unittest discover -v    # skips tests with missing runtimes
 python3 scripts/verify.py          # fails on missing tools or skipped tests
-blood-anything selftest            # 19 checks including planted bad ports
+python3 -m blood_anything selftest # 19 checks including planted bad ports
 python3 scripts/smoke.py           # uses an installed wheel with the convert extra
 python3 scripts/check_skill.py     # project-scoped installation in a temporary profile
 ```
 
 Run the smoke script with a virtual environment on `PATH` containing the installed wheel. It works in a fresh directory and tests failure, repair, cutover, rollback, export, the HTML example and a full CLI build.
+
+See [the migration checklist](docs/parity.md) and [verifier scenarios](docs/verifier.md) for coverage and open work.
 
 Inspired by [rust-anything](https://github.com/erkamyaman/rust-anything) and [lean-anything](https://github.com/saviorand/lean-anything). Independent implementation, unaffiliated with the Blood authors.

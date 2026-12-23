@@ -1,0 +1,217 @@
+import { randomBytes } from "node:crypto";
+import { limits, minimum, maximum, inputs } from "./contract.mjs";
+import { ensure } from "./system.mjs";
+
+export function integer(text, name, lo, hi) {
+  const n = Number(text);
+  ensure(
+    /^-?(0|[1-9]\d*)$/.test(String(text)) &&
+      Number.isSafeInteger(n) &&
+      !Object.is(n, -0) &&
+      n >= lo &&
+      n <= hi,
+    name + " must be an integer in [" + lo + ", " + hi + "]",
+  );
+  return n;
+}
+
+export function settings({
+  count = 50,
+  seed = randomBytes(4).readUInt32LE(),
+} = {}) {
+  return {
+    count: integer(count, "--count", 1, 1000),
+    seed: integer(seed, "--seed", minimum, 2 ** 32 - 1),
+  };
+}
+
+export function rangeFlag(value) {
+  if (value == null) return null;
+  const bounds = value
+    .split("..")
+    .map((n) => integer(n, "integer bound", minimum, maximum));
+  return limits(bounds);
+}
+
+function random(seed) {
+  let state = seed >>> 0;
+  return (n) => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), state | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4294967296) * n);
+  };
+}
+
+function shuffled(values, rnd) {
+  const order = Array.from(values);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = rnd(i + 1);
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order;
+}
+
+export function domainSize(types, range) {
+  if (types.includes("str")) return null;
+  const [lo, hi] = limits(range, types);
+  let size = 1;
+  for (const t of types) {
+    size *= t === "bool" ? 2 : hi - lo + 1;
+    if (!Number.isSafeInteger(size)) return null;
+  }
+  return size;
+}
+
+const chars = Array.from("0123456789abcxyzTU_!?$\n <>&'\"\\\t中é🙂");
+const edges = [
+  "",
+  "0",
+  "9",
+  "42",
+  " ",
+  "a",
+  "A",
+  "é",
+  "猫",
+  "🙂",
+  "a🙂",
+  "e\u0301",
+  '"\\\n',
+  "$",
+];
+
+export function lengthEdges(n) {
+  if (!Number.isInteger(n) || n < 0 || n > 1024) return [];
+  const out = new Set();
+  for (const m of [n, n - 1, n + 1]) {
+    if (m < 0) continue;
+    for (const ch of ["a", "é", "🙂"]) out.add(ch.repeat(m));
+    out.add("🙂".repeat(Math.floor(m / 2)) + "a".repeat(m % 2));
+    out.add("e\u0301".repeat(Math.floor(m / 2)) + "a".repeat(m % 2));
+  }
+  return [...out];
+}
+
+function* nearby(rows, types, hints, rnd, lo, hi, count) {
+  // Hints stay on one argument so another input cannot hide a boundary.
+  for (const [j, value] of hints) {
+    const changes =
+      typeof value === "number" && types[j] === "i64"
+        ? [value, value - 1, value + 1].filter((v) => lo <= v && v <= hi)
+        : typeof value === "string" && types[j] === "str"
+          ? [value]
+          : [];
+    for (const v of changes)
+      for (const row of rows.slice(0, 16)) yield row.with(j, v);
+  }
+  const order = shuffled(rows, rnd);
+  const maxDistance = types.includes("str")
+    ? count * 4 + 1
+    : Math.min(count * 4 + 1, Math.max(1, hi - lo));
+  let columns = types.map((_, i) => i);
+  for (let d = 1; d <= maxDistance && columns.length; d++) {
+    for (const row of order) {
+      for (const j of shuffled(columns, rnd)) {
+        const value = row[j];
+        if (types[j] === "bool") {
+          yield row.with(j, !value);
+        } else if (types[j] === "i64") {
+          if (value - d >= lo) yield row.with(j, value - d);
+          if (value + d <= hi) yield row.with(j, value + d);
+        } else {
+          const text = Array.from(value);
+          const pos = rnd(text.length + 1);
+          const ch = chars[rnd(chars.length)];
+          yield row.with(j, text.toSpliced(pos, 0, ch).join(""));
+          if (pos < text.length) {
+            yield row.with(j, text.toSpliced(pos, 1).join(""));
+            yield row.with(j, text.with(pos, ch).join(""));
+          }
+        }
+      }
+    }
+    columns = columns.filter((i) => types[i] !== "bool");
+  }
+}
+
+function* fresh(types, rnd, lo, hi, count, size) {
+  if (size !== null && size <= 10000) {
+    for (let k of shuffled(
+      Array.from({ length: size }, (_, i) => i),
+      rnd,
+    )) {
+      yield types.map((t) => {
+        const width = t === "bool" ? 2 : hi - lo + 1;
+        const value = k % width;
+        k = Math.floor(k / width);
+        return t === "bool" ? Boolean(value) : value + lo;
+      });
+    }
+    return;
+  }
+  const integers = Array.from(
+    new Set(
+      [lo, hi, -1, 0, 1, 9, 10, -10, 100, 1000].filter(
+        (x) => x >= lo && x <= hi,
+      ),
+    ),
+  );
+  const pools = types.map((t) =>
+    shuffled(
+      t === "i64" ? integers : t === "bool" ? [false, true] : edges,
+      rnd,
+    ),
+  );
+  for (let n = 0; n < 24 + count * 4; n++) {
+    yield types.map((t, j) => {
+      if (n < pools[j].length) return pools[j][n];
+      if (t === "bool") return Boolean(rnd(2));
+      if (t === "i64") return rnd(hi - lo + 1) + lo;
+      return Array.from(
+        { length: 1 + rnd(24) },
+        () => chars[rnd(chars.length)],
+      ).join("");
+    });
+  }
+}
+
+export function probes(rows, options, hints = [], range = null) {
+  const { seed, count } = settings(options);
+  const types = inputs(rows, null, range);
+  const [lo, hi] = limits(range, types);
+  const size = domainSize(types, range);
+  const rnd = random(seed);
+  const seen = new Set(rows.map((r) => JSON.stringify(r)));
+  function take(candidates) {
+    const group = [];
+    for (const row of candidates) {
+      const id = JSON.stringify(row);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      group.push(row);
+      if (group.length === count) break;
+    }
+    return group;
+  }
+  const near = take(nearby(rows, types, hints, rnd, lo, hi, count));
+  const generated = take(fresh(types, rnd, lo, hi, count, size));
+  ensure(
+    near.length + generated.length > 0 || seen.size === size,
+    "could not generate held-out inputs",
+  );
+  const calls = [...rows, ...generated, ...near];
+  const groups = {
+    recorded: rows.length,
+    fresh: generated.length,
+    near: near.length,
+  };
+  return {
+    calls,
+    groups,
+    domain_size: size,
+    distinct: seen.size,
+    seed,
+    requested_per_group: count,
+  };
+}

@@ -9,16 +9,22 @@ Only `gate DIR` publishes a runner for callers. It first marks `gate.json` as ru
 1. Validate the recording schema, argument matrix, result types, source digest and recorded input digest. Formatting changes to the cases JSON do not change its meaning.
 2. Reject unfinished stubs. A lexical screen flags obvious effects and foreign calls. Build a new typed runner in a private temporary directory, running `blood check`, `blood lint` and `blood build`. Tool errors block the check. Lint advice with a successful exit is allowed.
 3. When present, copy `port_tests.blood` beside the runner and run `blood test`. Use namespace `replay`. See [the shipping tests](../examples/port_tests.blood).
-4. Generate disjoint sets of fresh inputs and mutations of one recorded argument. Direct integer comparisons contribute thresholds and neighbors. Recognized string comparisons add literal, prefix and suffix probes. Length checks add bounded samples that distinguish bytes, code points and UTF-16 units. Reading these hints outside Python needs the optional parsers. `--count N` requests up to N per group, 1–1,000, default 50. Small domains can run out. Reports include actual counts, distinct inputs and the finite domain size when available.
-5. Run the original in a fresh process, check its baseline and return type, then repeat in reverse order with one duplicate call. This catches some order dependence. An exception or unusable answer blocks the entire check.
-6. Pass the inputs to the compiled executable on stdin. Require one typed answer per call. Compare exact values, report the first mismatch and retain up to ten mismatches in JSON. Evaluate frozen properties on the original and, if those pass, the port.
+4. Generate disjoint sets of fresh inputs and mutations of one recorded argument. Direct integer comparisons contribute thresholds and neighbors. Recognized string comparisons add literal, prefix and suffix probes. Length checks add bounded samples that distinguish bytes, code points and UTF-16 units. The Node CLI bundles all parsers. For the Python SDK install its `convert` extra for non-Python grammars. `--count N` requests up to N per group, 1–1,000, default 50. Small domains can run out. Reports include actual counts, distinct inputs and the finite domain size when available.
+5. Run the original in a fresh process, check its baseline and return type, then repeat in reverse order with duplicate calls. This catches some order dependence. An exception or unusable answer blocks the entire check.
+6. Pass the inputs to the compiled executable on stdin. Require one typed answer per call. Compare exact values, report the first mismatch and account for every comparison group. The Node CLI also repeats the native run in a different order. Evaluate frozen properties on the original and, if those pass, the port.
 7. Recheck the source, recording, cases, port, native tests and compiled binary for drift. Publish the passing executable under `.blood/runner` and the verdict in `gate.json`.
 
-`coverage DIR` describes recorded argument and result diversity. `confidence DIR` verifies the latest pass against the current files, reports the routing mode and calls out missing evidence. `status ROOT` checks one port or all immediate function workspaces. It exits 1 if any need work. Use a fresh gate in CI. A status check does not execute the original again.
+`coverage DIR` describes recorded argument and result diversity. `confidence DIR` verifies the latest pass against the current files, calls out missing evidence. `status ROOT` checks one port or all immediate function workspaces. It exits 1 if any need work. Use a fresh gate in CI. A status check does not execute the original again.
+
+## What the Node CLI pins
+
+`bridge.json` identifies the original and the local files resolved through supported imports. `record.json` adds the original runtime, input digest, recorded answers and frozen rules. `baseline.json` binds those two files and remembers the strongest successful probe budget and number of executed native tests. Removing tests or requesting fewer probes cannot renew approval. The default count automatically rises to the saved minimum.
+
+The gate requires a real, uncached native test run whenever `port_tests.blood` is present. The passing `.blood/probes.json` holds the exact private comparison rows and answers. A separate receipt ties the gate to that sequence, the implementation and the executable. A library export compiles its own package consumer and replays the same rows. Exports contain no recording files.
 
 ## Repair a failure
 
-Use the reported arguments, group and seed. Fix the port, rerun `diff`, rerun the failing seed with the same count, then try a fresh seed. Seed replay assumes the same code, Python and tools. To replace a baseline, create a new workspace and review the difference. Never bless a mismatch by changing the expected answer.
+Use the reported arguments, group and seed. Fix the port, rerun `diff`, rerun the failing seed with the same count, then try a fresh seed. Seed replay assumes the same code, frontend and tools. To replace a baseline, create a new workspace and review the difference. Never bless a mismatch by changing the expected answer.
 
 ## Freeze properties
 
@@ -37,4 +43,4 @@ The command checks the recorded answers and adds the rules once to `record.json`
 
 ## Limits
 
-The checks assume trusted code, a stable environment and a single writer. Fingerprints help find accidental changes. They do not authenticate a workspace supplied by someone else. Imports, runtime versions, toolchain binaries and environment variables are not locked. Discovery and the effect screen are heuristics. A successful test cannot rule out deliberate memorization, hidden dependencies or side effects. Review the implementation itself before enabling it.
+The checks assume trusted code, a stable environment and a single writer. Fingerprints help find accidental changes. They do not authenticate a workspace supplied by someone else. The Node gate checks its recorded runtime and local dependency snapshot. External packages, computed imports, toolchain binaries and environment variables remain outside that snapshot. The Python SDK uses a source-file fingerprint. Discovery and the effect screen are heuristics. A successful test cannot rule out deliberate memorization, hidden dependencies or side effects. Review the implementation itself before enabling it.

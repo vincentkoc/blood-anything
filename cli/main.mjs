@@ -1,0 +1,244 @@
+import { gateCommands } from "./gate.mjs";
+import { comparisonCommands } from "./compare.mjs";
+import { propertyCommands } from "./properties.mjs";
+import { workspaceCommands } from "./workspace.mjs";
+import { planCommands } from "./plan.mjs";
+import { analysisCommands } from "./analyze.mjs";
+import { convertCommands } from "./convert.mjs";
+import { deliverCommands } from "./deliver.mjs";
+import { libraryCommands } from "./library.mjs";
+import { confidenceCommands } from "./confidence.mjs";
+import { statusCommands } from "./status.mjs";
+import { setupCommands } from "./setup.mjs";
+import { parseArgs } from "node:util";
+import { doctor } from "./doctor.mjs";
+import { ensure, version } from "./system.mjs";
+
+const commands = {
+  ...analysisCommands,
+  ...workspaceCommands,
+  ...propertyCommands,
+  ...comparisonCommands,
+  ...gateCommands,
+  ...planCommands,
+  ...convertCommands,
+  ...deliverCommands,
+  ...libraryCommands,
+  ...confidenceCommands,
+  ...statusCommands,
+  ...setupCommands,
+  doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
+};
+
+function help(name) {
+  if (name) {
+    ensure(Object.hasOwn(commands, name), "unknown command: " + name);
+    const [usage, summary, flags] = commands[name];
+    return [
+      "blood-anything " + name + " " + usage + " [--json]",
+      summary,
+      ...Object.entries(flags).map(
+        ([option, spec]) =>
+          "  --" +
+          option +
+          (spec.type === "string" ? " VALUE" : "") +
+          "  " +
+          spec.description,
+      ),
+    ].join("\n");
+  }
+  return [
+    "Blood Anything " + version,
+    "Usage: blood-anything COMMAND [arguments] [--json]",
+    "",
+    ...Object.entries(commands).map(
+      ([key, [, summary]]) => "  " + key.padEnd(16) + summary,
+    ),
+    "",
+    "Run blood-anything COMMAND --help for details. Trusted local projects only.",
+  ].join("\n");
+}
+
+function quote(arg) {
+  return /^[a-zA-Z0-9_./-]+$/.test(arg)
+    ? arg
+    : "'" + arg.replaceAll("'", "'\\''") + "'";
+}
+
+export function render(report) {
+  if (report.stage)
+    return [
+      report.stage + "  " + report.directory,
+      report.reason,
+      report.next?.map(quote).join(" "),
+    ]
+      .filter(Boolean)
+      .join("\n");
+  if (report.units && report.counts)
+    return (
+      report.units
+        .map((unit) => unit.stage.padEnd(18) + unit.directory)
+        .join("\n") || "no workspaces"
+    );
+  if (report.results && Array.isArray(report.results))
+    return "results " + JSON.stringify(report.results);
+  if (report.gate && report.domain) {
+    return [
+      render(report.gate),
+      "domain: " + report.domain,
+      ...report.warnings.map((note) => "warning: " + note),
+    ].join("\n");
+  }
+  if (report.groups && typeof report.matched === "number") {
+    const verb = report.translation ? "convert" : report.mode;
+    const groups = Object.entries(report.groups)
+      .map(([group, n]) => n + " " + group)
+      .join(", ");
+    const lines = [
+      verb +
+        ": " +
+        report.status +
+        "  " +
+        report.matched +
+        "/" +
+        report.total +
+        " match (" +
+        groups +
+        ")",
+    ];
+    if (report.seed !== undefined)
+      lines.push(
+        "--seed " + report.seed + " --count " + report.requested_per_group,
+      );
+    if (report.first_mismatch)
+      lines.push(JSON.stringify(report.first_mismatch));
+    if (report.first_violation)
+      lines.push(JSON.stringify(report.first_violation));
+    if (report.directory) lines.push(report.directory);
+    for (const note of report.warnings ?? []) lines.push("warning: " + note);
+    return lines.join("\n");
+  }
+  if (report.status === "ERROR") return "error: " + report.error;
+  if (report.entries && report.counts) {
+    const lines = report.entries.map(
+      (e) =>
+        e.decision.padEnd(17) +
+        e.path +
+        ":" +
+        e.line +
+        " " +
+        e.name +
+        "  " +
+        e.reason,
+    );
+    const skipped = report.skipped.map(
+      (e) => "skipped          " + e.path + "  " + e.reason,
+    );
+    return [
+      ...lines,
+      ...skipped,
+      Object.entries(report.counts)
+        .map(([k, v]) => v + " " + k)
+        .join(", ") || "no candidates",
+    ].join("\n");
+  }
+  if (report.candidates) {
+    const lines = report.candidates.map(
+      (c) =>
+        c.path +
+        ":" +
+        c.line +
+        "  " +
+        c.name +
+        "(" +
+        c.params.join(", ") +
+        ")  " +
+        c.risks.join(", "),
+    );
+    return [
+      ...lines,
+      report.candidates.length +
+        " candidates, " +
+        report.skipped.length +
+        " skipped files",
+    ].join("\n");
+  }
+  if (report.checks && report.required) {
+    return Object.entries(report.checks)
+      .map(
+        ([name, info]) =>
+          (info.ok
+            ? "ok"
+            : report.required.includes(name)
+              ? "missing"
+              : "optional"
+          ).padEnd(10) +
+          name.padEnd(10) +
+          (info.version ?? "") +
+          " " +
+          (info.remedy ?? ""),
+      )
+      .join("\n");
+  }
+  return JSON.stringify(report, null, 2);
+}
+
+export async function main(argv) {
+  const json = argv.includes("--json");
+  let report;
+  try {
+    ensure(
+      Number(process.versions.node.split(".")[0]) >= 24,
+      "use Node 24 or later",
+    );
+    const [command, ...args] = argv;
+    if (
+      !command ||
+      ["--help", "-h", "help"].includes(command) ||
+      args.includes("--help") ||
+      args.includes("-h")
+    ) {
+      const topic =
+        command === "help"
+          ? args[0]
+          : command?.startsWith("-")
+            ? undefined
+            : command;
+      console.log(help(topic));
+      return 0;
+    }
+    if (["--version", "-V", "version"].includes(command)) {
+      console.log(json ? JSON.stringify({ status: "OK", version }) : version);
+      return 0;
+    }
+    ensure(Object.hasOwn(commands, command), "unknown command: " + command);
+    const [usage, , flags, action] = commands[command];
+    for (let i = 0; i < args.length; i++) {
+      if (args[i] === "--int-range") {
+        ensure(i + 2 < args.length, "--int-range expects LOW HIGH");
+        args.splice(i, 3, "--int-range=" + args[i + 1] + ".." + args[i + 2]);
+      } else if (args[i] === "--seed" && /^-\d+$/.test(args[i + 1])) {
+        args.splice(i, 2, "--seed=" + args[i + 1]);
+      }
+    }
+    const { positionals, values } = parseArgs({
+      args,
+      allowPositionals: true,
+      strict: true,
+      options: { ...flags, json: { type: "boolean" } },
+    });
+    const fields = usage.split(" ").filter(Boolean);
+    ensure(
+      positionals.length >= fields.filter((v) => !v.startsWith("[")).length &&
+        positionals.length <= fields.length,
+      "usage: blood-anything " + command + " " + usage,
+    );
+    report = await action(positionals, values, command);
+  } catch (error) {
+    report = { status: "ERROR", error: error.message };
+  }
+  if (json) console.log(JSON.stringify(report));
+  else if (report.status === "ERROR") console.error(render(report));
+  else console.log(render(report));
+  return { FAIL: 1, ERROR: 2, MISSING: 2 }[report.status] ?? 0;
+}

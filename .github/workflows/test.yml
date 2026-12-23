@@ -1,7 +1,9 @@
 name: Test Blood ports
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -48,6 +50,18 @@ jobs:
           echo "$SHA256  release.tgz" | shasum -a 256 -c -
           tar xzf release.tgz
           echo "$PWD" >> "$GITHUB_PATH"
+      - name: Check locked Node CLI and npx from the packed archive
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run format:check
+          npm test
+          node scripts/smoke_node.mjs
+      - name: Install and exercise the Homebrew formula in a temporary prefix
+        if: runner.os == 'macOS'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_ANALYTICS: "1"
+        run: brew ruby scripts/test_formula.rb "$(command -v blood)"
       - name: Check tools, formatting and tests
         run: |
           python -m pip install ruff==0.17.8 '.[convert]'

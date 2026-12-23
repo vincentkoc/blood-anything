@@ -1,0 +1,87 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, writeFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { gate, approved, stable } from "../../cli/gate.mjs";
+import { readJson, save } from "../../cli/system.mjs";
+import { fixture, project } from "./fixture.mjs";
+import { prepare, record } from "../../cli/workspace.mjs";
+
+test("a real approval binds every file including the exact held-out calls", async (t) => {
+  const { dir } = await fixture(t);
+  const report = await gate(dir, { seed: 42, count: 5 });
+  assert.equal(report.status, "PASS");
+  assert.equal(report.total, report.groups.recorded + 10);
+  assert.equal(report.matched, report.total);
+  assert.equal(approved(dir).report.gate_id, report.gate_id);
+  for (const file of [
+    ".writer",
+    "gate.json",
+    "port.blood",
+    ".blood/runner",
+    ".blood/approval.json",
+    ".blood/probes.json",
+    "port_tests.blood",
+  ]) {
+    const path = join(dir, file);
+    if ([".writer", "port_tests.blood"].includes(file)) {
+      writeFileSync(path, "// changed");
+      assert.throws(() => approved(dir));
+      rmSync(path);
+    } else {
+      const data = readFileSync(path);
+      writeFileSync(
+        path,
+        file === "gate.json"
+          ? JSON.stringify({ ...report, matched: 0 })
+          : "changed",
+      );
+      assert.throws(() => approved(dir));
+      writeFileSync(path, data);
+    }
+  }
+  assert.equal(approved(dir).calls.length, report.total);
+  await assert.rejects(gate(dir, { count: 0 }), /--count/);
+  assert.equal(readJson(join(dir, "gate.json")).status, "ERROR");
+  assert.throws(() => approved(dir), /not passed/);
+  save(join(dir, "gate.json"), { status: "RUNNING" });
+  assert.throws(() => approved(dir), /not passed/);
+});
+
+test("a port passing the recording still fails exactly at a held-out boundary", async (t) => {
+  const { dir } = await fixture(
+    t,
+    "export const fee=(n:number):boolean=>n>=5000;",
+  );
+  const path = join(dir, "port.blood");
+  const right = readFileSync(path, "utf8");
+  writeFileSync(path, "pub fn port(x: i64) -> bool { x > 5000 }\n");
+  const opts = { seed: 9, count: 8 };
+  const report = await gate(dir, opts);
+  assert.equal(report.status, "FAIL");
+  assert.deepEqual(report.first_mismatch.args, [5000]);
+  assert.equal(report.matched_by_group.recorded, report.groups.recorded);
+  assert.throws(() => approved(dir), /not passed/);
+  writeFileSync(path, right);
+  const pass = await gate(dir, opts);
+  assert.equal(pass.status, "PASS");
+  assert.equal(pass.probes_sha256, report.probes_sha256);
+  writeFileSync(path, "TODO_PORT");
+  await assert.rejects(gate(dir, opts), /implement/);
+  writeFileSync(path, right);
+  assert.throws(() => approved(dir), /not passed/);
+});
+
+test("stateful original fails before a comparison can pass", async (t) => {
+  const { src, dir } = project(
+    t,
+    "let i=0; export function fee(n:number):boolean{ return ++i===1 }",
+  );
+  await prepare([src, "fee", dir]);
+  await record(dir);
+  await assert.rejects(gate(dir, { count: 3 }), /order-dependent/);
+  assert.throws(
+    () => stable(() => [true, false, false], [[1]], [true], "native port"),
+    /native port is order-dependent/,
+  );
+});

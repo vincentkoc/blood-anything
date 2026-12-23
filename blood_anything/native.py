@@ -1,6 +1,7 @@
 """A fresh, typed, native Blood runner. Never link the source implementation."""
 
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -21,35 +22,24 @@ def signature(types, result):
 def harness(code, types, result, *, entry="port"):
     fields = "\n".join(f"    a{i}: {t}" for i, t in enumerate(types))
     args = ", ".join(f"row.a{i}" for i in range(len(types)))
-    return f"""namespace replay
-
-{code}
-
-@derive(std.Json)
-priv struct Row {{
-{fields}
-}}
-
-pub fn main() needs {{ std.sys.Stdio }} fails {{ std.sys.IoError, std.Malformed, std.json.Bad }} {{
-    let buf = std.bytes.Bytes.new()
-    while std.sys.Stdio.read_in(mut buf)? > 0 {{}}
-    let text = buf.to_str()?
-    let rows: Vec<Row> = std.json.decode(text)?
-    for row in rows {{
-        let result: {result} = {entry}({args})
-        std.sys.Stdio.write_out(std.json.encode(result))?
-        std.sys.Stdio.write_out("\\n")?
-    }}
-}}
-"""
+    template = (Path(__file__).with_name("drivers") / "runner.blood.in").read_text()
+    parts = {
+        "ARGS": args,
+        "CODE": code,
+        "FIELDS": fields,
+        "ENTRY": entry,
+        "RESULT": result,
+    }
+    return re.sub(r"@(ARGS|CODE|FIELDS|ENTRY|RESULT)@", lambda m: parts[m[1]], template)
 
 
-def run(cmd, cwd, timeout, payload=b""):
+def run(cmd, cwd, timeout, payload=b"", *, env=None):
     p = subprocess.run(
         cmd,
         check=False,
         cwd=cwd,
         input=payload,
+        env=env,
         capture_output=True,
         timeout=timeout,
     )
@@ -94,3 +84,39 @@ def replay(directory, rows, result):
     if any(type(v) is not kind for v in values):
         raise ValueError(f"invalid output for {result}")
     return values
+
+
+def test_port(directory):
+    data = json.loads(
+        run(
+            ["blood", "test", "--json", "--engine", "native"],
+            directory,
+            120,
+            env={**os.environ, "BLOOD_NO_VERDICT_CACHE": "1"},
+        )
+    )
+    counts = (
+        "exit_code",
+        "picked",
+        "executed",
+        "passed",
+        "cached",
+        "skipped",
+        "refused",
+        "omitted",
+        "failed",
+    )
+    if not (
+        isinstance(data, dict)
+        and data.get("ok") is True
+        and all(type(data.get(key)) is int for key in counts)
+        and data["exit_code"] == 0
+        and data["picked"] > 0
+        and data["picked"] == data["executed"] == data["passed"]
+        and all(
+            data[key] == 0
+            for key in ("cached", "skipped", "refused", "omitted", "failed")
+        )
+    ):
+        raise ValueError("expected every native test to run and pass")
+    return data["passed"]
