@@ -103,7 +103,7 @@ class Emitter {
             left.text,
             right.text,
           ]);
-        if (this.lang === "go" || (js(this.lang) && op === "%"))
+        if (["rust", "go"].includes(this.lang) || (js(this.lang) && op === "%"))
           return int(join(op));
         reject(node, "fractional division");
       }
@@ -236,8 +236,11 @@ class Emitter {
       }
       case "integer":
       case "number":
+      case "integer_literal":
       case "int_literal":
         return int(String(numberValue(node)));
+      case "boolean_literal":
+        return bool(node.text);
       case "true":
       case "false":
         return bool(node.type);
@@ -249,7 +252,11 @@ class Emitter {
       case "unary_expression":
       case "unary": {
         const op =
-          node.type === "not_operator" ? "!" : required(node, "operator").text;
+          node.type === "not_operator"
+            ? "!"
+            : this.lang === "rust"
+              ? node.firstChild.text
+              : required(node, "operator").text;
         const child = only(node);
         if (op === "-" && child.text === "2147483648")
           return int("-2147483648");
@@ -279,6 +286,17 @@ class Emitter {
           parts.length === 1 ? parts[0] : "(" + parts.join(" && ") + ")",
         );
       }
+      case "type_cast_expression": {
+        const value = emit(required(node, "value"));
+        if (
+          this.lang !== "rust" ||
+          value.type !== "i64" ||
+          required(node, "type").text !== "i64"
+        )
+          reject(node, "only widening integer casts are supported");
+        return value;
+      }
+      case "if_expression":
       case "conditional_expression":
       case "conditional":
       case "ternary_expression": {
@@ -288,9 +306,14 @@ class Emitter {
             : ["consequence", "condition", "alternative"].map((k) =>
                 required(node, k),
               );
-        const a = emit(yes),
+        const branch = (n) =>
+          node.type === "if_expression" &&
+          ["block", "else_clause"].includes(n.type)
+            ? branch(only(n))
+            : emit(n);
+        const a = branch(yes),
           condition = emit(test),
-          b = emit(no);
+          b = branch(no);
         if (condition.type !== "bool" || a.type !== b.type)
           reject(node, "incompatible conditional");
         return val(
@@ -349,12 +372,20 @@ class Emitter {
       )
         continue;
       if (
-        ["lexical_declaration", "short_var_declaration", "assignment"].includes(
-          stmt.type,
-        )
+        [
+          "lexical_declaration",
+          "short_var_declaration",
+          "assignment",
+          "let_declaration",
+        ].includes(stmt.type)
       ) {
         let name, rhs;
-        if (stmt.type === "lexical_declaration") {
+        if (stmt.type === "let_declaration") {
+          if (kids(stmt).some((n) => n.type === "mutable_specifier"))
+            reject(stmt, "mutable local");
+          name = required(stmt, "pattern");
+          rhs = required(stmt, "value");
+        } else if (stmt.type === "lexical_declaration") {
           const binding = only(stmt);
           name = required(binding, "name");
           rhs = required(binding, "value");
@@ -374,9 +405,14 @@ class Emitter {
         continue;
       }
       if (
-        ["if", "if_statement", "if_modifier", "elsif", "elif_clause"].includes(
-          stmt.type,
-        )
+        [
+          "if",
+          "if_expression",
+          "if_statement",
+          "if_modifier",
+          "elsif",
+          "elif_clause",
+        ].includes(stmt.type)
       ) {
         if (
           field(stmt, "initializer") ||
@@ -408,7 +444,11 @@ class Emitter {
         output.push(indent + "}");
         continue;
       }
-      const returning = ["return", "return_statement"].includes(stmt.type);
+      const returning = [
+        "return",
+        "return_statement",
+        "return_expression",
+      ].includes(stmt.type);
       if (!returning && !(last && implicit)) reject(stmt);
       if (!last) reject(stmt, "unreachable statement after return");
       const value = this.expression(returning ? only(stmt) : stmt, env);
@@ -431,7 +471,7 @@ class Emitter {
     );
     this.active.add(fn.name);
     const implicit =
-      this.lang === "ruby" ||
+      ["ruby", "rust"].includes(this.lang) ||
       (fn.node.type === "arrow_function" && fn.body.type !== "statement_block");
     const code = this.block(fn.body, env, contract.result, 1, implicit);
     this.active.delete(fn.name);

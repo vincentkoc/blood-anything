@@ -8,7 +8,7 @@ import { root } from "../../cli/system.mjs";
 import { project } from "./fixture.mjs";
 
 const example = (name) => join(root, "examples", name);
-for (const ext of ["mjs", "mts", "py", "go", "rb"]) {
+for (const ext of ["mjs", "mts", "py", "go", "rb", "rs"]) {
   test(
     "convert, compile and gate the shipped " + ext + " source",
     async (t) => {
