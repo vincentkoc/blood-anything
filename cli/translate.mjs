@@ -1,4 +1,8 @@
-import { constructorValue, propagate } from "./rust/variants.mjs";
+import {
+  constructorValue,
+  propagate,
+  variantMethod,
+} from "./rust/variants.mjs";
 import { rustMatch } from "./rust/match.mjs";
 import { header, typeName, signature } from "./contract.mjs";
 import { field, js, kids, select } from "./syntax.mjs";
@@ -188,6 +192,10 @@ class Emitter {
     const kinds = types.join(",");
     if (receiver) {
       const value = this.expression(receiver, env);
+      if (this.lang === "rust") {
+        const called = variantMethod(node, value, method, nodes, args);
+        if (called) return called;
+      }
       if (this.lang === "rust" && !args.length && value.type === "str") {
         if (["clone", "to_owned", "to_string", "as_str"].includes(method))
           return value;
