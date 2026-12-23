@@ -30,9 +30,9 @@
   ],
   "scripts": {
     "test": "node --test tests/node/*.test.mjs",
-    "docs:check": "node scripts/command_reference.mjs",
+    "docs:check": "node scripts/command_reference.mjs && node --test scripts/check_guides.test.mjs && node scripts/check_guides.mjs",
     "test:types": "tsc --strict --noEmit --target es2022 --module nodenext tests/node/binding.types.mts",
-    "format:check": "prettier --check bin cli tests/node package.json"
+    "format:check": "prettier --check bin cli tests/node scripts/*.mjs package.json"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.6.0",

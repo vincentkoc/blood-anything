@@ -39,7 +39,7 @@ blood-anything fuzz .ports/inventory/reserve --seed 84 --count 100
 blood-anything library .ports/inventory/reserve .ports/stock --name stock
 ```
 
-The manifest builds three ports with eight common recorded inputs. The `reserve` gate also checks two native tests and [five predicates](../examples/rust/inventory/rules.json). For `[-1,0,false]` expect `{"err":"missing stock"}`, `false` and `"missing stock"` from the three workspaces `reserve`, `availability` and `reason`. Change `[20,11,false]` to `[20,11,true]` and the reservation changes from `{"err":"quota"}` to `{"ok":9}`. The [integration test](../tests/node/rust-inventory.test.mjs) compares these projections on all 108 calls from the reservation gate.
+The manifest builds three ports with eight common recorded inputs. The `reserve` gate also checks two native tests and [five predicates](../examples/rust/inventory/rules.json). For `[-1,0,false]` expect `{"err":"missing stock"}`, `false` and `"missing stock"` from the three workspaces `reserve`, `availability` and `reason`. Change `[20,11,false]` to `[20,11,true]` and the reservation changes from `{"err":"quota"}` to `{"ok":9}`. The [integration test](https://github.com/vincentkoc/blood-anything/blob/09115d93c6acf9d91a5a2e7bc24aa8052c9a0446/tests/node/rust-inventory.test.mjs) compares these projections on all 108 calls from the reservation gate.
 
 ### Expressions that carry a failure
 

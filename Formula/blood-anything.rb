@@ -38,7 +38,7 @@ class BloodAnything < Formula
 
   def install
     system "npm", "ci", "--ignore-scripts", "--omit=dev", "--no-fund", "--no-audit"
-    libexec.install "package.json", "node_modules", "bin", "cli", "skills", "examples", "docs"
+    libexec.install "package.json", "README.md", "node_modules", "bin", "cli", "skills", "examples", "docs"
     (libexec/"blood_anything").install "blood_anything/drivers", "blood_anything/binding.mjs"
     resource("blood").stage(libexec/"toolchain")
     paths = [libexec/"toolchain", HOMEBREW_PREFIX/"opt/node/bin"]

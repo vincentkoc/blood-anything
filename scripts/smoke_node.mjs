@@ -74,6 +74,10 @@ try {
       invoke("npx", ["--no-install", "blood-anything", "--version"]),
       packed.version,
     );
+    invoke(process.execPath, [
+      join(repo, "scripts/check_guides.mjs"),
+      join(cwd, "node_modules", "blood-anything"),
+    ]);
     binary = join(cwd, "node_modules", ".bin", "blood-anything");
   }
   const tools = join(cwd, "tools");
