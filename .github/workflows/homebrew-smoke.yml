@@ -1,0 +1,106 @@
+name: Verify public Homebrew installation
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  public-tap:
+    runs-on: macos-15
+    timeout-minutes: 20
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_ANALYTICS: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      HOMEBREW_NO_ENV_HINTS: "1"
+      GIT_CONFIG_NOSYSTEM: "1"
+      GIT_CONFIG_GLOBAL: /dev/null
+      GIT_TERMINAL_PROMPT: "0"
+      GIT_ASKPASS: /usr/bin/false
+      EXPECTED_TAP_SHA: ${{ github.sha }}
+      RELEASE_COMMIT: c850e3a01e4046e255bf24ba5dc1a4551f109796
+      SOURCE_SHA256: 656867a1f171d0f8dbca538b4716a3e4ca388a12adedb9f1726fbdecfa2dc8cc
+    steps:
+      - name: Install and exercise the public stable formula
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset FORCE_COLOR NO_COLOR
+          test "$(uname -m)" = arm64
+          test "${GITHUB_REPOSITORY}" = vincentkoc/blood-anything
+          test "${GITHUB_REF}" = refs/heads/main
+          curl -q --fail --silent --show-error https://api.github.com/repos/vincentkoc/blood-anything \
+            | jq -e '.private == false and .default_branch == "main"'
+          repository=https://github.com/vincentkoc/blood-anything.git
+          formula=vincentkoc/blood-anything/blood-anything
+          source_url=https://github.com/vincentkoc/blood-anything/releases/download/v0.1.0/blood-anything-0.1.0-source.tar.gz
+          taps=$(brew tap)
+          if printf '%s\n' "$taps" | grep -Fxq vincentkoc/blood-anything; then
+            echo "Unexpected pre-existing tap"
+            exit 1
+          fi
+          test ! -e "$(brew --cellar)/blood-anything"
+          test ! -L "$(brew --cellar)/blood-anything"
+          if command -v blood-anything >/dev/null 2>&1; then
+            echo "Unexpected pre-existing blood-anything executable"
+            exit 1
+          fi
+          if command -v blood >/dev/null 2>&1; then
+            echo "Unexpected global Blood compiler"
+            exit 1
+          fi
+          remote_main=$(git -c credential.helper= -c http.extraHeader= ls-remote "$repository" refs/heads/main)
+          test "$(printf '%s\n' "$remote_main" | cut -f1)" = "$EXPECTED_TAP_SHA"
+          release_tag=$(git -c credential.helper= -c http.extraHeader= ls-remote "$repository" 'refs/tags/v0.1.0^{}')
+          test "$(printf '%s\n' "$release_tag" | cut -f1)" = "$RELEASE_COMMIT"
+
+          brew tap vincentkoc/blood-anything "$repository"
+          tap_path=$(brew --repository vincentkoc/blood-anything)
+          test "$(git -C "$tap_path" remote get-url origin)" = "$repository"
+          test "$(git -C "$tap_path" rev-parse HEAD)" = "$EXPECTED_TAP_SHA"
+          test -z "$(git -C "$tap_path" status --porcelain)"
+          export FORMULA_PATH="$tap_path/Formula/blood-anything.rb" SOURCE_URL="$source_url"
+          python3 - <<'PY'
+          import os, pathlib, re
+          source = pathlib.Path(os.environ["FORMULA_PATH"]).read_text()
+          match = re.search(r'^  url "([^"]+)"\n  version "([^"]+)"\n  sha256 "([a-f0-9]{64})"$', source, re.M)
+          assert match, "missing stable formula pins"
+          assert match.groups() == (os.environ["SOURCE_URL"], "0.1.0", os.environ["SOURCE_SHA256"])
+          PY
+          if brew help trust >/dev/null 2>&1; then
+            brew trust --formula "$formula"
+          fi
+          brew info --json=v2 --formula "$formula" > "$RUNNER_TEMP/formula-before.json"
+          jq -e --arg url "$source_url" --arg sha "$SOURCE_SHA256" \
+            '.formulae | length == 1' "$RUNNER_TEMP/formula-before.json"
+          jq -e --arg url "$source_url" --arg sha "$SOURCE_SHA256" \
+            '.formulae[0] | .versions.stable == "0.1.0" and .urls.stable.url == $url and .urls.stable.checksum == $sha and (.installed | length == 0)' \
+            "$RUNNER_TEMP/formula-before.json"
+          brew install --formula "$formula"
+          brew test "$formula"
+          prefix=$(brew --prefix "$formula")
+          test "$(realpath "$prefix")" = "$(brew --cellar)/blood-anything/0.1.0"
+          test -x "$prefix/bin/blood-anything"
+          installed_command=$(command -v blood-anything)
+          test "$(realpath "$installed_command")" = "$(realpath "$prefix")/bin/blood-anything"
+          test -x "$prefix/libexec/toolchain/blood"
+          test -f "$prefix/libexec/toolchain/std-store/sysroot.k2"
+          test ! -e "$(brew --prefix)/bin/blood"
+          if command -v blood >/dev/null 2>&1; then
+            echo "Unexpected global Blood compiler"
+            exit 1
+          fi
+          test "$(blood-anything --version)" = 0.1.0
+          brew info --json=v2 --formula "$formula" > "$RUNNER_TEMP/formula-after.json"
+          jq -e '.formulae[0].installed | length == 1 and .[0].version == "0.1.0"' "$RUNNER_TEMP/formula-after.json"
+          consumer=$(mktemp -d "$RUNNER_TEMP/blood-consumer.XXXXXXXX")
+          cd "$consumer"
+          "$prefix/bin/blood-anything" doctor --build --language javascript --json > doctor.json
+          jq -e '.status == "OK" and .checks.native.tests == 1 and .checks.native.matched == 2 and .checks.source.matched == 3' doctor.json
+          "$prefix/bin/blood-anything" demo shipping --json > demo.json
+          jq -e '.status == "PASS" and .matched == 103 and .consumer_matches == 103 and .tests == 1 and .properties == 2' demo.json
+          client_result=$("$(brew --prefix node)/bin/node" shipping/check.mjs)
+          printf '%s\n' "$client_result"
+          test "$client_result" = "Shipping boundary verified."
+          test "$(git -C "$tap_path" rev-parse HEAD)" = "$EXPECTED_TAP_SHA"

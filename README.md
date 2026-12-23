@@ -23,12 +23,12 @@ Blood Anything runs both versions on new inputs, including amounts close to the 
 Use npx for a trial or Homebrew for a command on your path. The skills command adds instructions to the current project and needs a separate CLI installation.
 
 ```sh
-npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything demo study --prepare-only
+npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#v0.1.0 blood-anything demo study --prepare-only
 ```
 
 ```sh
 brew tap vincentkoc/blood-anything https://github.com/vincentkoc/blood-anything.git
-brew install --HEAD vincentkoc/blood-anything/blood-anything
+brew install --formula vincentkoc/blood-anything/blood-anything
 ```
 
 ```sh

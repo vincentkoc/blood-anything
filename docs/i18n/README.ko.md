@@ -23,12 +23,12 @@ Blood Anything은 예제에 나온 금액과 비슷한 금액을 포함해 다�
 간단히 시험하려면 npx를, 계속 사용할 명령이 필요하면 Homebrew를 사용하세요. skills 명령은 현재 프로젝트에 지침을 추가합니다. CLI는 별도로 설치하세요.
 
 ```sh
-npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything demo study --prepare-only
+npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#v0.1.0 blood-anything demo study --prepare-only
 ```
 
 ```sh
 brew tap vincentkoc/blood-anything https://github.com/vincentkoc/blood-anything.git
-brew install --HEAD vincentkoc/blood-anything/blood-anything
+brew install --formula vincentkoc/blood-anything/blood-anything
 ```
 
 ```sh

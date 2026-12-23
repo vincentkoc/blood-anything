@@ -13,13 +13,13 @@ Node 24+ runs the CLI. The six WebAssembly grammars work offline. Planning and e
 Install from the explicit Git source. These commands do not depend on a registry release.
 
 ```sh
-npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything --help
+npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#v0.1.0 blood-anything --help
 ```
 
-Replace `main` with a reviewed commit ID to pin a build. For repeated use in a project, install from the same Git URL and commit the lockfile.
+Replace `v0.1.0` with a reviewed commit ID to pin a build. For repeated use in a project, install from the same Git URL and commit the lockfile.
 
 ```sh
-npm install --save-dev --ignore-scripts 'git+https://github.com/vincentkoc/blood-anything.git#main'
+npm install --save-dev --ignore-scripts 'git+https://github.com/vincentkoc/blood-anything.git#v0.1.0'
 npx --no-install blood-anything plan . --json
 ```
 
@@ -59,25 +59,25 @@ This repository doubles as its own tap. Use the explicit URL once.
 
 ```sh
 brew tap vincentkoc/blood-anything https://github.com/vincentkoc/blood-anything.git
-brew install --HEAD vincentkoc/blood-anything/blood-anything
+brew install --formula vincentkoc/blood-anything/blood-anything
 brew test vincentkoc/blood-anything/blood-anything
 blood-anything doctor --build --language typescript
 ```
 
-The HEAD formula builds from `main` with `npm ci --ignore-scripts --omit=dev`. It installs the Node CLI, its parsers and a private copy of Blood and the standard library. It supports Apple Silicon on macOS 15+ with the Command Line Tools, and Linux ARM64 or x86-64 with Homebrew LLVM. Only `blood-anything` goes on your path. Use `blood-anything toolchain guide list` or `blood-anything toolchain guide std` for the installed compiler’s own reference. To exercise the formula without touching a tap or the Cellar, run `brew ruby scripts/test_formula.rb /path/to/blood-release.tgz` from the checkout with a matching archive. The test uses a temporary prefix and runs a complete JS port.
+The stable formula builds version 0.1.0 from its checksum-verified GitHub release archive with `npm ci --ignore-scripts --omit=dev`. Use `brew install --HEAD vincentkoc/blood-anything/blood-anything` only to test current `main`. It installs the Node CLI, its parsers and a private copy of Blood and the standard library. It supports Apple Silicon on macOS 15+ with the Command Line Tools, and Linux ARM64 or x86-64 with Homebrew LLVM. Only `blood-anything` goes on your path. Use `blood-anything toolchain guide list` or `blood-anything toolchain guide std` for the installed compiler’s own reference. To exercise the formula without touching a tap or the Cellar, run `brew ruby scripts/test_formula.rb /path/to/blood-release.tgz /path/to/blood-anything-0.1.0-source.tar.gz` from the checkout with a matching archive. The test verifies and extracts the stable archive, then exercises both stable and HEAD in separate temporary prefixes. Both run a complete JS port.
 
 ## Run without a checkout
 
 From an empty directory, copy the shipping example and instructions with Node alone. Only the CLI runs during preparation.
 
 ```sh
-npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything demo study --prepare-only
+npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#v0.1.0 blood-anything demo study --prepare-only
 ```
 
 Inspect `study/README.md`. Once Blood and Clang are available, run the full demonstration in a new directory.
 
 ```sh
-npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything demo first-port
+npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#v0.1.0 blood-anything demo first-port
 node first-port/check.mjs
 ```
 
@@ -129,6 +129,7 @@ Run `blood-anything doctor --build --language javascript` using the invocation y
 | `blood-anything` not found after npx | Repeat the [full npx command](#run-without-a-checkout) or use the local project invocation above. |
 | Compiler or standard library missing | Keep `blood` beside `std-store`. Add the containing directory to the current shell’s `PATH` and check Clang 16+ with `clang --version`. |
 | `source` fails for a particular language | Check that language’s [runtime and signature](first-port.md#source-languages), then run `doctor --build --language` with its name. |
+| Node reports that `NO_COLOR` is ignored because `FORCE_COLOR` is set | Unset `FORCE_COLOR` and keep only `NO_COLOR=1`, or unset both. The extra stderr warning is observable output and correctly blocks strict replay checks. |
 | Demo directory already exists | Choose a fresh name. A prepared directory contains instructions, not a completed build. Use the existing result for inspection rather than overwriting it. |
 | A compiled function disagrees with the original | Keep its workspace and [replay the failing input](first-port.md#2-try-nearby-inputs). Reinstalling the CLI won’t fix a logic error. |
 

@@ -23,12 +23,12 @@ Blood Anything 会用一批新输入分别运行两个版本，其中也包括�
 试用时可以使用 npx，日常使用可以通过 Homebrew 安装命令。skills 命令只会为当前项目添加操作说明，CLI 需要单独安装。
 
 ```sh
-npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything demo study --prepare-only
+npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#v0.1.0 blood-anything demo study --prepare-only
 ```
 
 ```sh
 brew tap vincentkoc/blood-anything https://github.com/vincentkoc/blood-anything.git
-brew install --HEAD vincentkoc/blood-anything/blood-anything
+brew install --formula vincentkoc/blood-anything/blood-anything
 ```
 
 ```sh

@@ -123,6 +123,6 @@ The checklist measures the supported workflows. The following migrations need mo
 | Whole services | Compare declared CLI or loopback HTTP fixtures and export a checked package. | Cover persistence compatibility, downstream services and rollback on realistic fixtures before switching a deployment. |
 | Performance | Time validated serial batches, including process and transport costs. | Reproduce a sustained improvement on a representative application workload before making a speed claim. |
 | Formal assurance | Run native tests and sampled predicates. | Supply a proof for the specified property and its connection to the actual delivered program before calling a result formally verified. |
-| Public distribution | Support explicit Git installs, an in-repo HEAD tap and the bundled skill. Registry and stable formula publication are pending. | Verify anonymous installation, published artifact checksums, the scoped npm package, a stable Homebrew install and the observed skills.sh entry independently. |
+| Public distribution | Support tagged Git installs, an in-repo stable tap and the bundled skill. Registry publication and public channel verification are tracked separately. | Verify anonymous installation, published artifact checksums, the scoped npm package, a stable Homebrew install and the observed skills.sh entry independently. |
 
 Use a concrete counterexample to prioritize the next change. Extend both a positive path and a refusal test before widening what the planner calls automatic.

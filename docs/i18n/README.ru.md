@@ -23,12 +23,12 @@ Blood Anything запускает обе версии на новых входн
 Для пробы используйте npx, а для постоянной команды в терминале — Homebrew. Команда skills добавляет инструкции в текущий проект. CLI устанавливается отдельно.
 
 ```sh
-npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything demo study --prepare-only
+npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#v0.1.0 blood-anything demo study --prepare-only
 ```
 
 ```sh
 brew tap vincentkoc/blood-anything https://github.com/vincentkoc/blood-anything.git
-brew install --HEAD vincentkoc/blood-anything/blood-anything
+brew install --formula vincentkoc/blood-anything/blood-anything
 ```
 
 ```sh
