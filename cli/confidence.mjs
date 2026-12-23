@@ -117,7 +117,7 @@ export function confidence(dir) {
     domain,
     warnings,
     source_files: Object.keys(target.snapshot.files).length,
-    scope: "scalar return values in this workspace",
+    scope: "declared return values in this workspace",
   };
 }
 
