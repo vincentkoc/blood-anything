@@ -158,7 +158,7 @@ Prerelease workspaces created through symlinks that change directory depth can c
 
 On 2026-12-23, anonymous consumers installed [v0.1.0](https://github.com/vincentkoc/blood-anything/releases/tag/v0.1.0) through Git npx and ran its native demo and exported client. The [public Homebrew smoke](https://github.com/vincentkoc/blood-anything/actions/runs/51267723661) verified the stable formula on Apple Silicon macOS 15. These are checks of those revisions and hosts. Scoped npm registry publication remains pending. The [skill listing check](skill-evaluation.md#published-listing) records its separately verified main revision.
 
-The [v0.1.1 developer preview](https://github.com/vincentkoc/blood-anything/releases/tag/v0.1.1) assets were downloaded anonymously and matched their published checksums. A fresh anonymous Git npx installation reported version 0.1.1 and prepared the shipping demo. The v0.1.1 public Homebrew tap smoke remains pending. npm publication stopped at its two-factor authentication requirement (`EOTP`).
+The [v0.1.1 developer preview](https://github.com/vincentkoc/blood-anything/releases/tag/v0.1.1) assets were downloaded anonymously and matched their published checksums. A fresh anonymous Git npx installation reported version 0.1.1 and prepared the shipping demo. The [v0.1.1 public Homebrew smoke](https://github.com/vincentkoc/blood-anything/actions/runs/51300322954) verified a fresh Apple Silicon macOS 15 installation, native checks and the exported client. npm publication stopped at its two-factor authentication requirement (`EOTP`).
 
 ## Verify an installation
 
