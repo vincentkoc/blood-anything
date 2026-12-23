@@ -53,7 +53,7 @@ export function compare(calls, expected, actual, groups, result) {
     );
     let hits = 0;
     for (let n = 0; n < size; n++, i++) {
-      if (expected[i] === actual[i]) {
+      if (isDeepStrictEqual(expected[i], actual[i])) {
         hits++;
       } else {
         first_mismatch ??= {

@@ -1,3 +1,4 @@
+import { outcome } from "./outcomes.mjs";
 import { routeStatus } from "./route.mjs";
 import { approved } from "./gate.mjs";
 import { load } from "./workspace.mjs";
@@ -44,7 +45,24 @@ export function coverage(
     }
     return summary;
   });
-  const results = new Set(expected).size;
+  const results = new Set(expected.map((v) => JSON.stringify(v))).size;
+  const shape = outcome(target.result);
+  let variants;
+  if (shape) {
+    variants =
+      shape.kind === "option" ? { none: 0, some: 0 } : { ok: 0, err: 0 };
+    for (const value of expected) {
+      const key =
+        shape.kind === "option"
+          ? value === null
+            ? "none"
+            : "some"
+          : Object.keys(value)[0];
+      variants[key]++;
+    }
+    for (const [key, count] of Object.entries(variants))
+      if (!count) warnings.push("no " + key + " outcome observed");
+  }
   if (results === 1) warnings.push("only one result observed");
   return {
     status: "OK",
@@ -53,6 +71,7 @@ export function coverage(
     distinct,
     arguments: columns,
     distinct_results: results,
+    ...(variants ? { variants } : {}),
     warnings,
     scope: "recorded inputs and outputs",
   };
