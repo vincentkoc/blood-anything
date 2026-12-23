@@ -1,7 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { readFileSync, symlinkSync, writeFileSync, existsSync } from "node:fs";
+import {
+  readFileSync,
+  realpathSync,
+  symlinkSync,
+  writeFileSync,
+  existsSync,
+} from "node:fs";
 import { scratch, root } from "../../cli/system.mjs";
 import { setup } from "../../cli/setup.mjs";
 
@@ -12,7 +18,7 @@ test("preview lists all skill resources, install is project-local, edits are pre
     const done = setup([dir]);
     assert.equal(
       done.directory,
-      join(dir, ".agents", "skills", "blood-anything"),
+      join(realpathSync(dir), ".agents", "skills", "blood-anything"),
     );
     assert.deepEqual(preview.files, done.files);
     assert.ok(done.files.some((row) => row.file === "references/semantics.md"));

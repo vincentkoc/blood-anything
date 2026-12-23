@@ -10,3 +10,4 @@ Initial release preparation. Registry publication and a stable Homebrew formula 
 - Package a Node 24+ CLI, typed JavaScript bindings, six offline parsers, executable examples and a project-local agent skill. Homebrew bundles the pinned Blood 0.0.19 compiler and standard library.
 - License the project under MIT and use `@vincentkoc/blood-anything` as the intended npm identity. The executable remains `blood-anything`.
 - Preserve versioned LLVM linkers in the installed CLI smoke test while keeping Python and unrelated host tools off its isolated PATH.
+- Resolve stored source, workload and application references from the physical workspace directory so symlinked project paths work across recording, native calls and grading.
