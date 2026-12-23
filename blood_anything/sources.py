@@ -353,6 +353,76 @@ def observe(source: Path, name: str, cases: list[list], timeout: float = 10) -> 
     return results
 
 
+def _text_values(value):
+    if type(value) is not str or len(value) > 1024 or "\0" in value:
+        return ()
+    try:
+        value.encode()
+    except UnicodeError:
+        return ()
+    return (value, value + "x", "x" + value, value[:-1])
+
+
+def _length_values(cut):
+    # Count at a branch in bytes, code points and UTF-16 units independently.
+    if type(cut) is not int or not 0 <= cut <= 1024:
+        return
+    for width in (cut, cut - 1, cut + 1):
+        if width >= 0:
+            yield "a" * width
+            yield "é" * width
+            yield "🙂" * (width // 2) + "a" * (width % 2)
+            yield "🙂" * width
+            yield "e\u0301" * (width // 2) + "a" * (width % 2)
+
+
+def _hints(params, node):
+    if (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr in {"startswith", "endswith", "contains", "replace"}
+        and isinstance(node.func.value, ast.Name)
+        and node.func.value.id in params
+        and node.args
+        and isinstance(node.args[0], ast.Constant)
+    ):
+        index = params.index(node.func.value.id)
+        for value in _text_values(node.args[0].value):
+            yield index, value
+    if not isinstance(node, ast.Compare):
+        return
+    for left, right in itertools.pairwise([node.left, *node.comparators]):
+        for arg, expr in ((left, right), (right, left)):
+            length = (
+                isinstance(arg, ast.Call)
+                and isinstance(arg.func, ast.Name)
+                and arg.func.id == "len"
+                and len(arg.args) == 1
+            )
+            if length:
+                arg = arg.args[0]
+            if not isinstance(arg, ast.Name) or arg.id not in params:
+                continue
+            index = params.index(arg.id)
+            if isinstance(expr, ast.Constant):
+                if length:
+                    for value in _length_values(expr.value):
+                        yield index, value
+                elif type(expr.value) is int:
+                    yield index, expr.value
+                else:
+                    for value in _text_values(expr.value):
+                        yield index, value
+            elif (
+                not length
+                and isinstance(expr, ast.UnaryOp)
+                and isinstance(expr.op, ast.USub)
+                and isinstance(expr.operand, ast.Constant)
+                and type(expr.operand.value) is int
+            ):
+                yield index, -expr.operand.value
+
+
 def boundaries(source, name):
     """Find direct parameter/literal comparisons without executing code."""
     if source.suffix == ".py":
@@ -368,23 +438,11 @@ def boundaries(source, name):
             # A handwritten port does not depend on the optional parser extra.
             return []
         functions = [(function.params, ast.Module(body=function.body, type_ignores=[]))]
-    found = []
+    found = {}
     for params, fn in functions:
         for node in ast.walk(fn):
-            if not isinstance(node, ast.Compare):
-                continue
-            terms = [node.left, *node.comparators]
-            for left, right in itertools.pairwise(terms):
-                for arg, expr in ((left, right), (right, left)):
-                    if not isinstance(arg, ast.Name) or arg.id not in params:
-                        continue
-                    if isinstance(expr, ast.Constant) and type(expr.value) is int:
-                        found.append((params.index(arg.id), expr.value))
-                    elif (
-                        isinstance(expr, ast.UnaryOp)
-                        and isinstance(expr.op, ast.USub)
-                        and isinstance(expr.operand, ast.Constant)
-                        and type(expr.operand.value) is int
-                    ):
-                        found.append((params.index(arg.id), -expr.operand.value))
-    return list(dict.fromkeys(found))
+            for hint in _hints(params, node):
+                found[hint] = None
+                if len(found) == 1024:
+                    return list(found)
+    return list(found)

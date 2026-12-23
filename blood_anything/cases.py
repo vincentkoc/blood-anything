@@ -113,7 +113,14 @@ def _fresh(types, count, rng, lo, hi):
 def _near(cases, types, count, rng, lo, hi, boundaries):
     # Test literal cut points even if the recording is far from any boundary.
     for index, value in boundaries:
-        if index >= len(types) or types[index] != "i64":
+        if index >= len(types):
+            continue
+        if type(value) is str:
+            if types[index] == "str":
+                for row in cases[:16]:
+                    yield [*row[:index], value, *row[index + 1 :]]
+            continue
+        if types[index] != "i64":
             continue
         for cut in (value, value - 1, value + 1):
             if lo <= cut <= hi:
