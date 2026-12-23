@@ -45,8 +45,13 @@ def compare(unit, command, count, seed):
     if command == "gate":
         if not 1 <= count <= 1000:
             raise ValueError("--count must be between 1 and 1000")
-        fresh, near = cases.generate(unit.rows, count, seed)
-        if not fresh and not near and not all(t == "bool" for t in unit.types):
+        cuts = sources.boundaries(unit.source, unit.name)
+        fresh, near = cases.generate(
+            unit.rows, count, seed, limits=unit.limits, boundaries=cuts
+        )
+        size = cases.domain_size(unit.types, unit.limits)
+        report.update(int_range=unit.limits, boundary_count=len(cuts), domain_size=size)
+        if not fresh and not near and len(set(map(tuple, unit.rows))) != size:
             raise ValueError("no held-out cases generated")
         report.update(
             seed=seed, requested_per_group=count, gate_id=secrets.token_hex(16)

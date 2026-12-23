@@ -78,6 +78,7 @@ class Unit:
     hashes: dict
     properties: dict | None
     tests: bytes | None
+    limits: list | None
 
     @property
     def runtime(self):
@@ -88,6 +89,7 @@ class Unit:
             raise ValueError("recording or port changed during comparison")
 
     def validate(self, rows):
+        cases.validate_range(rows, self.limits)
         if cases.types_of(rows) != self.types:
             raise ValueError(f"expected arguments of types {self.types}")
 
@@ -102,6 +104,7 @@ def load(root):
     cases_sha = digest(json.dumps(rows).encode())
     if cases_sha != meta.get("inputs_sha256"):
         raise ValueError("cases changed since recording; record into a new directory")
+    cases.validate_range(rows, meta.get("int_range"))
     result = result_type(meta.get("expected"), len(rows))
     source = (root / meta["source"]).resolve(strict=True)
     if digest(source.read_bytes()) != meta["sha256"]:
@@ -128,6 +131,7 @@ def load(root):
         hashes,
         meta.get("properties"),
         tests,
+        meta.get("int_range"),
     )
 
 

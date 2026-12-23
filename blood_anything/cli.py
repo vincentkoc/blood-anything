@@ -52,6 +52,13 @@ def parser():
         setup.add_argument(
             "--cases", type=Path, help="use these inputs instead of starter samples"
         )
+        setup.add_argument(
+            "--int-range",
+            type=int,
+            nargs=2,
+            metavar=("LOW", "HIGH"),
+            help="freeze an inclusive range for all integer inputs",
+        )
         impl = setup.add_mutually_exclusive_group()
         impl.add_argument(
             "--draft", action="store_true", help="lower a Python expression"
@@ -203,6 +210,7 @@ def dispatch(args):
             args.cases,
             auto,
             args.port,
+            args.int_range,
         )
         if args.command == "bridge":
             return info
@@ -279,6 +287,8 @@ def main(argv=None):
         )
         if "seed" in report:
             print(f"seed: {report['seed']}")
+        if report.get("int_range"):
+            print(f"integer inputs restricted to {report['int_range']}")
         if "first_violation" in report:
             print(json.dumps(report["first_violation"]))
         if "first_mismatch" in report:

@@ -330,3 +330,32 @@ def observe(source: Path, name: str, cases: list[list], timeout: float = 10) -> 
             "invalid observation output; source must not write to stdout"
         ) from exc
     return results
+
+
+def boundaries(source, name):
+    """Find direct Python argument/integer comparisons without executing code."""
+    if source.suffix != ".py":
+        return []
+    found = []
+    for fn in ast.parse(source.read_bytes()).body:
+        if not isinstance(fn, ast.FunctionDef) or fn.name != name:
+            continue
+        params = [arg.arg for arg in fn.args.posonlyargs + fn.args.args]
+        for node in ast.walk(fn):
+            if not isinstance(node, ast.Compare):
+                continue
+            terms = [node.left, *node.comparators]
+            for left, right in zip(terms, terms[1:]):
+                for arg, expr in ((left, right), (right, left)):
+                    if not isinstance(arg, ast.Name) or arg.id not in params:
+                        continue
+                    if isinstance(expr, ast.Constant) and type(expr.value) is int:
+                        found.append((params.index(arg.id), expr.value))
+                    elif (
+                        isinstance(expr, ast.UnaryOp)
+                        and isinstance(expr.op, ast.USub)
+                        and isinstance(expr.operand, ast.Constant)
+                        and type(expr.operand.value) is int
+                    ):
+                        found.append((params.index(arg.id), -expr.operand.value))
+    return list(dict.fromkeys(found))

@@ -43,6 +43,8 @@ def confidence(root):
     mode, gate_id = runtime.route(root)
     if gate_id and gate_id != report["gate_id"]:
         raise ValueError("route refers to an earlier gate; disable or enable again")
+    if target.limits:
+        info["warnings"].append(f"integer inputs restricted to {target.limits}")
     if not report.get("properties"):
         info["warnings"].append("no frozen properties")
     if not report.get("native_tests"):
@@ -51,6 +53,8 @@ def confidence(root):
         target.types
     ):
         domain = "all boolean combinations"
+    elif report["distinct"] == report.get("domain_size"):
+        domain = "all inputs in recorded range"
     else:
         domain = "sampled"
         if any(

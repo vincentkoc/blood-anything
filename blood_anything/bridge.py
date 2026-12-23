@@ -81,8 +81,17 @@ def signature(source, name, explicit=None):
         raise ValueError("need scalar annotations or --types 'i64,bool->i64'") from exc
 
 
-def samples(types):
-    pools = [SAMPLES[t] for t in types]
+def samples(types, limits=None):
+    lo, hi = cases.validate_range([], limits)
+    options = SAMPLES
+    if limits:
+        options = {
+            **SAMPLES,
+            "i64": list(
+                dict.fromkeys(v for v in (lo, hi, *SAMPLES["i64"]) if lo <= v <= hi)
+            ),
+        }
+    pools = [options[t] for t in types]
     # Ensure even late columns vary before sampling the Cartesian product.
     rows = [
         [pool[i % len(pool)] for pool in pools] for i in range(max(map(len, pools)))
@@ -135,13 +144,19 @@ def implementation(source, name, types, result, auto, port):
     ).encode()
 
 
-def create(source, name, dest, explicit=None, inputs=None, auto=False, port=None):
+def create(
+    source, name, dest, explicit=None, inputs=None, auto=False, port=None, limits=None
+):
     if dest.exists():
         raise ValueError(f"{dest} already exists; choose a new directory")
     source = source.resolve(strict=True)
     meta = metadata(source, name, dest)
     types, result = signature(source, name, explicit)
-    rows = cases.load(inputs) if inputs else samples(types)
+    if limits and "i64" not in types:
+        raise ValueError("--int-range requires integer inputs")
+    meta["int_range"] = limits
+    rows = cases.load(inputs) if inputs else samples(types, limits)
+    cases.validate_range(rows, limits)
     if cases.types_of(rows) != types:
         raise ValueError("case arguments do not match declared types")
     code = implementation(source, name, types, result, auto, port)
@@ -153,6 +168,7 @@ def create(source, name, dest, explicit=None, inputs=None, auto=False, port=None
 def observe(source, meta, rows):
     if unit.digest(source.read_bytes()) != meta["sha256"]:
         raise ValueError("source changed since bridge")
+    cases.validate_range(rows, meta.get("int_range"))
     values = sources.observe(source, meta["function"], rows)
     if unit.digest(source.read_bytes()) != meta["sha256"]:
         raise ValueError("source changed while recording")
