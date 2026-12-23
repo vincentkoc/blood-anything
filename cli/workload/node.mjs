@@ -1,17 +1,8 @@
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { ensure, run, save } from "../system.mjs";
-import { js, languageFor } from "../syntax.mjs";
 
 export function nodeWorkload(script, output, source, name) {
-  ensure(
-    js(languageFor(script)),
-    "expected a JavaScript or TypeScript ESM workload",
-  );
-  ensure(
-    realpathSync(script) !== source,
-    "the workload must import the original from another file",
-  );
   const config = join(dirname(output), "trace.json");
   save(config, { source, name, output });
   run(

@@ -1,3 +1,4 @@
+import { checkWorkload } from "./workload/runtime.mjs";
 import { nodeWorkload } from "./workload/node.mjs";
 import { rustDriver } from "./rust/driver.mjs";
 import { randomBytes } from "node:crypto";
@@ -101,10 +102,7 @@ export function observe(source, name, rows, shape, range) {
 
 export function workload(script, source = "", name = "") {
   const file = resolve(script);
-  ensure(
-    !source || languageFor(source) === "python" || js(languageFor(source)),
-    "--from-tests requires a Python, JavaScript or TypeScript source",
-  );
+  if (source) checkWorkload(file, source);
   const hash = digest(readFileSync(file));
   return scratch((dir) => {
     const out = join(dir, "captured.json");
