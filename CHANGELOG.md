@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Stage a regular package.lock with the Blood sources and include it in the package fingerprint in both frontends.
 - Exclude the compiler-owned .blood directory from application source staging and from the post-build package check.
 - Identify the importing file and line during bridge setup when Node needs an explicit local file name.
 - Tell users to run record when gate, diff or confidence reaches a bridged workspace without a baseline.
