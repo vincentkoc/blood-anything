@@ -20,6 +20,7 @@ import { appCommands } from "./app/main.mjs";
 import { verifierCommands } from "./verifier.mjs";
 import { challengeCommands } from "./challenge.mjs";
 import { shrinkCommands } from "./shrink.mjs";
+import { markdown, reportCommands } from "./report.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
 import { ensure, version } from "./system.mjs";
@@ -47,6 +48,7 @@ const commands = {
   ...verifierCommands,
   ...challengeCommands,
   ...shrinkCommands,
+  ...reportCommands,
   doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
 };
 
@@ -148,6 +150,8 @@ export function render(report) {
     for (const note of report.warnings ?? []) lines.push("warning: " + note);
     return lines.join("\n");
   }
+  if (report.scope === "function" && report.comparisons)
+    return markdown(report).trimEnd();
   if (report.status === "ERROR") return "error: " + report.error;
   if (report.recommendation) {
     const r = report.recommendation;
