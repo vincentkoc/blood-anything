@@ -54,6 +54,9 @@ jobs:
           ruff check blood_anything tests examples scripts
           ruff format --check blood_anything tests examples scripts
           python scripts/verify.py
+      - name: Verify project-scoped skill installation
+        if: runner.os == 'Linux'
+        run: python scripts/check_skill.py
       - name: Exercise installed wheel outside the repository
         run: |
           python -m pip wheel --no-deps . -w "$RUNNER_TEMP/wheels"

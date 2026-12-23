@@ -1,14 +1,53 @@
 ---
 name: blood-anything
-description: Port one trusted function to Blood, compare its compiled behavior with the original, and prepare evidence for an explicit caller switch.
+description: Convert Python, JavaScript, TypeScript, Ruby or Go functions to the Blood programming language. Use for planning a migration, translating or repairing a port, verifying native behavior against the original, exporting Blood libraries, or comparing CLI and local HTTP apps.
 ---
 
-# Port a function to Blood
+# Port code to Blood
 
-1. Run `blood-anything doctor` and `blood-anything analyze ROOT`. Select a synchronous, fixed-arity scalar function. Inspect its dependencies and edge conditions. Keep effects, exceptions and unsupported input domains in the original.
-2. Run `blood-anything bridge SOURCE FUNCTION NEW_DIR`. Add `--types 'i64,bool->i64'` when annotations are missing. If the domain needs limits, agree on them before recording and use `--int-range LOW HIGH`. Never narrow a domain just to pass a test.
-3. Review the generated cases. Include boundaries and both outcomes of every branch. Run `blood-anything record DIR`, or use `--from-tests SCRIPT` for a trusted Python workload. Keep inputs, answers and paths private.
-4. Read `PORT.md` and implement `port.blood` faithfully. Preserve evaluation order, string behavior and boundary comparisons. Do not introduce effects, paste recorded answers into the port, call the original, or edit the baseline. Add focused tests in `port_tests.blood` under namespace `replay`.
-5. Run `blood-anything diff DIR`. If requirements give a property, use `blood-anything props DIR RULES.json` to check and freeze it. Explain any false rule before changing the contract.
-6. Run `blood-anything gate DIR --json`. Reproduce a mismatch with its seed and count. Fix the implementation and rerun both the failing seed and a new seed. Report the first counterexample if blocked. Never skip an unsupported probe.
-7. Read `blood-anything confidence DIR`. Report the exact matched groups, constraints, tests and uncovered behavior. Use `bench` for paired batch costs when relevant. Keep caller routing and export unchanged unless requested. For an authorized Python switch, use a bound caller, shadow first, then enable and verify. Roll back with `blood-anything disable DIR`.
+Preserve the original as the behavioral reference. Deliver readable Blood source, a reproducible check and an honest account of what remains untested.
+
+## Choose the job
+
+- **Assess a project.** Run `blood-anything plan ROOT --json`. Inspect the source, dependencies, skipped files and risk flags. A static decision says whether a draft can be generated. It does not establish purity, correctness or speed. For an assessment alone, stop before executing project code.
+- **Resume a function.** Run `blood-anything brief DIR --json`. Read `PORT.md`, inspect the files, and use the suggested argv for the next check. Respect existing work. A running gate needs one writer. A changed baseline needs a new recording in a different directory.
+- **Convert a function.** Follow the steps below. Read [language semantics](references/semantics.md) when reviewing generated code, writing a manual port or diagnosing a mismatch.
+- **Port an entire command or HTTP server.** Follow [app contracts](references/apps.md). Implement the Blood application and check its observable behavior. A passing function alone cannot establish application parity.
+- **Package, benchmark or switch callers.** Follow [delivery and rollback](references/delivery.md). Only change routing when explicitly requested.
+
+## Prepare
+
+Run `blood-anything doctor --json`. Check the tools for the selected language. The skill supplies instructions. The CLI is a separate Python 3.11+ package. If missing, use `uv tool install '.[convert]'` from an accessible Blood Anything checkout, or install `'.[convert]'` into a dedicated virtual environment. From that checkout, `python3 -m blood_anything` also works with local dependencies. Use Blood 0.0.19 with its bundled standard library and Clang 16+.
+
+`plan` and `bridge` read source without loading it. Execute only trusted modules, scripts, tests, builds and binaries. The CLI has no sandbox. Keep recordings, gate details and real inputs in a private ignored directory. Never publish them as examples.
+
+## Convert one function
+
+1. Identify the exact source file and top-level function. Inspect call sites. Require a deterministic synchronous function with a fixed positive arity, stable scalar types and one result. Support booleans, UTF-8 strings without NUL inputs, and signed 32-bit integers carried as `i64`. Keep effects, exceptions, mutable state, floats, collections and unsupported domains outside this boundary.
+2. Select reviewed cases as a JSON array of argument arrays, e.g. `[[4999,false],[5000,false],[0,true]]`. Cover both branches, thresholds, negatives, empty strings and Unicode where applicable. For a trusted Python workload, use `--from-tests SCRIPT` in place of `--cases FILE`. Use `--int-range LOW HIGH` only for an established input contract. It constrains every integer argument.
+3. Choose a **new** workspace. When the plan says `automatic`, use `convert`. It translates, records, compiles and gates. When it says `needs_types`, add a signature like `--types 'i64,bool->i64'` or let `convert` infer it from real cases. For `needs_parser`, install the `convert` extra or use a manual port. Review the generated `port.blood` even on success.
+
+```sh
+blood-anything plan pricing.py --function shipping --json
+blood-anything convert pricing.py shipping .ports/fees --cases cases.json --seed 42 --json
+blood-anything confidence .ports/fees --json
+```
+
+4. For `manual` or to review before execution, scaffold first. Add `--draft` to `bridge` only when the syntax is supported. For an existing implementation, supply `--port FILE`. If the workspace already exists, resume with `brief` instead.
+
+```sh
+blood-anything bridge pricing.py shipping .ports/review --types 'i64,bool->i64' --cases cases.json
+# Review the cases and the original before recording.
+blood-anything record .ports/review
+# Implement port.blood and add focused port_tests.blood checks.
+blood-anything diff .ports/review
+blood-anything gate .ports/review --seed 42 --count 100 --json
+```
+
+5. Implement the exact `pub fn port` signature without a namespace or entry point. Replace the stub entirely. Preserve branch order and edge cases. Never call the original, memorize examples, weaken checks or edit frozen inputs and answers. Add native tests in namespace `replay`. For a stated invariant, check and freeze it with `blood-anything props DIR RULES.json` before the gate. See [examples and diagnostics](references/semantics.md).
+6. Treat `diff` as a fast check on recorded calls. Require `gate` for a verdict. Exit 1 means a mismatch or blocked result, 2 a tool or input error. For a failure, inspect the first local counterexample or failing property. Correct the implementation. Rerun the same seed **and count**, then a fresh seed. If the source itself violates the contract, report the conflict and stop. Never drop a probe to get a pass.
+7. Check `blood-anything confidence DIR --json` against the current files. If the user wants a standalone Blood package, run `blood-anything library DIR NEW_PACKAGE --name fees` and test its consumer. Keep caller routing unchanged by default.
+
+## Hand back
+
+Report the source and artifact locations, automatic or manual translation, compiler, actual matched counts by group, seed, restrictions, native tests and properties, and uncovered behavior. Include a safe reproduction command for failures. Distinguish samples from exhaustive coverage of a finite input range. Never present a sample as a proof or a deployment.
