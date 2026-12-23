@@ -1,0 +1,110 @@
+import { parseArgs } from "node:util";
+import { doctor } from "./doctor.mjs";
+import { ensure, version } from "./system.mjs";
+
+const commands = {
+  doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
+};
+
+function help(name) {
+  if (name) {
+    ensure(Object.hasOwn(commands, name), "unknown command: " + name);
+    const [usage, summary, flags] = commands[name];
+    return [
+      "blood-anything " + name + " " + usage + " [--json]",
+      summary,
+      ...Object.entries(flags).map(
+        ([option, spec]) =>
+          "  --" +
+          option +
+          (spec.type === "string" ? " VALUE" : "") +
+          "  " +
+          spec.description,
+      ),
+    ].join("\n");
+  }
+  return [
+    "Blood Anything " + version,
+    "Usage: blood-anything COMMAND [arguments] [--json]",
+    "",
+    ...Object.entries(commands).map(
+      ([key, [, summary]]) => "  " + key.padEnd(16) + summary,
+    ),
+    "",
+    "Run blood-anything COMMAND --help for details. Trusted local projects only.",
+  ].join("\n");
+}
+
+export function render(report) {
+  if (report.status === "ERROR") return "error: " + report.error;
+  if (report.checks && report.required) {
+    return Object.entries(report.checks)
+      .map(
+        ([name, info]) =>
+          (info.ok
+            ? "ok"
+            : report.required.includes(name)
+              ? "missing"
+              : "optional"
+          ).padEnd(10) +
+          name.padEnd(10) +
+          (info.version ?? "") +
+          " " +
+          (info.remedy ?? ""),
+      )
+      .join("\n");
+  }
+  return JSON.stringify(report, null, 2);
+}
+
+export async function main(argv) {
+  const json = argv.includes("--json");
+  let report;
+  try {
+    ensure(
+      Number(process.versions.node.split(".")[0]) >= 24,
+      "use Node 24 or later",
+    );
+    const [command, ...args] = argv;
+    if (
+      !command ||
+      ["--help", "-h", "help"].includes(command) ||
+      args.includes("--help") ||
+      args.includes("-h")
+    ) {
+      const topic =
+        command === "help"
+          ? args[0]
+          : command?.startsWith("-")
+            ? undefined
+            : command;
+      console.log(help(topic));
+      return 0;
+    }
+    if (["--version", "-V", "version"].includes(command)) {
+      console.log(json ? JSON.stringify({ status: "OK", version }) : version);
+      return 0;
+    }
+    ensure(Object.hasOwn(commands, command), "unknown command: " + command);
+    const [usage, , flags, action] = commands[command];
+    const { positionals, values } = parseArgs({
+      args,
+      allowPositionals: true,
+      strict: true,
+      options: { ...flags, json: { type: "boolean" } },
+    });
+    const fields = usage.split(" ").filter(Boolean);
+    ensure(
+      positionals.length >= fields.filter((v) => !v.startsWith("[")).length &&
+        positionals.length <= fields.length,
+      "usage: blood-anything " + command + " " + usage,
+    );
+    report = await action(positionals, values, command);
+  } catch (error) {
+    report = { status: "ERROR", error: error.message };
+  }
+  if (json) console.log(JSON.stringify(report));
+  else if (report.status === "ERROR") console.error(render(report));
+  else console.log(render(report));
+  return { FAIL: 1, ERROR: 2, MISSING: 2 }[report.status] ?? 0;
+}
