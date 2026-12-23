@@ -1,53 +1,56 @@
 # Install Blood Anything
 
-Node 24+ runs the CLI. The six WebAssembly grammars work offline. Planning and editing need no compiler. Verification uses [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19), its matching `std-store` and Clang 16+. Install Python 3.11+, Ruby 2.6+, Go 1.19+ or `rustc` 1.63+ only to execute those originals. For Rust, check `rustc --version` first. The compiler must support the original syntax. For example, [Rust 1.65](https://blog.rust-lang.org/2022/11/03/Rust-1.65.0/) introduced `let ... else`. If rustup reports a missing manifest, select a working toolchain with `RUSTUP_TOOLCHAIN`.
-
-## Choose how to run it
-
-- **From source:** follow the [checkout quickstart](../README.md#try-it-from-a-checkout). In guide examples, replace `blood-anything` with `node bin/blood-anything.mjs` from the repository root. No global install is needed.
-- **One trial:** [prepare a demo with npx](#run-without-a-checkout). A one-off `npx` invocation does not add a permanent command to your shell.
-- **Daily use:** [install with Homebrew](#install-with-homebrew) for a command on your path, or [install in a project](#run-with-npx) and use `npx --no-install blood-anything` there.
-
-## Run with npx
-
-Install from the explicit Git source. These commands do not depend on a registry release.
+Use **Node.js 24+** and Git. Install once, then run the command in your project.
 
 ```sh
-npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything --help
+npm install -g vincentkoc/blood-anything
+blood-anything plan .
 ```
 
-Replace `main` with a reviewed commit ID to pin a build. For repeated use in a project, install from the same Git URL and commit the lockfile.
+`vincentkoc/blood-anything` is npm’s GitHub shorthand. It installs the default branch. To pin a reviewed revision, append `#` and its commit ID. Do not install `blood-anything` from the registry: that name belongs to a different package.
+
+`plan` reads source files without importing them. To try it without your own code, [prepare a demo](#run-without-a-checkout). For native comparisons, [set up the compiler](#install-a-compiler-for-the-node-cli) or [use Homebrew](#install-with-homebrew).
+
+## Install in a project
+
+For a project-local CLI or the Node bindings, install locally instead. Commit the lockfile. Import the bindings from `@vincentkoc/blood-anything`.
 
 ```sh
-npm install --save-dev --ignore-scripts 'git+https://github.com/vincentkoc/blood-anything.git#main'
-npx --no-install blood-anything plan . --json
+npm install vincentkoc/blood-anything
+./node_modules/.bin/blood-anything plan .
 ```
 
-From a checkout, build a local archive for use in another project.
+Use `./node_modules/.bin/blood-anything` in place of `blood-anything` in the guides. A global CLI does not add bindings to your application.
+
+## Use the repository examples
+
+For commands with paths under `examples/`, get the sample files first:
 
 ```sh
-npm pack --ignore-scripts
-npx --yes --package=./vincentkoc-blood-anything-0.1.0.tgz blood-anything --help
+git clone https://github.com/vincentkoc/blood-anything.git
+cd blood-anything
 ```
 
-The npm package identity is `@vincentkoc/blood-anything`, and its executable remains `blood-anything`. Registry publication is pending. Use the Git or local archive commands above. The unscoped registry name belongs to another package. Installed JavaScript consumers import from `@vincentkoc/blood-anything`.
+Already working in a checkout? Stay at its root. For changes to the CLI itself, see [contributor setup](https://github.com/vincentkoc/blood-anything/blob/main/CONTRIBUTING.md#set-up-a-checkout). To test a local archive, run `npm pack --ignore-scripts`, then `npm install -g ./vincentkoc-blood-anything-0.1.0.tgz` in place of the GitHub install.
 
 ## Install a compiler for the Node CLI
 
-Homebrew includes a private copy. For npm, npx or a source checkout, use an existing Blood 0.0.19 installation or provision a new directory. On Apple Silicon macOS and on 64-bit ARM or x86 Linux, the CLI can install the upstream archive. Run the following in a project with the npm package installed.
+Verification uses [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19), its matching `std-store` and Clang 16+. Install Python 3.11+, Ruby 2.6+, Go 1.19+ or `rustc` 1.63+ only to execute those originals. For Rust, check `rustc --version` first. The compiler must support the original syntax. For example, [Rust 1.65](https://blog.rust-lang.org/2022/11/03/Rust-1.65.0/) introduced `let ... else`. If rustup reports a missing manifest, select a working toolchain with `RUSTUP_TOOLCHAIN`.
+
+Homebrew includes Blood. Otherwise, if it’s not already available, the next commands download a verified compiler on Apple Silicon macOS or 64-bit ARM or x86 Linux and add it to the current shell. Use a new destination.
 
 ```sh
-npx --no-install blood-anything toolchain info
-npx --no-install blood-anything toolchain install "$HOME/.local/share/blood-0.0.19"
+blood-anything toolchain info
+blood-anything toolchain install "$HOME/.local/share/blood-0.0.19"
 export PATH="$HOME/.local/share/blood-0.0.19:$PATH"
-npx --no-install blood-anything doctor --build --language typescript
+blood-anything doctor --build --language typescript
 ```
 
 Only `fetch` and online `install` download the compiler. Both check the exact size and SHA-256. Installation also checks the standard library and compiler banner. It needs `tar` and leaves your shell profile untouched. Keep `std-store` beside `blood`. To reuse an archive on a machine with the same OS and architecture, transfer the file between these steps and choose a new destination.
 
 ```sh
-npx --no-install blood-anything toolchain fetch blood-release.tgz
-npx --no-install blood-anything toolchain install .ports/compiler --archive blood-release.tgz
+blood-anything toolchain fetch blood-release.tgz
+blood-anything toolchain install .ports/compiler --archive blood-release.tgz
 export PATH="$PWD/.ports/compiler:$PATH"
 ```
 
@@ -76,20 +79,20 @@ brew ruby -- scripts/test_formula.rb /path/to/blood-release.tgz "$(dirname "$(co
 
 ## Run without a checkout
 
-From an empty directory, copy the shipping example and instructions with Node alone. Only the CLI runs during preparation.
+With the CLI installed, prepare the TypeScript and JavaScript project without compiling or executing the example:
 
 ```sh
-npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything demo study --prepare-only
+blood-anything demo study --example shop --prepare-only
 ```
 
-Inspect `study/README.md`. Once Blood and Clang are available, run the full demonstration in a new directory.
+Read `study/README.md`. With Blood and Clang installed, build and check both libraries and the standalone command in a fresh directory:
 
 ```sh
-npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything demo first-port
-node first-port/check.mjs
+blood-anything demo checkout --example shop
+./checkout/release/app '🙂🙂🙂🙂'
 ```
 
-The Homebrew equivalent is `blood-anything demo first-port`. In a local npm project use `npx --no-install blood-anything demo first-port`. Keep each result in a new directory.
+The last command prints `0`. The TypeScript original counts eight UTF-16 code units, not four Unicode code points. [See how the two libraries become a CLI](projects.md).
 
 | Command | What you can inspect |
 | --- | --- |
@@ -101,7 +104,7 @@ Shipping defaults to JavaScript. Choose `--language javascript`, `typescript`, `
 
 ## Add a skill to one project
 
-From the consumer project, install the skill from this repository. The skills command installs instructions and references. Install the CLI separately with npx or Homebrew.
+From the consumer project, install the skill from this repository. The skills command installs instructions and references. Install the CLI separately with npm or Homebrew.
 
 ```sh
 npx skills add vincentkoc/blood-anything --skill blood-anything
@@ -130,11 +133,11 @@ The Python implementation remains available for Python applications, profiling a
 
 ## Check your setup
 
-Run `blood-anything doctor --build --language javascript` using the invocation you chose above. For the shipping demo look for both `ok` rows: `source` checks three calls and `native` verifies a build, a test and two calls. Other languages marked `optional` do not block this demo.
+Run `blood-anything doctor --build --language javascript` using the invocation you chose above. For JavaScript look for both `ok` rows: `source` checks three calls and `native` verifies a build, a test and two calls. Other languages marked `optional` do not block this demo.
 
 | Symptom | Next step |
 | --- | --- |
-| `blood-anything` not found after npx | Repeat the [full npx command](#run-without-a-checkout) or use the local project invocation above. |
+| `blood-anything` not found | For a global install, check `npm prefix -g` and ensure its `bin` directory is on your `PATH` on macOS or Linux. For a local install use the [project command](#install-in-a-project). |
 | Compiler or standard library missing | Keep `blood` beside `std-store`. Add the containing directory to the current shell’s `PATH` and check Clang 16+ with `clang --version`. |
 | `source` fails for a particular language | Check that language’s [runtime and signature](first-port.md#source-languages), then run `doctor --build --language` with its name. |
 | Demo directory already exists | Choose a fresh name. A prepared directory contains instructions, not a completed build. Use the existing result for inspection rather than overwriting it. |

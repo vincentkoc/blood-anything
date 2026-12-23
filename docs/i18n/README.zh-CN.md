@@ -1,79 +1,48 @@
-![两台监视器上的波形几乎完全相同。Blood 的红色吉祥物指着其中一台上较高的波峰。](../assets/signal-check.jpg)
+![Blood 的红色吉祥物正把一根巨大的电缆插入配线架上发光的插孔。](../assets/signal-check.jpg)
 
 # Blood Anything
 
-把函数移植到 [Blood](https://github.com/anomalyco/blood)，编译后先对照原函数检查运行结果，再让调用方切换到新版本。
+找出值得移植到 [Blood](https://github.com/anomalyco/blood) 的函数，再检查移植后的原生代码与原程序的行为是否一致。
 
 [![Node.js 24+](../assets/node.svg)](../../package.json) [![Blood 0.0.19](../assets/blood.svg)](https://github.com/anomalyco/blood/releases/tag/v0.0.19) [![赞助 vincentkoc](../assets/sponsor.svg)](https://github.com/sponsors/vincentkoc)
 
 [English](../../README.md) · **简体中文** · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md)
 
-**一笔刚好 50 美元的订单，你会收取 7.95 美元的运费吗？** 按照[原函数](../../examples/pricing.mjs)的规则，订单满 50 美元就免运费。[移植版少写了一个 `=`](../../examples/wrong.blood)，却照样能编译，还通过了全部三个已记录的用例。因为这三个用例里，没有一笔订单正好是 50 美元。
+## 安装并扫描项目
 
-Blood Anything 会用一批新输入分别运行两个版本，其中也包括与示例金额相近的数值。演示结果如下：
-
-> `Wrong port matched 3 examples, then failed at [5000,false] (expected 0, got 795).`
->
-> `Generated port matched 103 calls, passed 1 native test and 2 properties.`
-
-`5000` 是以美分为单位的订单小计，`false` 表示顾客不是会员。这个错误会让非会员在订单金额刚好达到免运费门槛时多付 7.95 美元。
-
-## 无需克隆仓库即可安装
-
-试用时可以使用 npx，日常使用可以通过 Homebrew 安装命令。skills 命令只会为当前项目添加操作说明，CLI 需要单独安装。
+准备好 **Node.js 24+** 和 Git 后，在项目目录中运行以下命令：
 
 ```sh
-npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything demo study --prepare-only
+npm install -g vincentkoc/blood-anything
+blood-anything plan .
 ```
+
+npm 会从 GitHub 安装 CLI。`plan` 只读取源代码，不会运行代码或修改文件。无需编译器、模型或账号。请留意三种标记：`automatic`（有可用的移植草稿）、`needs_types`（需提供函数签名或示例）和 `manual`（需自行提供实现）。
+
+[在项目中安装](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [配置智能体](../agents.md)
+
+## 应该先移植哪些函数？
+
+选一次有代表性的运行，分析它的性能。以 `bench.py` 中的 Python 基准测试为例：
 
 ```sh
-brew tap vincentkoc/blood-anything https://github.com/vincentkoc/blood-anything.git
-brew install --HEAD vincentkoc/blood-anything/blood-anything
+blood-anything worth-it . bench.py
 ```
 
-```sh
-npx skills add vincentkoc/blood-anything --skill blood-anything
+`worth-it` 会运行脚本，按每个函数自身及其调用的其他函数的总耗时排序。估算加速上限时，假设这段耗时能降到零。如果某个函数只占总运行时间的 2%，即使移植得再完美，也最多只能节省 2% 的时间。重写代码前，先[测量实际工作负载](../rollout.md#choose-and-record)。
+
+## 原生代码的行为与原程序一致吗？
+
+Python 的 `html.escape` 会把 `&amp;` 转换为 `&amp;amp;`。如果移植版试图保留已有的 HTML 实体，就会在不知不觉中改变结果。[Blood 实现](../../examples/escape/port.blood)还必须保留 Unicode 字符，并按 `quote` 标志的设置处理引号。
+
+```python
+html.escape("<a href='猫'>", quote=False)
+# "&lt;a href='猫'&gt;"
 ```
 
-计划使用的 npm 包名为 `@vincentkoc/blood-anything`，尚未发布到注册表。编译器设置和离线使用方式请参阅[安装指南](../install.md)。
+我们用 6 次已记录的调用、200 个新输入和 200 个输入变体，对比了编译后的移植版和 [Python 标准库](../../examples/escape/escape.py)的运行结果。**406** 次结果全部一致。要[运行同样的对比测试](../gate.md#freeze-properties)，请准备好 Python 3.11+、[Blood 0.0.19 和 Clang 16+](../install.md#install-a-compiler-for-the-node-cli)。
 
-## 在本地仓库中试用
-
-准备好 **Node.js 24 或更高版本**和 Git，然后下载依赖并准备示例。这一步不需要编译器，也不会运行示例代码。
-
-```sh
-git clone https://github.com/vincentkoc/blood-anything.git
-cd blood-anything
-npm ci --ignore-scripts
-node bin/blood-anything.mjs demo .ports/study --prepare-only
-```
-
-打开 `.ports/study/README.md` 查看命令。要运行演示，请安装 **Clang 16 或更高版本**，然后在同一个 shell 中执行以下命令。前两行会下载 [Blood 0.0.19](../install.md#install-a-compiler-for-the-node-cli)，并将其添加到当前 shell 的搜索路径中。如果已安装该版本及其标准库，可以跳过这两行。
-
-```sh
-node bin/blood-anything.mjs toolchain install .ports/compiler
-export PATH="$PWD/.ports/compiler:$PATH"
-node bin/blood-anything.mjs doctor --build --language javascript
-node bin/blood-anything.mjs demo .ports/first
-node .ports/first/check.mjs
-```
-
-最后一条命令会调用导出的客户端，并输出 `Shipping boundary verified.`。每次演示都请使用新目录。更习惯用 [npx](../install.md#run-without-a-checkout) 或 [Homebrew](../install.md#install-with-homebrew)？这两种方式都能直接运行示例，无需克隆仓库。
-
-## 移植并运行函数
-
-**只运行你信任的代码。** CLI 会在没有沙箱隔离的情况下执行源模块、构建步骤、测试和原生二进制程序。工作区中包含路径、输入和对应的结果，请勿公开。
-
-在同一个本地仓库中，直接转换运费计算函数，然后用[原来的三个用例](../../examples/cases.json)调用它：
-
-```sh
-node bin/blood-anything.mjs convert examples/pricing.mjs shipping .ports/shipping \
-  --cases examples/cases.json --tests examples/port_tests.blood \
-  --props examples/properties.json --seed 42
-node bin/blood-anything.mjs call .ports/shipping examples/cases.json
-```
-
-预期匹配数为 `103/103`，输出中应有 `results [795,0,0]`。请检查 `.ports/shipping/port.blood` 中的代码和 `.ports/shipping/gate.json` 中的判定结果。通过验证只说明抽样输入的结果一致，不能保证所有可能的调用都一致。工具不会自动让调用方切换到新版本。
+验证通过只说明这些输入的结果一致。工具不会自动让调用方切换到移植版。**请只运行可信的代码。** 性能分析、调用记录和验证都会在没有沙箱隔离的情况下执行代码。请勿公开工作区。
 
 ## 下一步
 

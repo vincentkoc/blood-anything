@@ -1,79 +1,48 @@
-![La mascotte rouge de Blood montre un pic plus élevé sur l’un des deux écrans. Le reste des tracés est identique.](../assets/signal-check.jpg)
+![La mascotte rouge de Blood branche un énorme câble sur un panneau de brassage lumineux.](../assets/signal-check.jpg)
 
 # Blood Anything
 
-Portez une fonction en [Blood](https://github.com/anomalyco/blood) et comparez la version compilée à l’originale avant de modifier le code qui l’appelle.
+Repérez les fonctions qui méritent d’être portées en [Blood](https://github.com/anomalyco/blood), puis vérifiez que le code natif se comporte comme le programme qu’il remplace.
 
 [![Node.js 24+](../assets/node.svg)](../../package.json) [![Blood 0.0.19](../assets/blood.svg)](https://github.com/anomalyco/blood/releases/tag/v0.0.19) [![Soutenir vincentkoc](../assets/sponsor.svg)](https://github.com/sponsors/vincentkoc)
 
 [English](../../README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · **Français** · [Deutsch](README.de.md) · [Русский](README.ru.md)
 
-**Factureriez-vous 7,95 $ de frais de livraison pour une commande de 50 $ ?** La [fonction d’origine](../../examples/pricing.mjs) offre la livraison dès 50 $ d’achat. Une [version portée à laquelle il manque un `=`](../../examples/wrong.blood) se compile et donne les bons résultats pour les trois exemples enregistrés. Aucun ne porte sur une commande de 50 $ tout juste.
+## Installer l’outil et analyser votre projet
 
-Blood Anything exécute les deux versions avec de nouvelles données, notamment des montants proches de ceux des exemples. Voici ce que révèle la démo :
-
-> `Wrong port matched 3 examples, then failed at [5000,false] (expected 0, got 795).`
->
-> `Generated port matched 103 calls, passed 1 native test and 2 properties.`
-
-`5000` correspond au sous-total en cents. `false` indique que le client n’est pas membre. À un client non membre dont la commande atteint exactement le seuil de gratuité de la livraison, cette erreur coûte 7,95 $.
-
-## Installer sans cloner le dépôt
-
-Utilisez npx pour essayer ou Homebrew pour disposer de la commande dans votre terminal. La commande skills ajoute des instructions au projet courant. Installez la CLI séparément.
+Avec **Node.js 24+** et Git, exécutez ces commandes dans le répertoire de votre projet :
 
 ```sh
-npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything demo study --prepare-only
+npm install -g vincentkoc/blood-anything
+blood-anything plan .
 ```
+
+npm installe l’outil en ligne de commande depuis GitHub. `plan` lit votre code source sans l’exécuter ni modifier les fichiers. Vous n’avez besoin d’aucun compilateur, modèle ou compte. Repérez les mentions `automatic` (une première version est disponible), `needs_types` (fournissez une signature ou des exemples) et `manual` (fournissez votre propre implémentation).
+
+[Installation locale](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [Configuration de l’agent](../agents.md)
+
+## Quelles fonctions porter en premier ?
+
+Profilez une exécution représentative de votre cas d’usage. Pour un test de performance en Python dans `bench.py` :
 
 ```sh
-brew tap vincentkoc/blood-anything https://github.com/vincentkoc/blood-anything.git
-brew install --HEAD vincentkoc/blood-anything/blood-anything
+blood-anything worth-it . bench.py
 ```
 
-```sh
-npx skills add vincentkoc/blood-anything --skill blood-anything
+`worth-it` exécute le script et classe les fonctions selon le temps passé dans chacune d’elles et dans les fonctions qu’elle appelle. L’estimation du gain de vitesse suppose que ce temps tombe à zéro. Si une fonction représente 2 % du temps d’exécution, même un portage parfait ne vous fera gagner que 2 % au maximum. [Mesurez les performances sur une charge de travail](../rollout.md#choose-and-record) avant de réécrire le code.
+
+## Le code natif se comporte-t-il de la même façon ?
+
+En Python, `html.escape` transforme `&amp;` en `&amp;amp;`. Un portage qui tente de préserver les entités existantes modifie le résultat sans le signaler. L’[implémentation en Blood](../../examples/escape/port.blood) doit aussi préserver les caractères Unicode et tenir compte de l’option `quote`.
+
+```python
+html.escape("<a href='猫'>", quote=False)
+# "&lt;a href='猫'&gt;"
 ```
 
-Le paquet npm prévu est `@vincentkoc/blood-anything`. Sa publication dans le registre est en attente. Consultez le [guide d’installation](../install.md) pour le compilateur et les options hors ligne.
+Nous avons comparé la version portée et compilée à la [bibliothèque standard de Python](../../examples/escape/escape.py) sur six appels enregistrés, 200 nouvelles entrées et 200 variantes. Les résultats étaient identiques dans les **406** cas. [Lancez la comparaison](../gate.md#freeze-properties) avec Python 3.11+, [Blood 0.0.19 et Clang 16+](../install.md#install-a-compiler-for-the-node-cli).
 
-## Essayer à partir d’une copie locale du dépôt
-
-Avec **Node.js 24+** et Git, téléchargez les dépendances et préparez l’exemple. Cette étape ne nécessite pas de compilateur et n’exécute pas le code de l’exemple.
-
-```sh
-git clone https://github.com/vincentkoc/blood-anything.git
-cd blood-anything
-npm ci --ignore-scripts
-node bin/blood-anything.mjs demo .ports/study --prepare-only
-```
-
-Ouvrez `.ports/study/README.md` pour examiner les commandes. Pour lancer la démo, installez **Clang 16+** et restez dans la même session de terminal. Les deux premières commandes téléchargent [Blood 0.0.19](../install.md#install-a-compiler-for-the-node-cli) et l’ajoutent au chemin de recherche de cette session. Sautez-les si vous disposez déjà de cette version et de sa bibliothèque standard.
-
-```sh
-node bin/blood-anything.mjs toolchain install .ports/compiler
-export PATH="$PWD/.ports/compiler:$PATH"
-node bin/blood-anything.mjs doctor --build --language javascript
-node bin/blood-anything.mjs demo .ports/first
-node .ports/first/check.mjs
-```
-
-La dernière commande appelle le client exporté et affiche `Shipping boundary verified.` Utilisez un nouveau répertoire pour chaque démo. Vous préférez [npx](../install.md#run-without-a-checkout) ou [Homebrew](../install.md#install-with-homebrew) ? Les deux permettent d’exécuter l’exemple sans cloner le dépôt.
-
-## Porter et exécuter une fonction
-
-**N’exécutez que du code de confiance.** L’outil en ligne de commande exécute les modules sources, les étapes de compilation, les tests et les binaires natifs sans bac à sable. Gardez vos espaces de travail privés : ils contiennent des chemins, des données d’entrée et des résultats.
-
-Depuis la même copie du dépôt, convertissez directement la fonction de calcul des frais de livraison et appelez-la avec les [trois cas d’origine](../../examples/cases.json) :
-
-```sh
-node bin/blood-anything.mjs convert examples/pricing.mjs shipping .ports/shipping \
-  --cases examples/cases.json --tests examples/port_tests.blood \
-  --props examples/properties.json --seed 42
-node bin/blood-anything.mjs call .ports/shipping examples/cases.json
-```
-
-Vous devriez obtenir `103/103` résultats identiques et voir s’afficher `results [795,0,0]`. Examinez `.ports/shipping/port.blood` et le verdict dans `.ports/shipping/gate.json`. Une vérification réussie ne vaut que pour les entrées testées, pas pour tous les appels possibles. Elle ne redirige jamais vos appels vers la nouvelle version.
+Une vérification réussie ne vaut que pour les entrées testées. Elle ne redirige jamais les appels vers la nouvelle version. **N’exécutez que du code de confiance.** Le profilage, l’enregistrement et la vérification exécutent du code sans bac à sable. Gardez vos espaces de travail privés.
 
 ## Pour aller plus loin
 

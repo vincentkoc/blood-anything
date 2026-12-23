@@ -6,7 +6,7 @@ The most useful takeaway from [Mojo Anything's review of Rust Anything](https://
 
 The Node package includes a native calibration drill. Use `blood-anything selftest` for a JavaScript control or `blood-anything selftest --all` to require all supported source drivers. The drill tests the classifier as well as the outcome. For example, a port with a wrong cutoff must compile and match the original three recordings, then fail on the actual boundary. A missing compiler cannot satisfy that check.
 
-Start from the JS port in [the quickstart](../README.md#run-a-port).
+Start from the [JavaScript port](first-port.md#convert-the-javascript-version).
 
 ```sh
 blood-anything verifier --json

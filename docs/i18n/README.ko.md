@@ -1,79 +1,48 @@
-![두 모니터에 표시된 맥박 파형에서 한쪽의 봉우리 하나만 더 높습니다. Blood의 빨간 마스코트가 그 봉우리를 가리킵니다.](../assets/signal-check.jpg)
+![Blood의 빨간 마스코트가 빛나는 패치 패널에 커다란 케이블을 꽂고 있습니다.](../assets/signal-check.jpg)
 
 # Blood Anything
 
-함수를 [Blood](https://github.com/anomalyco/blood)로 이식하고, 호출 코드를 바꾸기 전에 컴파일한 함수가 원본과 같은 결과를 내는지 확인하세요.
+[Blood](https://github.com/anomalyco/blood)로 이식할 만한 함수를 찾고, 이식한 네이티브 코드가 원래 프로그램과 똑같이 동작하는지 확인하세요.
 
 [![Node.js 24 이상](../assets/node.svg)](../../package.json) [![Blood 0.0.19](../assets/blood.svg)](https://github.com/anomalyco/blood/releases/tag/v0.0.19) [![vincentkoc 후원하기](../assets/sponsor.svg)](https://github.com/sponsors/vincentkoc)
 
 [English](../../README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · **한국어** · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Русский](README.ru.md)
 
-**50달러짜리 주문에 배송비 7.95달러를 부과하시겠어요?** [원본 함수](../../examples/pricing.mjs)에서는 주문 금액이 50달러 이상이면 배송비가 무료입니다. 그런데 [`=` 하나가 빠진 이식 버전](../../examples/wrong.blood)도 컴파일에 성공하고 기록해 둔 예제 세 개를 모두 통과합니다. 주문 금액이 정확히 50달러인 예제는 하나도 없기 때문입니다.
+## 설치하고 프로젝트 스캔하기
 
-Blood Anything은 예제에 나온 금액과 비슷한 금액을 포함해 다양한 새 입력값으로 두 버전을 실행합니다. 데모에서 찾아낸 차이를 살펴보세요.
-
-> `Wrong port matched 3 examples, then failed at [5000,false] (expected 0, got 795).`
->
-> `Generated port matched 103 calls, passed 1 native test and 2 properties.`
-
-`5000`은 센트 단위로 표시한 주문 소계이고, `false`는 주문자가 비회원이라는 뜻입니다. 이 오류 때문에 주문 금액이 무료 배송 기준에 딱 맞는 비회원은 배송비로 7.95달러를 더 내게 됩니다.
-
-## 저장소를 복제하지 않고 설치하기
-
-간단히 시험하려면 npx를, 계속 사용할 명령이 필요하면 Homebrew를 사용하세요. skills 명령은 현재 프로젝트에 지침을 추가합니다. CLI는 별도로 설치하세요.
+**Node.js 24+** 및 Git을 준비한 뒤 프로젝트 디렉터리에서 다음 명령을 실행하세요.
 
 ```sh
-npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything demo study --prepare-only
+npm install -g vincentkoc/blood-anything
+blood-anything plan .
 ```
+
+npm은 GitHub에서 CLI를 설치합니다. `plan`은 소스 코드를 읽기만 하며 코드를 실행하거나 파일을 변경하지 않습니다. 컴파일러나 모델, 계정도 필요 없습니다. 결과에서 `automatic`(이식 초안 제공), `needs_types`(함수 시그니처나 예시 필요), `manual`(직접 구현해야 함) 세 가지 표시를 확인하세요.
+
+[프로젝트에 설치하기](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [에이전트 설정](../agents.md)
+
+## 어떤 함수부터 이식할까요?
+
+속도를 개선하고 싶은 작업을 실행해 성능을 분석하세요. 예를 들어 `bench.py`에 작성한 Python 벤치마크를 분석하려면 다음 명령을 실행합니다.
 
 ```sh
-brew tap vincentkoc/blood-anything https://github.com/vincentkoc/blood-anything.git
-brew install --HEAD vincentkoc/blood-anything/blood-anything
+blood-anything worth-it . bench.py
 ```
 
-```sh
-npx skills add vincentkoc/blood-anything --skill blood-anything
+`worth-it`은 스크립트를 실행한 뒤 다른 함수를 호출해 처리하는 시간까지 포함해 실행 시간이 긴 순서로 함수를 정렬합니다. 속도 향상의 상한은 이 시간이 0이 된다고 가정해 추정합니다. 전체 실행 시간의 2%를 차지하는 함수라면 아무리 완벽하게 이식해도 줄일 수 있는 시간은 최대 2%입니다. 코드를 다시 작성하기 전에 [실제 작업의 실행 시간을 측정하세요](../rollout.md#choose-and-record).
+
+## 네이티브 코드도 원본과 똑같이 동작할까요?
+
+Python의 `html.escape`는 `&amp;`를 `&amp;amp;`로 변환합니다. 이식한 코드에서 기존 HTML 엔티티를 그대로 유지하려고 하면 눈치채지 못한 사이에 결과가 달라집니다. [Blood로 구현한 코드](../../examples/escape/port.blood)는 유니코드 문자도 그대로 유지하고 `quote` 플래그 설정에 따라 따옴표를 처리해야 합니다.
+
+```python
+html.escape("<a href='猫'>", quote=False)
+# "&lt;a href='猫'&gt;"
 ```
 
-예정된 npm 패키지 이름은 `@vincentkoc/blood-anything`입니다. 레지스트리 게시는 아직 진행되지 않았습니다. 컴파일러 설정과 오프라인 사용은 [설치 안내](../install.md)를 참고하세요.
+기록해 둔 호출 6건, 새 입력값 200개, 기존 입력값을 변형한 200개를 사용해 컴파일한 이식 코드와 [Python 표준 라이브러리](../../examples/escape/escape.py)의 실행 결과를 비교했습니다. 총 **406**건 모두 결과가 일치했습니다. [같은 비교를 실행하려면](../gate.md#freeze-properties) Python 3.11+와 [Blood 0.0.19 및 Clang 16+](../install.md#install-a-compiler-for-the-node-cli)가 필요합니다.
 
-## 저장소를 복제해 직접 실행해 보기
-
-**Node.js 24 이상**과 Git이 설치되어 있다면 다음 명령으로 의존성을 내려받고 예제를 준비하세요. 이 단계에서는 컴파일러가 필요 없으며 예제 코드도 실행하지 않습니다.
-
-```sh
-git clone https://github.com/vincentkoc/blood-anything.git
-cd blood-anything
-npm ci --ignore-scripts
-node bin/blood-anything.mjs demo .ports/study --prepare-only
-```
-
-`.ports/study/README.md`를 열어 명령어를 확인하세요. 데모를 실행하려면 **Clang 16 이상**을 설치하고 같은 셸에서 다음 명령을 실행하세요. 처음 두 줄은 [Blood 0.0.19](../install.md#install-a-compiler-for-the-node-cli)를 내려받아 현재 셸의 실행 경로에 추가합니다. 해당 버전과 표준 라이브러리가 이미 설치되어 있다면 두 줄 모두 건너뛰세요.
-
-```sh
-node bin/blood-anything.mjs toolchain install .ports/compiler
-export PATH="$PWD/.ports/compiler:$PATH"
-node bin/blood-anything.mjs doctor --build --language javascript
-node bin/blood-anything.mjs demo .ports/first
-node .ports/first/check.mjs
-```
-
-마지막 명령은 내보낸 클라이언트를 호출하고 `Shipping boundary verified.`를 출력합니다. 데모를 실행할 때마다 새 디렉터리를 사용하세요. [npx](../install.md#run-without-a-checkout)나 [Homebrew](../install.md#install-with-homebrew)가 더 편하신가요? 둘 다 저장소를 복제하지 않고 예제를 실행할 수 있습니다.
-
-## 함수 이식 및 실행
-
-**신뢰할 수 있는 코드만 실행하세요.** CLI는 샌드박스 없이 소스 모듈을 실행하고 빌드와 테스트를 수행하며 네이티브 바이너리도 실행합니다. 작업 디렉터리에는 경로, 입력값, 결과값이 들어 있으므로 비공개로 유지하세요.
-
-앞에서 복제한 저장소에서 배송비 계산 함수를 직접 변환하고 [원래 예제 세 개](../../examples/cases.json)의 입력값으로 호출해 보세요.
-
-```sh
-node bin/blood-anything.mjs convert examples/pricing.mjs shipping .ports/shipping \
-  --cases examples/cases.json --tests examples/port_tests.blood \
-  --props examples/properties.json --seed 42
-node bin/blood-anything.mjs call .ports/shipping examples/cases.json
-```
-
-정상적으로 실행되면 `103/103`건의 결과가 일치하고 `results [795,0,0]`이 출력됩니다. `.ports/shipping/port.blood`의 코드와 `.ports/shipping/gate.json`의 판정 결과를 검토하세요. 검증을 통과했다는 것은 테스트에 사용한 입력값에서 결과가 일치했다는 뜻이지, 가능한 모든 호출에서 일치한다는 보장은 아닙니다. 검증을 통과해도 기존 코드가 호출하는 함수는 자동으로 바뀌지 않습니다.
+검증을 통과해도 결과가 일치한다고 확인된 범위는 테스트에 사용한 입력값에 한정됩니다. 기존 코드가 호출하는 함수는 자동으로 바뀌지 않습니다. **신뢰할 수 있는 코드만 실행하세요.** 성능 분석, 호출 기록, 검증 과정에서 샌드박스 없이 코드를 실행합니다. 작업 공간은 비공개로 유지하세요.
 
 ## 다음 단계
 
