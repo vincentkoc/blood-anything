@@ -1,0 +1,145 @@
+import { isDeepStrictEqual } from "node:util";
+import { results } from "./contract.mjs";
+import { ensure, scratch } from "./system.mjs";
+import { load, locked } from "./workspace.mjs";
+import { observe, runtimeVersion } from "./observe.mjs";
+import { compilePort, replay } from "./native.mjs";
+import { sourceSnapshot } from "./dependencies.mjs";
+import { evaluate } from "./properties.mjs";
+
+export async function unchanged(target) {
+  ensure(
+    runtimeVersion(target.language) === target.runtime,
+    "source runtime changed since capture",
+  );
+  ensure(
+    isDeepStrictEqual(await sourceSnapshot(target.source), target.snapshot),
+    "source dependency graph changed since capture",
+  );
+  ensure(
+    isDeepStrictEqual(load(target.dir).hashes, target.hashes),
+    "workspace changed during comparison",
+  );
+}
+
+export function required(target) {
+  ensure(
+    target.required_properties === undefined ||
+      isDeepStrictEqual(target.properties, target.required_properties),
+    "requested properties are missing or differ from the bridge",
+  );
+}
+
+export function compare(calls, expected, actual, groups, result) {
+  results(expected, calls.length, result);
+  results(actual, calls.length, result);
+  const matched_by_group = {};
+  let matched = 0,
+    i = 0,
+    first_mismatch = null;
+  for (const [group, size] of Object.entries(groups)) {
+    ensure(
+      Number.isSafeInteger(size) && size >= 0 && size <= calls.length - i,
+      "invalid comparison groups",
+    );
+    let hits = 0;
+    for (let n = 0; n < size; n++, i++) {
+      if (expected[i] === actual[i]) {
+        hits++;
+      } else {
+        first_mismatch ??= {
+          index: i,
+          group,
+          args: calls[i],
+          expected: expected[i],
+          actual: actual[i],
+        };
+      }
+    }
+    matched_by_group[group] = hits;
+    matched += hits;
+  }
+  ensure(i === calls.length, "incomplete comparison groups");
+  return {
+    status: first_mismatch ? "FAIL" : "PASS",
+    groups,
+    matched_by_group,
+    total: i,
+    matched,
+    first_mismatch,
+  };
+}
+
+export function original(target, calls) {
+  const answers = observe(
+    target.source,
+    target.function,
+    calls,
+    target,
+    target.int_range,
+  );
+  ensure(
+    isDeepStrictEqual(answers.slice(0, target.rows.length), target.expected),
+    "recorded answers differ from a fresh run of the source",
+  );
+  return answers;
+}
+
+export async function compareProperties(target, calls, expected, actual) {
+  if (!target.properties) return null;
+  return (
+    (await evaluate(target.properties, calls, expected, "original")) ??
+    (await evaluate(target.properties, calls, actual, "port"))
+  );
+}
+
+export function diagnose(dir, mode) {
+  return locked(dir, async () => {
+    const target = load(dir);
+    if (mode === "build") {
+      const { compiler, binary_sha256 } = scratch((temp) =>
+        compilePort(temp, target, false),
+      );
+      return { status: "BUILT", mode, compiler, binary_sha256 };
+    }
+    ensure(mode === "diff", "unknown diagnostic");
+    required(target);
+    await unchanged(target);
+    const { rows } = target;
+    const expected = original(target, rows);
+    const actual = scratch((temp) =>
+      replay(compilePort(temp, target, false).path, rows, target.result),
+    );
+    const report = compare(
+      rows,
+      expected,
+      actual,
+      { recorded: rows.length },
+      target.result,
+    );
+    const first_violation = await compareProperties(
+      target,
+      rows,
+      expected,
+      actual,
+    );
+    await unchanged(target);
+    if (first_violation) report.status = "FAIL";
+    return { ...report, mode, first_violation };
+  });
+}
+
+export const comparisonCommands = {
+  build: [
+    "DIR",
+    "Check, lint and compile in a disposable Blood package",
+    {},
+    ([dir]) => diagnose(dir, "build"),
+  ],
+  diff: [
+    "DIR",
+    "Compare only the recorded rows without granting approval",
+    {},
+    ([dir]) => diagnose(dir, "diff"),
+  ],
+};

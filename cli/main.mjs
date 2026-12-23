@@ -1,3 +1,4 @@
+import { comparisonCommands } from "./compare.mjs";
 import { propertyCommands } from "./properties.mjs";
 import { workspaceCommands } from "./workspace.mjs";
 import { planCommands } from "./plan.mjs";
@@ -10,6 +11,7 @@ const commands = {
   ...analysisCommands,
   ...workspaceCommands,
   ...propertyCommands,
+  ...comparisonCommands,
   ...planCommands,
   doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
 };
