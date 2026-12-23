@@ -1,9 +1,11 @@
+import io
 import shutil
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
-from blood_anything import bridge, cases, evidence, runtime, sources, workflow
+from blood_anything import bridge, cases, cli, evidence, runtime, sources, workflow
 
 
 class InputDomains(unittest.TestCase):
@@ -36,6 +38,13 @@ class InputDomains(unittest.TestCase):
             bridge.record_existing(port)
             report = workflow.check(port, "gate", 50, 42)
             self.assertEqual(report["distinct"], 25)
+            for command in ("diff", "gate"):
+                output = io.StringIO()
+                with self.subTest(command=command), redirect_stdout(output):
+                    self.assertEqual(cli.main([command, str(port)]), 0)
+                self.assertIn(
+                    "[integer inputs 0..4]", output.getvalue().splitlines()[0]
+                )
             self.assertEqual(
                 evidence.confidence(port)["domain"], "all inputs in recorded range"
             )
