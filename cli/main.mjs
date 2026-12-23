@@ -73,7 +73,21 @@ const commands = {
   ...guideCommands,
   ...exerciseCommands,
   ...toolchainCommands,
-  doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
+  doctor: [
+    "",
+    "Check Blood, Clang and optional source runtimes",
+    {
+      language: {
+        type: "string",
+        description: "Require the selected source runtime",
+      },
+      build: {
+        type: "boolean",
+        description: "Compile, run a native assertion and replay sample calls",
+      },
+    },
+    doctor,
+  ],
 };
 
 function help(name) {
