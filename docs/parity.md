@@ -39,7 +39,7 @@ The [regression map](verifier.md#regression-map-for-the-16-lessons) connects all
 - [x] Verify anonymous `v0.1.0` Git npx installation, native checks and the exported client.
 - [x] Verify stable Homebrew on Apple Silicon macOS 15 with the [public tap smoke](https://github.com/vincentkoc/blood-anything/actions/runs/51267723661).
 - [x] Verify the [skills.sh listing](skill-evaluation.md#published-listing) and public project copy against published main at `73d25157` on 2026-12-23.
-- [ ] Publish and verify the scoped npm registry release.
+- [x] Publish and verify scoped npm 0.1.1 with the native shipping demo and typed consumer.
 
 ### Select a boundary
 
@@ -125,6 +125,6 @@ The checklist measures the supported workflows. The following migrations need mo
 | Whole services | Compare declared CLI or loopback HTTP fixtures and export a checked package. | Cover persistence compatibility, downstream services and rollback on realistic fixtures before switching a deployment. |
 | Performance | Time validated serial batches, including process and transport costs. | Reproduce a sustained improvement on a representative application workload before making a speed claim. |
 | Formal assurance | Run native tests and sampled predicates. | Supply a proof for the specified property and its connection to the actual delivered program before calling a result formally verified. |
-| Public distribution | Verified tagged Git npx, published artifact checksums, stable Apple Silicon Homebrew and the published-main skill listing on 2026-12-23. | Verify the scoped npm registry release independently. Repeat channel checks for each later revision without treating a listing as an audit pass. |
+| Public distribution | Verified scoped npm 0.1.1 with native and typed consumers, tagged Git npx, published artifact checksums, stable Apple Silicon Homebrew and the published-main skill listing on 2026-12-23. | Repeat channel checks for each later revision without treating a listing as an audit pass. |
 
 Use a concrete counterexample to prioritize the next change. Extend both a positive path and a refusal test before widening what the planner calls automatic.

@@ -30,7 +30,7 @@ npm install --ignore-scripts github:vincentkoc/blood-anything#9bbf34370b029a48d4
 ./node_modules/.bin/blood-anything plan .
 ```
 
-Use `./node_modules/.bin/blood-anything` for the commands below after a local installation. The package identity and SDK import are `@vincentkoc/blood-anything`. Scoped registry publication is pending. Do not install the unrelated unscoped registry package. Keep each workspace on its original frontend. For an existing Python SDK workspace use `python3 -m blood_anything` with the `convert` extra.
+Use `./node_modules/.bin/blood-anything` for the commands below after a local installation. The package identity and SDK import are `@vincentkoc/blood-anything`. The scoped npm package is published and verified. Do not install the unrelated unscoped registry package. Keep each workspace on its original frontend. For an existing Python SDK workspace use `python3 -m blood_anything` with the `convert` extra.
 
 For authorized native work, run `blood-anything doctor --build --language rust --json` with the actual source language. Check for Clang 16+ and Blood 0.0.19. Homebrew bundles Blood with this CLI. For npm, `toolchain info` identifies the matching archive. If compiler installation is authorized, `toolchain install NEW_DIR` checks and extracts it. Use `--archive FILE` for a local copy. When needed, scope the compiler directory to one subprocess, for example `PATH="/path/to/blood-0.0.19:$PATH" ./node_modules/.bin/blood-anything doctor --build --language rust --json`. Leave the shell profile and global PATH unchanged.
 
