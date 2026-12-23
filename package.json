@@ -4,6 +4,7 @@
   "private": true,
   "description": "Convert code to Blood and check native behavior against the original.",
   "type": "module",
+  "exports": "./cli/bind.mjs",
   "engines": {
     "node": ">=24"
   },
