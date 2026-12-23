@@ -1,4 +1,5 @@
 import { obligations, workspaceOption } from "../obligations.mjs";
+import { summarize } from "../report.mjs";
 import { ensure } from "../system.mjs";
 import { identifier, functionRow, pageBytes } from "./summary.mjs";
 
@@ -30,6 +31,9 @@ export function detail(data, id) {
     schema: 1,
     ...functionRow(row),
     parameters: row.params.length,
+    ...(["passed", "repair"].includes(row.stage) && row.directory
+      ? { verification: summarize(row.directory) }
+      : {}),
     risks: row.risks,
     signature: row.signature?.length <= 512 ? row.signature : null,
     boundary_hints: row.probes ?? 0,
