@@ -2,6 +2,7 @@ import { join, relative, resolve } from "node:path";
 import { realpathSync } from "node:fs";
 import { readJson } from "./system.mjs";
 import { project } from "./project.mjs";
+import { restrictedIntegers } from "./contract.mjs";
 import { status } from "./status.mjs";
 
 const identity = (path, name) => JSON.stringify([path, name]);
@@ -38,7 +39,11 @@ export async function obligations([root = "."], flags = {}) {
       directory: unit?.directory ?? null,
       evidence:
         unit?.stage === "passed"
-          ? { gate_id: unit.gate_id, calls: unit.total }
+          ? {
+              gate_id: unit.gate_id,
+              calls: unit.total,
+              restricted_integers: restrictedIntegers(unit.int_range),
+            }
           : null,
       next: unit?.next ?? null,
       ...(unit?.reason ? { workspace_note: unit.reason } : {}),
@@ -59,6 +64,9 @@ export async function obligations([root = "."], flags = {}) {
     counts: {
       functions: functions.length,
       tested: checked,
+      restricted_integers: functions.filter(
+        (f) => f.evidence?.restricted_integers,
+      ).length,
       remaining: functions.length - checked,
       unhandled_exports: report.unhandled.length,
       unreadable: report.skipped.length,

@@ -7,6 +7,8 @@ import { freeze } from "../../cli/properties.mjs";
 import { project, fixture } from "./fixture.mjs";
 import { summary } from "../../cli/agent/summary.mjs";
 import { render } from "../../cli/main.mjs";
+import { next } from "../../cli/next.mjs";
+import { obligations } from "../../cli/obligations.mjs";
 import { inspect } from "../../cli/agent/inspect.mjs";
 
 test("a candidate lookup exposes shape and cycle size while excluding code, paths and raw diagnostics", async (t) => {
@@ -71,4 +73,31 @@ test("agent evidence is limited to live pass and fail counters", async (t) => {
     ])
       assert.ok(!text.includes(secret), secret);
   }
+});
+
+test("agent views surface restricted approvals, omit raw bounds and retire stale ones", async (t) => {
+  const { base, dir } = await fixture(t, undefined, {
+    "int-range": "-210331..984377",
+  });
+  await gate(dir, { seed: 17, count: 3 });
+  const list = () => summary([base], { workspaces: dir, view: "restricted" });
+  const page = await list();
+  assert.equal(page.total, 1);
+  assert.equal(page.counts.restricted_integers, 1);
+  assert.equal(page.rows[0].restricted_integers, true);
+  const detail = await inspect([base, page.rows[0].id], { workspaces: dir });
+  assert.equal(detail.verification.restricted_integers, true);
+  for (const value of [page, detail]) {
+    assert.doesNotMatch(JSON.stringify(value), /210331|984377/);
+    assert.match(render(value), /\[restricted integer inputs\]/);
+  }
+  const flags = { workspaces: dir };
+  assert.match(render(await next([base], flags)), /--view restricted/);
+  assert.match(
+    render(await obligations([base], flags)),
+    /\[restricted integer inputs\]/,
+  );
+  writeFileSync(join(dir, "port.blood"), "edited");
+  assert.equal((await list()).total, 0);
+  assert.equal((await summary([base], { ...flags, view: "open" })).total, 1);
 });

@@ -74,8 +74,9 @@ export function choose(report, root) {
     };
   return {
     action: "review_delivery",
-    reason:
-      "Each inventoried function has a current gate. Review uncovered app behavior and integration separately.",
+    reason: report.functions.some((f) => f.evidence?.restricted_integers)
+      ? "Each inventoried function has a current gate. Review restricted integer inputs with summary --view restricted before checking integration and app behavior."
+      : "Each inventoried function has a current gate. Review uncovered app behavior and integration separately.",
     argv: null,
   };
 }

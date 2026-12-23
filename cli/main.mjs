@@ -456,6 +456,7 @@ export function render(report) {
           r.path ? r.path + (r.line ? ":" + r.line : "") : null,
           r.name,
           r.abbreviated ? "(abbreviated)" : null,
+          r.restricted_integers ? "[restricted integer inputs]" : null,
         ]
           .filter(Boolean)
           .join("  "),
@@ -534,7 +535,15 @@ export function render(report) {
     return [
       ...report.functions.map(
         (row) =>
-          row.stage.padEnd(15) + row.path + ":" + row.line + " " + row.name,
+          row.stage.padEnd(15) +
+          row.path +
+          ":" +
+          row.line +
+          " " +
+          row.name +
+          (row.evidence?.restricted_integers
+            ? " [restricted integer inputs]"
+            : ""),
       ),
       ...report.unhandled.map(
         (r) =>

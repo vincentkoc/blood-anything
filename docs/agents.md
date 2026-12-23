@@ -22,12 +22,13 @@ See [the two-job walkthrough](contracts.md) for how to create, transfer and veri
 blood-anything summary examples/shop --limit 5 --json
 blood-anything summary examples/shop --view issues --json
 blood-anything summary examples/shop --workspaces .ports/shop --view open --json
+blood-anything summary examples/shop --workspaces .ports/shop --view restricted --json
 blood-anything inspect examples/shop ID --workspaces .ports/shop --json
 ```
 
 Use `--workspaces` only with an existing trusted workspace or its parent. Omit it to inventory the source alone. Follow `next_offset` with `--offset` until it is null. The default page holds up to 12 rows and `--limit` accepts 1 through 50. The compact JSON payload is bounded to 16 KiB. Long identifiers may be abbreviated. Unmatched workspaces are counted without their paths. IDs derive from the relative path, source line and function name. Edits can move them. Start a new scan after changes.
 
-`open` includes functions with missing, stale, ambiguous or failing evidence. `issues` includes skipped files, unsupported exports, unresolved imports, generated files and unmatched workspaces. Zero open functions says nothing about unhandled exports, callers, side effects, or app behavior.
+`open` includes functions with missing, stale, ambiguous or failing evidence. `restricted` lists current passes with a narrower integer domain. These still count as tested. The agent sees the flag and call count. Use `confidence` locally to review exact bounds against callers. `issues` includes skipped files, unsupported exports, unresolved imports, generated files and unmatched workspaces. Zero open functions says nothing about unhandled exports, callers, side effects, or app behavior.
 
 ## Connect a local MCP client
 

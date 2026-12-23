@@ -19,6 +19,7 @@ test("coverage requires the matching live source and exact gate, not just an exp
   assert.deepEqual(ledger.counts, {
     functions: 2,
     tested: 0,
+    restricted_integers: 0,
     remaining: 2,
     unhandled_exports: 1,
     unreadable: 1,

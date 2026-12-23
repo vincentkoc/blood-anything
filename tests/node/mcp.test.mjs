@@ -92,6 +92,11 @@ for (const mode of ["legacy", "auto"]) {
         JSON.parse(fromSkill.content[0].text),
         fromSkill.structuredContent,
       );
+      assert.equal(
+        (await call("blood_summary", { view: "restricted" })).structuredContent
+          .total,
+        0,
+      );
       const result = await call("blood_summary", { limit: 1 });
       assert.equal(result.structuredContent.total, 1);
       assert.ok(!JSON.stringify(result).includes(base));
