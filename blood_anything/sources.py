@@ -5,6 +5,7 @@ this process and other corpora; it is not a security sandbox.
 """
 
 import ast
+import itertools
 import json
 import math
 import os
@@ -12,6 +13,8 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+from . import adapters, draft
 
 _IGNORE = {
     "__pycache__",
@@ -58,7 +61,9 @@ def _files(root):
         ]
         for filename in files:
             path = base / filename
-            if path.suffix not in _JS | {".py"} or filename.startswith("."):
+            if path.suffix not in _JS | {".py", ".rb", ".go"} or filename.startswith(
+                "."
+            ):
                 continue
             if filename.endswith(_GENERATED) or path.stem.endswith(
                 (".generated", "_generated", ".gen")
@@ -153,7 +158,13 @@ def _javascript(code):
             r"\b(?:globalThis|process|console|window|document|Date|fetch)\b", body
         ):
             risks.add("external state")
-        if re.search(r"\+\+|--|(?<![=!<>])=(?![=>])", body):
+        # Initializing a local is not a write to caller or module state.
+        writes = re.sub(
+            rf"\b(?:const|let|var)\s+{_IDENT}\s*(?::\s*{_IDENT}\s*)?=(?![=>])",
+            "",
+            body,
+        )
+        if re.search(r"\+\+|--|(?<![=!<>])=(?![=>])", writes):
             risks.add("mutation")
         if re.search(r"\b(?:for|while)\b", body):
             risks.add("loop")
@@ -167,19 +178,27 @@ def _javascript(code):
         )
 
 
-def analyze(root: Path) -> list[dict]:
+def analyze(root: Path, *, diagnostics=None) -> list[dict]:
     """List candidates, with fewer heuristic risk flags first. Never import code."""
     rows = []
-    for path in _files(root):
+    if root.is_file() and not root.is_symlink():
+        if root.suffix not in _JS | {".py", ".rb", ".go"}:
+            raise ValueError(f"unsupported source extension: {root.suffix}")
+        paths = [root]
+        root = root.parent
+    else:
+        paths = _files(root)
+    for path in paths:
         try:
             code = path.read_bytes()
             if _GENERATED_HEADER.search(code[:1024]):
                 continue
-            functions = (
-                _python(code)
-                if path.suffix == ".py"
-                else _javascript(code.decode("utf-8"))
-            )
+            if path.suffix == ".py":
+                functions = _python(code)
+            elif path.suffix in _JS:
+                functions = _javascript(code.decode("utf-8"))
+            else:
+                functions = adapters.analyze(code.decode("utf-8"), path.suffix)
             for name, params, risks, line in functions:
                 rows.append(
                     {
@@ -190,8 +209,15 @@ def analyze(root: Path) -> list[dict]:
                         "line": line,
                     }
                 )
-        except (OSError, SyntaxError, UnicodeError, ValueError, RecursionError):
-            # One unreadable or malformed file must not hide other candidates.
+        except (OSError, SyntaxError, UnicodeError, ValueError, RecursionError) as exc:
+            if diagnostics is not None:
+                diagnostics.append(
+                    {
+                        "path": path.relative_to(root).as_posix(),
+                        "reason": type(exc).__name__,
+                        "line": getattr(exc, "lineno", None),
+                    }
+                )
             continue
     return sorted(
         rows, key=lambda row: (len(row["risks"]), row["path"], row["line"], row["name"])
@@ -275,6 +301,16 @@ def observe(source: Path, name: str, cases: list[list], timeout: float = 10) -> 
     if not math.isfinite(timeout) or timeout <= 0:
         raise ValueError("expected a finite positive timeout")
     source = source.resolve()
+    if source.suffix in {".rb", ".go"}:
+        values = adapters.observe(source, name, cases, timeout)
+        if (
+            not isinstance(values, list)
+            or len(values) != len(cases)
+            or not all(map(_scalar, values))
+        ):
+            raise ValueError("expected one portable scalar result per call")
+        _encode(values)
+        return values
     if source.suffix == ".py":
         command = [sys.executable, "-I", "-B", "-c", _PY_RUNNER]
     elif source.suffix in _JS:
@@ -315,3 +351,98 @@ def observe(source: Path, name: str, cases: list[list], timeout: float = 10) -> 
             "invalid observation output; source must not write to stdout"
         ) from exc
     return results
+
+
+def _text_values(value):
+    if type(value) is not str or len(value) > 1024 or "\0" in value:
+        return ()
+    try:
+        value.encode()
+    except UnicodeError:
+        return ()
+    return (value, value + "x", "x" + value, value[:-1])
+
+
+def _length_values(cut):
+    # Count at a branch in bytes, code points and UTF-16 units independently.
+    if type(cut) is not int or not 0 <= cut <= 1024:
+        return
+    for width in (cut, cut - 1, cut + 1):
+        if width >= 0:
+            yield "a" * width
+            yield "é" * width
+            yield "🙂" * (width // 2) + "a" * (width % 2)
+            yield "🙂" * width
+            yield "e\u0301" * (width // 2) + "a" * (width % 2)
+
+
+def _hints(params, node):
+    if (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr in {"startswith", "endswith", "contains", "replace"}
+        and isinstance(node.func.value, ast.Name)
+        and node.func.value.id in params
+        and node.args
+        and isinstance(node.args[0], ast.Constant)
+    ):
+        index = params.index(node.func.value.id)
+        for value in _text_values(node.args[0].value):
+            yield index, value
+    if not isinstance(node, ast.Compare):
+        return
+    for left, right in itertools.pairwise([node.left, *node.comparators]):
+        for arg, expr in ((left, right), (right, left)):
+            length = (
+                isinstance(arg, ast.Call)
+                and isinstance(arg.func, ast.Name)
+                and arg.func.id == "len"
+                and len(arg.args) == 1
+            )
+            if length:
+                arg = arg.args[0]
+            if not isinstance(arg, ast.Name) or arg.id not in params:
+                continue
+            index = params.index(arg.id)
+            if isinstance(expr, ast.Constant):
+                if length:
+                    for value in _length_values(expr.value):
+                        yield index, value
+                elif type(expr.value) is int:
+                    yield index, expr.value
+                else:
+                    for value in _text_values(expr.value):
+                        yield index, value
+            elif (
+                not length
+                and isinstance(expr, ast.UnaryOp)
+                and isinstance(expr.op, ast.USub)
+                and isinstance(expr.operand, ast.Constant)
+                and type(expr.operand.value) is int
+            ):
+                yield index, -expr.operand.value
+
+
+def boundaries(source, name):
+    """Find direct parameter/literal comparisons without executing code."""
+    if source.suffix == ".py":
+        functions = [
+            ([p.arg for p in fn.args.posonlyargs + fn.args.args], fn)
+            for fn in ast.parse(source.read_bytes()).body
+            if isinstance(fn, ast.FunctionDef) and fn.name == name
+        ]
+    else:
+        try:
+            function = draft.parse(source, name)
+        except draft.Unsupported:
+            # A handwritten port does not depend on the optional parser extra.
+            return []
+        functions = [(function.params, ast.Module(body=function.body, type_ignores=[]))]
+    found = {}
+    for params, fn in functions:
+        for node in ast.walk(fn):
+            for hint in _hints(params, node):
+                found[hint] = None
+                if len(found) == 1024:
+                    return list(found)
+    return list(found)

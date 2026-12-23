@@ -1,0 +1,23 @@
+namespace health
+
+// A loopback fixture for GET requests with ASCII headers and no body.
+pub fn main() needs { std.sys.Net, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let listener = std.sys.Net.listen(std.sys.SocketAddr.localhost(0), std.sys.ListenOptions {})?
+    defer std.sys.Net.close(move listener)?
+    let port = std.sys.Net.local_port(listener)?
+    std.sys.Stdio.write_out("$port\n")?
+    while true {
+        let client = std.sys.Net.accept(listener)?
+        defer std.sys.Net.close(move client)?
+        let request = std.bytes.Bytes.new()
+        while request.len() < 8192 {
+            if std.sys.Net.recv_upto(client, mut request, 1024)? == 0 { break }
+            if request.to_str()?.contains("\r\n\r\n") { break }
+        }
+        if request.to_str()?.starts_with("GET /health ") {
+            std.sys.Net.send(client, "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 5\r\nConnection: close\r\n\r\nready")?
+        } else {
+            std.sys.Net.send(client, "HTTP/1.1 404 Not Found\r\nContent-Type: text/plain\r\nContent-Length: 7\r\nConnection: close\r\n\r\nmissing")?
+        }
+    }
+}

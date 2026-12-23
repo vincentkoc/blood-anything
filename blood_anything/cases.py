@@ -1,5 +1,6 @@
 """Validate example calls and generate disjoint, reproducible probes."""
 
+import itertools
 import json
 from pathlib import Path
 from random import Random
@@ -54,7 +55,30 @@ def load(path: Path) -> list[list]:
     return cases
 
 
-def _fresh(types, count, rng):
+def validate_range(rows, limits):
+    if limits is None:
+        return _MIN, _MAX
+    if (
+        not isinstance(limits, list)
+        or len(limits) != 2
+        or not all(type(v) is int for v in limits)
+        or not _MIN <= limits[0] <= limits[1] <= _MAX
+    ):
+        raise ValueError("expected an inclusive signed 32-bit integer range")
+    lo, hi = limits
+    if any(type(v) is int and not lo <= v <= hi for row in rows for v in row):
+        raise ValueError(f"input outside recorded integer range [{lo}, {hi}]")
+    return lo, hi
+
+
+def domain_size(types, limits):
+    if "str" in types:
+        return None
+    lo, hi = validate_range([], limits)
+    return (hi - lo + 1) ** types.count("i64") * 2 ** types.count("bool")
+
+
+def _fresh(types, count, rng, lo, hi):
     if all(kind == "bool" for kind in types):
         # An odd step visits every bit pattern exactly once, without a big list.
         size = 1 << len(types)
@@ -65,7 +89,13 @@ def _fresh(types, count, rng):
             yield [bool(bits & (1 << j)) for j in range(len(types))]
         return
 
-    pools = [rng.sample(_EDGES[t], len(_EDGES[t])) for t in types]
+    edges = {
+        **_EDGES,
+        "i64": list(
+            dict.fromkeys(v for v in (lo, hi, *_EDGES["i64"]) if lo <= v <= hi)
+        ),
+    }
+    pools = [rng.sample(edges[t], len(edges[t])) for t in types]
     for i in range(16 + count * 3):
         row = []
         for kind, pool in zip(types, pools):
@@ -74,16 +104,34 @@ def _fresh(types, count, rng):
             elif kind == "bool":
                 row.append(rng.choice(pool))
             elif kind == "i64":
-                row.append(rng.randint(_MIN, _MAX))
+                row.append(rng.randint(lo, hi))
             else:
                 row.append("".join(rng.choices(_CHARS, k=rng.randint(1, 24))))
         yield row
 
 
-def _near(cases, types, count, rng):
+def _near(cases, types, count, rng, lo, hi, boundaries):
+    # Test literal cut points even if the recording is far from any boundary.
+    for index, value in boundaries:
+        if index >= len(types):
+            continue
+        if type(value) is str:
+            if types[index] == "str":
+                for row in cases[:16]:
+                    yield [*row[:index], value, *row[index + 1 :]]
+            continue
+        if types[index] != "i64":
+            continue
+        for cut in (value, value - 1, value + 1):
+            if lo <= cut <= hi:
+                for row in cases[:16]:
+                    yield [*row[:index], cut, *row[index + 1 :]]
     rows = rng.sample(cases, len(cases))
     columns = list(range(len(types)))
-    for distance in range(1, 8 * count + 2):
+    limit = 8 * count + 1
+    if "str" not in types:
+        limit = min(limit, max(1, hi - lo))
+    for distance in range(1, limit + 1):
         rng.shuffle(columns)
         for row in rows:
             for j in columns:
@@ -92,9 +140,7 @@ def _near(cases, types, count, rng):
                     changes = [not value]
                 elif types[j] == "i64":
                     changes = [
-                        n
-                        for n in (value - distance, value + distance)
-                        if _MIN <= n <= _MAX
+                        n for n in (value - distance, value + distance) if lo <= n <= hi
                     ]
                 else:
                     pos = rng.randrange(len(value) + 1)
@@ -117,13 +163,16 @@ def _near(cases, types, count, rng):
             break
 
 
-def generate(cases: list[list], count: int, seed: int) -> tuple[list[list], list[list]]:
+def generate(
+    cases: list[list], count: int, seed: int, *, limits=None, boundaries=()
+) -> tuple[list[list], list[list]]:
     """Return up to count fresh calls and count single-argument mutations."""
     types = types_of(cases)
     if type(count) is not int or count < 0 or type(seed) is not int:
         raise ValueError("expected a nonnegative integer count and an integer seed")
     if count == 0:
         return [], []
+    lo, hi = validate_range(cases, limits)
     rng = Random(seed)
     seen = {tuple(row) for row in cases}
 
@@ -139,5 +188,13 @@ def generate(cases: list[list], count: int, seed: int) -> tuple[list[list], list
         return result
 
     # Reserve scarce one-step neighbours before sampling the wider domain.
-    near = take(_near(cases, types, count, rng))
-    return take(_fresh(types, count, rng)), near
+    near = take(_near(cases, types, count, rng, lo, hi, boundaries))
+    size = domain_size(types, limits)
+    if limits and size is not None and size <= 10000:
+        pools = [
+            range(lo, hi + 1) if kind == "i64" else (False, True) for kind in types
+        ]
+        universe = list(itertools.product(*pools))
+        rng.shuffle(universe)
+        return take(map(list, universe)), near
+    return take(_fresh(types, count, rng, lo, hi)), near
