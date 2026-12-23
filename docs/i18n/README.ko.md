@@ -13,13 +13,13 @@
 **Node.js 24+** 및 Git을 준비한 뒤 프로젝트 디렉터리에서 다음 명령을 실행하세요.
 
 ```sh
-npm install -g vincentkoc/blood-anything
+npm install -g github:vincentkoc/blood-anything#v0.1.0
 blood-anything plan .
 ```
 
 npm은 GitHub에서 CLI를 설치합니다. `plan`은 소스 코드를 읽기만 하며 코드를 실행하거나 파일을 변경하지 않습니다. 컴파일러나 모델, 계정도 필요 없습니다. 결과에서 `automatic`(이식 초안 제공), `needs_types`(함수 시그니처나 예시 필요), `manual`(직접 구현해야 함) 세 가지 표시를 확인하세요.
 
-[프로젝트에 설치하기](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [에이전트 설정](../agents.md)
+[프로젝트에 설치하기](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [에이전트 설정](../agents.md) · [npx](../install.md#run-without-a-checkout)
 
 ## 어떤 함수부터 이식할까요?
 

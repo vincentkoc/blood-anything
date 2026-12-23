@@ -13,13 +13,13 @@ Find functions worth porting to [Blood](https://github.com/anomalyco/blood), the
 With **Node.js 24+** and Git, run these commands in your project:
 
 ```sh
-npm install -g vincentkoc/blood-anything
+npm install -g github:vincentkoc/blood-anything#v0.1.0
 blood-anything plan .
 ```
 
 npm installs the CLI from GitHub. `plan` reads your source without running it or changing files. No compiler, model or account needed. Look for `automatic` (a draft is available), `needs_types` (supply a signature or examples) and `manual` (bring your own implementation).
 
-[Local install](docs/install.md#install-in-a-project) · [Homebrew](docs/install.md#install-with-homebrew) · [Agent setup](docs/agents.md)
+[Local install](docs/install.md#install-in-a-project) · [Homebrew](docs/install.md#install-with-homebrew) · [Agent setup](docs/agents.md) · [npx](docs/install.md#run-without-a-checkout)
 
 ## What should you port first?
 

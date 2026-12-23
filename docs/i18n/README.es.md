@@ -13,13 +13,13 @@ Identifica las funciones que merece la pena migrar a [Blood](https://github.com/
 Con **Node.js 24+** y Git, ejecuta estos comandos en el directorio de tu proyecto:
 
 ```sh
-npm install -g vincentkoc/blood-anything
+npm install -g github:vincentkoc/blood-anything#v0.1.0
 blood-anything plan .
 ```
 
 npm instala la herramienta de línea de comandos desde GitHub. `plan` lee el código fuente sin ejecutarlo ni modificar los archivos. No necesitas compilador, modelo ni cuenta. Fíjate en las etiquetas `automatic` (hay un borrador disponible), `needs_types` (proporciona una firma o ejemplos) y `manual` (aporta tu propia implementación).
 
-[Instalación local](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [Configuración del agente](../agents.md)
+[Instalación local](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [Configuración del agente](../agents.md) · [npx](../install.md#run-without-a-checkout)
 
 ## ¿Qué funciones conviene migrar primero?
 

@@ -55,6 +55,23 @@ assert.match(
   new RegExp('^version = "' + pkg.version.replaceAll(".", "\\.") + '"$', "m"),
 );
 assert.match(formula, /license "MIT"/);
+assert.ok(formula.includes('  version "' + pkg.version + '"'));
+assert.ok(
+  formula.includes(
+    '  url "https://github.com/vincentkoc/blood-anything/releases/download/v0.1.0/blood-anything-0.1.0-source.tar.gz"',
+  ),
+);
+assert.ok(
+  formula.includes(
+    '  sha256 "4249303ac5215e1c316ac0012a1ea5f6d82ab3aa46c9a5bfc044877b8c5cb714"',
+  ),
+);
+assert.ok(
+  formula.includes(
+    '  head "https://github.com/vincentkoc/blood-anything.git", branch: "main"',
+  ),
+);
+
 const license = readFileSync(new URL("../LICENSE", import.meta.url), "utf8");
 assert.match(license, /^MIT License\n/);
 assert.match(license, /Copyright \(c\) 2026 Vincent Koc/);

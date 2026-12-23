@@ -21,7 +21,7 @@ Preserve the original as the behavioral reference. Deliver readable Blood source
 
 ## Prepare
 
-Use Node 24+ and Git. To install the CLI from GitHub, run `npm install -g vincentkoc/blood-anything`. In the target project run `blood-anything plan .` before executing any source. For a project-local CLI or SDK, use `npm install vincentkoc/blood-anything` and `./node_modules/.bin/blood-anything plan .`. The package identity and SDK import are `@vincentkoc/blood-anything`. Do not install the unrelated unscoped registry package. Keep each workspace on its original frontend. For an existing Python SDK workspace use `python3 -m blood_anything` with the `convert` extra.
+Use Node 24+ and Git. To install the CLI from GitHub, run `npm install -g github:vincentkoc/blood-anything#v0.1.0`. In the target project run `blood-anything plan .` before executing any source. For a project-local CLI or SDK, use `npm install github:vincentkoc/blood-anything#v0.1.0` and `./node_modules/.bin/blood-anything plan .`. The package identity and SDK import are `@vincentkoc/blood-anything`. Scoped registry publication is pending. Do not install the unrelated unscoped registry package. Keep each workspace on its original frontend. For an existing Python SDK workspace use `python3 -m blood_anything` with the `convert` extra.
 
 For native work, run `blood-anything doctor --build --language rust --json` with the actual source language. Check for Clang 16+ and Blood 0.0.19. Homebrew bundles Blood with this CLI. For npm, `toolchain info` identifies the matching archive. If installation is in scope, `toolchain install NEW_DIR` checks and extracts it. Add that directory to `PATH` for the session. Use `--archive FILE` for a local copy.
 

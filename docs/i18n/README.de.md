@@ -13,13 +13,13 @@ Finde heraus, bei welchen Funktionen sich eine Portierung nach [Blood](https://g
 Du brauchst **Node.js 24+** und Git. Führe im Projektverzeichnis diese Befehle aus:
 
 ```sh
-npm install -g vincentkoc/blood-anything
+npm install -g github:vincentkoc/blood-anything#v0.1.0
 blood-anything plan .
 ```
 
 npm installiert die CLI direkt von GitHub. `plan` liest deinen Quellcode, ohne ihn auszuführen oder Dateien zu ändern. Du brauchst weder einen Compiler noch ein Modell oder ein Benutzerkonto. Achte auf die Kennzeichnungen `automatic` (ein Entwurf ist verfügbar), `needs_types` (gib eine Signatur oder Beispiele an) und `manual` (stelle eine eigene Implementierung bereit).
 
-[Lokale Installation](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [Einrichtung für Agenten](../agents.md)
+[Lokale Installation](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [Einrichtung für Agenten](../agents.md) · [npx](../install.md#run-without-a-checkout)
 
 ## Welche Funktion solltest du zuerst portieren?
 

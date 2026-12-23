@@ -13,13 +13,13 @@
 **Node.js 24+** と Git を用意し、プロジェクトのディレクトリで次のコマンドを実行します。
 
 ```sh
-npm install -g vincentkoc/blood-anything
+npm install -g github:vincentkoc/blood-anything#v0.1.0
 blood-anything plan .
 ```
 
 npm が GitHub から CLI をインストールします。`plan` はソースコードを読み取るだけで、コードの実行もファイルの変更もしません。コンパイラもモデルもアカウントも不要です。結果には、`automatic`（移植案あり）、`needs_types`（関数のシグネチャか実例が必要）、`manual`（自分で実装を用意）の 3 種類の判定が表示されます。
 
-[プロジェクト内にインストール](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [エージェントの設定](../agents.md)
+[プロジェクト内にインストール](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [エージェントの設定](../agents.md) · [npx](../install.md#run-without-a-checkout)
 
 ## どの関数から移植すればよいですか？
 

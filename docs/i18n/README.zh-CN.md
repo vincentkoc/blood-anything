@@ -13,13 +13,13 @@
 准备好 **Node.js 24+** 和 Git 后，在项目目录中运行以下命令：
 
 ```sh
-npm install -g vincentkoc/blood-anything
+npm install -g github:vincentkoc/blood-anything#v0.1.0
 blood-anything plan .
 ```
 
 npm 会从 GitHub 安装 CLI。`plan` 只读取源代码，不会运行代码或修改文件。无需编译器、模型或账号。请留意三种标记：`automatic`（有可用的移植草稿）、`needs_types`（需提供函数签名或示例）和 `manual`（需自行提供实现）。
 
-[在项目中安装](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [配置智能体](../agents.md)
+[在项目中安装](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [配置智能体](../agents.md) · [npx](../install.md#run-without-a-checkout)
 
 ## 应该先移植哪些函数？
 

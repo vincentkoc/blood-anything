@@ -13,13 +13,13 @@ Repérez les fonctions qui méritent d’être portées en [Blood](https://githu
 Avec **Node.js 24+** et Git, exécutez ces commandes dans le répertoire de votre projet :
 
 ```sh
-npm install -g vincentkoc/blood-anything
+npm install -g github:vincentkoc/blood-anything#v0.1.0
 blood-anything plan .
 ```
 
 npm installe l’outil en ligne de commande depuis GitHub. `plan` lit votre code source sans l’exécuter ni modifier les fichiers. Vous n’avez besoin d’aucun compilateur, modèle ou compte. Repérez les mentions `automatic` (une première version est disponible), `needs_types` (fournissez une signature ou des exemples) et `manual` (fournissez votre propre implémentation).
 
-[Installation locale](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [Configuration de l’agent](../agents.md)
+[Installation locale](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [Configuration de l’agent](../agents.md) · [npx](../install.md#run-without-a-checkout)
 
 ## Quelles fonctions porter en premier ?
 

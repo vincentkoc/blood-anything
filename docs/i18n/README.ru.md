@@ -13,13 +13,13 @@
 Вам понадобятся **Node.js 24+** и Git. Выполните эти команды в каталоге проекта:
 
 ```sh
-npm install -g vincentkoc/blood-anything
+npm install -g github:vincentkoc/blood-anything#v0.1.0
 blood-anything plan .
 ```
 
 npm установит CLI из репозитория на GitHub. Команда `plan` читает исходный код, не запуская его и не меняя файлы. Компилятор, модель и учётная запись не нужны. Обратите внимание на пометки `automatic` (доступен черновой вариант), `needs_types` (укажите сигнатуру или приведите примеры) и `manual` (предоставьте собственную реализацию).
 
-[Локальная установка](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [Настройка агента](../agents.md)
+[Локальная установка](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [Настройка агента](../agents.md) · [npx](../install.md#run-without-a-checkout)
 
 ## Какие функции стоит перенести в первую очередь?
 
