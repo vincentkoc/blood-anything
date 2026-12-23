@@ -81,7 +81,8 @@ export async function plan([path = "."], flags = {}, visit) {
 
 export const typesOption = {
   type: "string",
-  description: "Scalar signature such as i64,bool->i64",
+  description:
+    "Wire signature such as i64,bool->i64 or the exact Rust declaration",
 };
 export const planCommands = {
   plan: [

@@ -21,16 +21,35 @@ export function typeName(annotation) {
   return type;
 }
 
+// Keep the two accepted spellings distinct. A source type must match its
+// declaration even when another Rust type has the same wire representation.
+function sourceSpelling(value) {
+  return value
+    .trim()
+    .replace(/\s*([<>,&])\s*/g, "$1")
+    .replace(/\s+/g, " ");
+}
+
 export function signature(fn, explicit) {
   const rust = fn.language === "rust" ? rustSignature(fn) : null;
   if (explicit !== undefined) {
     const parts = explicit.split("->");
     ensure(parts.length === 2, "use --types 'i64,bool->i64'");
-    const types = parts[0].split(",").map(typeName);
+    const fields = parts[0].split(",");
     ensure(
-      types.length === fn.params.length,
+      fields.length === fn.params.length,
       "signature arity differs from source",
     );
+    if (
+      rust &&
+      fields.every(
+        (value, i) =>
+          sourceSpelling(value) === sourceSpelling(rust.rust.parameters[i]),
+      ) &&
+      sourceSpelling(parts[1]) === sourceSpelling(rust.rust.output)
+    )
+      return rust;
+    const types = fields.map(typeName);
     const text = parts[1].trim().replace(/,\s*/g, ", ");
     const result = rust && outcome(text) ? text : typeName(text);
     if (rust)
