@@ -29,6 +29,7 @@ import { benchCommands } from "./bench.mjs";
 import { captureCommands } from "./capture.mjs";
 import { summaryCommands } from "./agent/summary.mjs";
 import { inspectCommands } from "./agent/inspect.mjs";
+import { mcpCommands } from "./agent/mcp.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
 import { ensure, version } from "./system.mjs";
@@ -65,6 +66,7 @@ const commands = {
   ...captureCommands,
   ...summaryCommands,
   ...inspectCommands,
+  ...mcpCommands,
   doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
 };
 
@@ -507,6 +509,7 @@ export async function main(argv) {
       "usage: blood-anything " + command + " " + usage,
     );
     report = await action(positionals, values, command);
+    if (command === "mcp") return 0;
   } catch (error) {
     report = { status: "ERROR", error: error.message };
   }
