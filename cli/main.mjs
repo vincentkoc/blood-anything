@@ -32,6 +32,7 @@ import { inspectCommands } from "./agent/inspect.mjs";
 import { mcpCommands } from "./agent/mcp.mjs";
 import { guideCommands } from "./agent/guide.mjs";
 import { exerciseCommands } from "./agent/exercises.mjs";
+import { toolchainCommands } from "./toolchain/install.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
 import { ensure, version } from "./system.mjs";
@@ -71,6 +72,7 @@ const commands = {
   ...mcpCommands,
   ...guideCommands,
   ...exerciseCommands,
+  ...toolchainCommands,
   doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
 };
 
@@ -114,6 +116,22 @@ function quote(arg) {
 }
 
 export function render(report) {
+  if (report.filename && report.sha256 && report.url) {
+    if (report.directory)
+      return [
+        report.compiler,
+        "Installed in " + report.directory,
+        "export PATH=" + quote(report.directory) + ':"$PATH"',
+      ].join("\n");
+    if (report.archive)
+      return "Verified " + report.archive + "  " + report.sha256;
+    return [
+      report.url,
+      report.bytes + " bytes",
+      "SHA-256  " + report.sha256,
+      "Run blood-anything toolchain install NEW_DIR to install.",
+    ].join("\n");
+  }
   if (report.tasks)
     return report.tasks
       .map(({ id, description }) => id + "  " + description)
