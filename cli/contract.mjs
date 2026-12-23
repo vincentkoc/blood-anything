@@ -38,6 +38,20 @@ export function signature(fn, explicit) {
         types.every((v, i) => v === rust.types[i]) && result === rust.result,
         "signature differs from Rust source",
       );
+    if (!rust) {
+      for (const [i, parameter] of fn.params.entries()) {
+        if (parameter.type)
+          ensure(
+            typeName(parameter.type) === types[i],
+            "signature differs from source argument " + (i + 1),
+          );
+      }
+      if (fn.result)
+        ensure(
+          typeName(fn.result) === result,
+          "signature differs from source result",
+        );
+    }
     return rust ?? { types, result };
   }
   if (rust) return rust;

@@ -180,13 +180,19 @@ function* fresh(types, rnd, lo, hi, count, size) {
   }
 }
 
-export function probes(rows, options, hints = [], range = null) {
+export function probes(rows, options, hints = [], range = null, excluded = []) {
   const { seed, count } = settings(options);
   const types = inputs(rows, null, range);
   const [lo, hi] = limits(range, types);
   const size = domainSize(types, range);
   const rnd = random(seed);
   const seen = new Set(rows.map((r) => JSON.stringify(r)));
+  if (excluded.length) {
+    inputs(excluded, { types }, range);
+    for (const row of excluded) seen.add(JSON.stringify(row));
+  }
+  // Widen the search when the previous gate already used nearby values.
+  const search = Math.max(count, Math.min(1000, excluded.length));
   function take(candidates) {
     const group = [];
     for (const row of candidates) {
@@ -198,8 +204,8 @@ export function probes(rows, options, hints = [], range = null) {
     }
     return group;
   }
-  const near = take(nearby(rows, types, hints, rnd, lo, hi, count));
-  const generated = take(fresh(types, rnd, lo, hi, count, size));
+  const near = take(nearby(rows, types, hints, rnd, lo, hi, search));
+  const generated = take(fresh(types, rnd, lo, hi, search, size));
   ensure(
     near.length + generated.length > 0 || seen.size === size,
     "could not generate held-out inputs",

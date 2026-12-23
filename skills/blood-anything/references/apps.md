@@ -4,6 +4,10 @@ Use the Node CLI for composed workspaces and `app export`. Keep the same fronten
 
 Write the Blood program against the observed contract. The CLI automates recording, compilation and comparisons. It does not synthesize an application. Inspect the original's code, startup, configuration, state, errors and side effects. Use isolated synthetic fixtures and a trusted local original. Keep credentials and personal data out of manifests and responses.
 
+## Inspect and recheck
+
+For a private offline inventory use `app inspect DIR --json`. Filter by `--exit 1` or `--method GET --status 404`. Share counts and lengths without request or response content. For a trusted live original use `app drift DIR`. It runs every command or request once, including writes. Verify fixture isolation first. A failed or interrupted live recheck blocks export until a new package gate. It cannot recall an existing export.
+
 ## Command-line program
 
 Save a manifest next to the original. Paths in the command are relative to the manifest directory. Each case runs the argument vector directly without a shell.
@@ -28,7 +32,7 @@ blood-anything app replay .ports/greeter --binary .ports/greeter/.blood/app --js
 
 After a passing package gate, use `blood-anything app export .ports/greeter NEW_DIR` and replay the exported `NEW_DIR/app`. A binary-only or port-only comparison cannot authorize package export.
 
-Use a self-contained package with `package.blood` and top-level `.blood` files. Start with `blood guide` and `blood guide effects`. Cover success, empty input, nonzero exits and stderr. Each case compares exit code and exact stdout and stderr bytes, including whitespace. Signals and timeouts block comparison. Inspect the first differing stream and byte offset. Reset mutable state yourself between checks.
+Use a self-contained package with `package.blood` and top-level `.blood` files. Start with `blood-anything toolchain guide` and `blood-anything toolchain guide effects`. Cover success, empty input, nonzero exits and stderr. Each case compares exit code and exact stdout and stderr bytes, including whitespace. Signals and timeouts block comparison. Inspect the first differing stream and byte offset. Reset mutable state yourself between checks.
 
 ## Loopback HTTP
 

@@ -38,6 +38,16 @@ The Node CLI requires current approval for `bench`. By default it rechecks and t
 
 Each side gets one unmeasured warm-up, followed by 1–31 measured pairs. The first side alternates. Each driver processes one batch at a time, with a fresh child process per batch. The CLI builds Go and Rust observers before timing. The median includes process startup, serialization, I/O, the driver's own validation and result decoding. The final equality check is outside both timed regions. A wrong answer in any round discards the measurements. `--json` includes each duration, compiler, runtime, gate ID and the ratio of original to native median duration. A ratio above one means this native batch took less time. It says nothing about an individual wrapped call or a deployed service.
 
+### Compare batch sizes
+
+```sh
+blood-anything bench .ports/fees --batch-sizes 1,16,128,1024 --rounds 7 --json
+```
+
+Choose 2–10 strictly increasing sizes from 1 to 10,000. Each batch starts at the first input and cycles through the same sequence if necessary. `repeated_positions` reports the number of positions beyond that first traversal. The full input sequence must pass before any timing is reported, even if the largest batch is shorter. With `--cases`, use a representative ordered workload.
+
+The smallest qualifying tested size appears in `sustained_from`. Blood must have both a lower median and a majority of paired wins at that size and every larger tested size. At least three pairs and two qualifying sizes are required. A null result means no sustained lead was observed. Review the raw samples and repeat on the intended host. This is a descriptive rule for a process boundary, without a statistical confidence guarantee.
+
 ## JavaScript and TypeScript switch and rollback
 
 Install the [private package](install.md#run-with-npx) in the consumer. A Homebrew or npx executable alone does not add a module to the application's dependencies. For the sample below, put `consumer.mjs` next to `pricing.mjs` and create the workspace with this Node CLI.

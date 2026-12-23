@@ -8,6 +8,12 @@ Use these commands with a Node CLI workspace. Commands that replay code require 
 - Run `blood-anything verifier --json` to identify the installed checks and grammars. Recheck an approval if the verifier changes.
 - Run `blood-anything canary DIR` on an approved port. The correct answers must match, and every deliberately changed answer must be rejected.
 
+## Monitor a revision
+
+`blood-anything drift DIR --source FILE --json` executes the trusted revision with the recorded name and contract. Without a different path it checks the current original. It compares historical answers and reports changes to source, path, dependencies and runtime. It reruns captured calls. The original test workload stays idle. When no passing gate is available, identify the smaller recording and regression sample. Historical agreement grants no approval. A failed or interrupted live check suspends delivery until a fresh gate. Record changed inputs in a new workspace.
+
+`blood-anything fuzz DIR --seed 123 --count 100 --json` requires an approved port. It rechecks old probes and tries new calls outside the gate. Report `added` separately from `total` and the actual gate count. Two fuzz runs can overlap. An exhausted finite domain exits 2 without running an extra comparison. Respect failed challenges and preserve the regression history.
+
 ## Challenge
 
 1. Review `coverage DIR` and `confidence DIR`. Look for constant outputs, missing branches, boundary conditions, input restrictions and unresolved dependencies.

@@ -1,3 +1,4 @@
+import { requireCleanRecheck } from "./recheck.mjs";
 import { checkShadow } from "./incidents.mjs";
 import { verifier, currentVerifier } from "./verifier.mjs";
 import {
@@ -201,10 +202,10 @@ export function gate(dir, flags = {}) {
   });
 }
 
-export function approved(dir) {
-  ensure(!existsSync(join(dir, ".writer")), "workspace has a writer");
-  const target = load(dir);
-  required(target);
+// The historical sample carries no execution authority. Only approved() checks
+// the live source, verifier, active challenges and exact runner before delivery.
+export function sealedObservations(target) {
+  const { dir } = target;
   const destination = join(dir, "gate.json");
   const report = readJson(destination);
   ensure(
@@ -220,6 +221,44 @@ export function approved(dir) {
     "latest gate has not passed",
   );
   const runtime = join(dir, ".blood");
+  const proof = readJson(join(runtime, "approval.json"));
+  ensure(
+    proof.gate_id === report.gate_id &&
+      proof.receipt_sha256 === fileHash(destination),
+    "gate receipt changed after approval",
+  );
+  for (const [key, hash] of Object.entries(target.hashes)) {
+    ensure(report[key] === hash, key + " changed since approval; run gate");
+  }
+  const { calls, expected } = readJson(join(runtime, "probes.json"));
+  inputs(calls, target.meta, target.meta.int_range);
+  results(expected, calls.length, target.meta.result);
+  ensure(
+    calls.length === report.total &&
+      inputDigest(calls) === report.probes_sha256 &&
+      inputDigest(expected) === report.answers_sha256 &&
+      isDeepStrictEqual(calls.slice(0, target.rows.length), target.rows) &&
+      isDeepStrictEqual(
+        expected.slice(0, target.rows.length),
+        target.meta.expected,
+      ),
+    "approved probes or answers changed",
+  );
+  ensure(
+    proof.receipt_sha256 === fileHash(destination),
+    "gate changed while reading evidence",
+  );
+  return { report, calls, expected, proof };
+}
+
+export function approved(dir) {
+  ensure(!existsSync(join(dir, ".writer")), "workspace has a writer");
+  const target = load(dir);
+  required(target);
+  const { report, calls, expected, proof } = sealedObservations(target);
+  const runtime = join(dir, ".blood");
+  const destination = join(dir, "gate.json");
+  requireCleanRecheck(proof);
   currentVerifier(report);
   checkShadow(dir, report.port_sha256);
   const challengeFile = join(dir, "challenge.json");
@@ -230,33 +269,14 @@ export function approved(dir) {
       "failed or incomplete challenge; run gate again",
     );
   }
-  const proof = readJson(join(runtime, "approval.json"));
-  ensure(
-    proof.gate_id === report.gate_id &&
-      proof.receipt_sha256 === fileHash(destination),
-    "gate receipt changed after approval",
-  );
-  for (const [key, hash] of Object.entries(target.hashes)) {
-    ensure(report[key] === hash, key + " changed since approval; run gate");
-  }
   const path = join(runtime, "runner");
   ensure(
     lstatSync(path).isFile() && fileHash(path) === report.binary_sha256,
     "approved runner changed",
   );
-  const { calls, expected } = readJson(join(runtime, "probes.json"));
-  inputs(calls, target, target.int_range);
-  results(expected, calls.length, target.result);
-  ensure(
-    calls.length === report.total &&
-      inputDigest(calls) === report.probes_sha256 &&
-      inputDigest(expected) === report.answers_sha256 &&
-      isDeepStrictEqual(calls.slice(0, target.rows.length), target.rows) &&
-      isDeepStrictEqual(expected.slice(0, target.rows.length), target.expected),
-    "approved probes or answers changed",
-  );
   ensure(
     !existsSync(join(dir, ".writer")) &&
+      isDeepStrictEqual(readJson(join(runtime, "approval.json")), proof) &&
       proof.receipt_sha256 === fileHash(destination),
     "gate changed during approval check",
   );

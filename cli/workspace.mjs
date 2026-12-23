@@ -105,7 +105,7 @@ function guide(meta) {
       header(meta) +
       "` in port.blood. Leave the namespace and main to the generated runner.",
     "Keep the original, recording and requirements unchanged. Avoid I/O, foreign calls and case tables.",
-    "Use the installed compiler's `blood guide std` for signatures. Add port_tests.blood under namespace replay.",
+    "Use the installed compiler's `blood-anything toolchain guide std` for signatures. Add port_tests.blood under namespace replay.",
     "",
     "Run `blood-anything diff .` then `blood-anything gate . --json`. Reproduce the failing seed and count before a fresh run.",
     "Compare the approved evidence with `blood-anything confidence .`. Caller routing is a separate decision.",
@@ -224,19 +224,27 @@ export async function prepare(
   };
 }
 
-export function bridgeInfo(dir) {
+function readBridge(dir) {
   const meta = readJson(join(dir, "bridge.json"));
   ensure(
     meta?.schema === 1 && meta.format === "blood-anything/node@1",
     "expected a Node bridge; create a new workspace for a different format",
   );
-  const source = resolve(dir, meta.source);
+  return { meta, source: resolve(dir, meta.source) };
+}
+
+function checkSource({ meta, source }) {
   ensure(
     fileHash(source) === meta.sha256,
     "source changed since bridge; use a new directory",
   );
   verifyFiles(source, meta.snapshot);
-  return { meta, source };
+}
+
+export function bridgeInfo(dir) {
+  const bridge = readBridge(dir);
+  checkSource(bridge);
+  return bridge;
 }
 
 export function storeRecording(dir, meta, previous = {}) {
@@ -321,8 +329,10 @@ export async function record(dir, trace) {
   });
 }
 
-export function load(dir) {
-  const { meta: bridge, source } = bridgeInfo(dir);
+// A historical sample can be compared with another revision even when the
+// original and the compiled port are gone. Never use it to authorize execution.
+export function recording(dir) {
+  const { meta: bridge, source } = readBridge(dir);
   const path = join(dir, "record.json");
   const baseline = readJson(join(dir, "baseline.json"));
   ensure(
@@ -338,13 +348,6 @@ export function load(dir) {
     "recording or bridge changed after capture",
   );
   const meta = readJson(path);
-  if (meta.workload_file !== undefined)
-    ensure(
-      fileHash(resolve(dir, meta.workload_file)) === meta.workload_sha256,
-      "workload changed since capture",
-    );
-  if (meta.workload_snapshot)
-    verifyFiles(resolve(dir, meta.workload_file), meta.workload_snapshot);
   for (const [key, value] of Object.entries(bridge))
     ensure(
       isDeepStrictEqual(meta[key], value),
@@ -358,6 +361,26 @@ export function load(dir) {
     "cases changed since recording",
   );
   results(meta.expected, rows.length, meta.result);
+  const hashes = {
+    source_sha256: meta.sha256,
+    recording_sha256: baseline.recording_sha256,
+    cases_sha256: meta.inputs_sha256,
+    baseline_sha256: fileHash(join(dir, "baseline.json")),
+  };
+  return { dir, source, rows, hashes, baseline, meta };
+}
+
+export function load(dir) {
+  const frozen = recording(dir);
+  const { meta, source, baseline } = frozen;
+  checkSource({ meta, source });
+  if (meta.workload_file !== undefined)
+    ensure(
+      fileHash(resolve(dir, meta.workload_file)) === meta.workload_sha256,
+      "workload changed since capture",
+    );
+  if (meta.workload_snapshot)
+    verifyFiles(resolve(dir, meta.workload_file), meta.workload_snapshot);
   const code = readUtf8(join(dir, "port.blood"));
   const testFile = join(dir, "port_tests.blood");
   const tests = existsSync(testFile) ? readUtf8(testFile) : null;
@@ -367,13 +390,10 @@ export function load(dir) {
   );
   const hashes = {
     tests_sha256: tests === null ? null : digest(tests),
-    source_sha256: meta.sha256,
+    ...frozen.hashes,
     port_sha256: digest(code),
-    recording_sha256: baseline.recording_sha256,
-    cases_sha256: meta.inputs_sha256,
-    baseline_sha256: fileHash(join(dir, "baseline.json")),
   };
-  return { ...meta, dir, source, rows, code, tests, hashes, baseline, meta };
+  return { ...meta, ...frozen, code, tests, hashes };
 }
 
 export const bridgeFlags = {

@@ -10,6 +10,7 @@ import {
   readFileSync,
   rmSync,
   symlinkSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
@@ -99,6 +100,7 @@ try {
     JSON.parse(invoke(binary, [...args, "--json"], env, status));
   const pin = run(["toolchain", "info"]);
   assert.equal(pin.version, "0.0.19");
+  assert.equal(run(["toolchain", "guide", "std"]).topic, "std");
   assert.match(pin.sha256, /^[a-f0-9]{64}$/);
   const doctor = run(["doctor", "--language", "typescript", "--build"]);
   assert.equal(doctor.checks.native.tests, 1);
@@ -152,6 +154,17 @@ try {
     JSON.parse(readFileSync(join(cwd, "cases.json"), "utf8")),
   );
   assert.equal(port.native_test_count, 1);
+  const challenge = run(["fuzz", "fast", "--count", "25", "--seed", "7"]);
+  assert.equal(challenge.added, 50);
+  assert.equal(challenge.matched, 153);
+  assert.equal(run(["drift", "fast"]).matched, 103);
+  writeFileSync(
+    join(cwd, "revision.mjs"),
+    readFileSync(join(cwd, "pricing.mjs"), "utf8").replace(">= 5000", "> 5000"),
+  );
+  const drift = run(["drift", "fast", "--source", "revision.mjs"], 1);
+  assert.equal(drift.status, "FAIL");
+  assert.deepEqual(drift.first_mismatch.args, [5000, false]);
   assert.equal(run(["canary", "fast"]).rejected, 103);
   assert.equal(run(["challenge", "fast", "cases.json"]).status, "PASS");
   assert.equal(
@@ -185,6 +198,9 @@ try {
   ]);
   assert.equal(timing.calls_per_batch, 3);
   assert.equal(timing.samples_ms.native.length, 2);
+  const sweep = run(["bench", "fast", "--batch-sizes", "1,8", "--rounds", "1"]);
+  assert.equal(sweep.sweep.length, 2);
+  assert.equal(sweep.sustained_from, null);
   assert.equal(run(["shadow", "fast"]).mode, "shadow");
   assert.equal(run(["route", "fast"]).gate_id, port.gate_id);
   assert.equal(run(["enable", "fast"]).mode, "native");
@@ -272,8 +288,13 @@ try {
     [45, 43],
   );
   run(["app", "record", "shop/commands.json", "app-check"]);
+  const inspected = run(["app", "inspect", "app-check", "--limit", "2"]);
+  assert.equal(inspected.total, 8);
+  assert.equal(inspected.rows.length, 2);
+  assert.equal(inspected.next_offset, 2);
   const appGate = run(["app", "gate", "app-check", "--package", "checkout"]);
   assert.equal(appGate.matched, 8);
+  assert.equal(run(["app", "drift", "app-check"]).matched, 8);
   assert.equal(
     run(["app", "export", "app-check", "release"]).binary_sha256,
     appGate.binary_sha256,

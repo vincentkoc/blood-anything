@@ -58,7 +58,7 @@ brew test vincentkoc/blood-anything/blood-anything
 blood-anything doctor --build --language typescript
 ```
 
-The HEAD formula builds from `main` with `npm ci --ignore-scripts --omit=dev`. It installs the Node CLI, its parsers and a private copy of Blood and the standard library. It supports Apple Silicon on macOS 15+ with the Command Line Tools, and Linux ARM64 or x86-64 with Homebrew LLVM. Only `blood-anything` goes on your path. To exercise the formula without touching a tap or the Cellar, run `brew ruby scripts/test_formula.rb /path/to/blood-release.tgz` from the checkout with a matching archive. The test uses a temporary prefix and runs a complete JS port.
+The HEAD formula builds from `main` with `npm ci --ignore-scripts --omit=dev`. It installs the Node CLI, its parsers and a private copy of Blood and the standard library. It supports Apple Silicon on macOS 15+ with the Command Line Tools, and Linux ARM64 or x86-64 with Homebrew LLVM. Only `blood-anything` goes on your path. Use `blood-anything toolchain guide list` or `blood-anything toolchain guide std` for the installed compiler’s own reference. To exercise the formula without touching a tap or the Cellar, run `brew ruby scripts/test_formula.rb /path/to/blood-release.tgz` from the checkout with a matching archive. The test uses a temporary prefix and runs a complete JS port.
 
 ## Add a skill to one project
 

@@ -144,7 +144,7 @@ The function contract covers synchronous calls of fixed positive arity, with one
 For a locally installed Node package, import `bind` from `blood-anything` in the **consumer**. The [rollout guide](docs/rollout.md) shows the complete example. A wrapper starts on the original. `shadow` compares both results, `enable` switches that wrapper to one approved build and `disable` sends it back to the original. Each switch is explicit.
 
 ```sh
-blood-anything bench .ports/shipping --rounds 5
+blood-anything bench .ports/shipping --batch-sizes 1,16,128,1024 --rounds 5
 blood-anything shadow .ports/shipping
 blood-anything route .ports/shipping
 # Exercise the wrapped caller. Review any warnings before cutover.
@@ -164,12 +164,14 @@ All commands support `--json` after the command name (after the operation for `a
 
 ```sh
 blood-anything selftest
+blood-anything drift .ports/shipping
+blood-anything fuzz .ports/shipping --seed 123 --count 100
 blood-anything canary .ports/shipping
 blood-anything mutate .ports/shipping --limit 8
 blood-anything report .ports/shipping --junit shipping.xml --markdown shipping.md
 ```
 
-Use `challenge DIR EXTRA_CASES.json` to try independent inputs against a current approval. Use `shrink DIR` before fixing a failing port. A discovered counterexample stays in future checks, including runs with a different seed. See [verifier controls](docs/verifier.md) for the scope of each result.
+Use `drift DIR --source FILE` to compare a trusted revision with saved answers. `fuzz` replays the approved sequence and tries additional inputs outside it. Use `challenge DIR EXTRA_CASES.json` to try independent inputs against a current approval. Use `shrink DIR` before fixing a failing port. A discovered counterexample stays in future checks, including runs with a different seed. See [verifier controls](docs/verifier.md) for the scope of each result.
 
 ## Development
 

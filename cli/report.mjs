@@ -20,7 +20,8 @@ export function publicSummary(receipt) {
     matched_by_group: hits,
   } = receipt;
   ensure(
-    ["gate", "challenge"].includes(mode) && ["PASS", "FAIL"].includes(status),
+    ["gate", "challenge", "fuzz"].includes(mode) &&
+      ["PASS", "FAIL"].includes(status),
     "unknown result",
   );
   ensure(
@@ -30,7 +31,9 @@ export function publicSummary(receipt) {
   const labels =
     mode === "gate"
       ? ["recorded", "fresh", "near", "regression"]
-      : ["recorded", "challenge"];
+      : mode === "fuzz"
+        ? ["recorded", "replayed", "fresh", "near"]
+        : ["recorded", "challenge"];
   const rows = [];
   for (const key of labels) {
     if (key === "regression" && !Object.hasOwn(groups, key)) continue;

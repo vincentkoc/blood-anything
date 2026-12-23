@@ -21,7 +21,7 @@ For Rust `Option<T>` and `Result<T, E>` returns, use a single layer with support
 
 ## Write the port
 
-Use `blood guide language`, `blood guide std`, `blood guide ownership` and `blood guide testing` on the installed compiler. The CLI inserts the namespace, JSON transport and main. Only put the function and pure helpers in `port.blood`. For a free-shipping threshold in cents, a complete implementation is
+Use `blood-anything toolchain guide list` to find the installed compiler’s topics. Read `language`, `std`, `ownership` and `testing` as needed. The CLI inserts the namespace, JSON transport and main. Only put the function and pure helpers in `port.blood`. For a free-shipping threshold in cents, a complete implementation is
 
 ```blood
 pub fn port(subtotal: i64, member: bool) -> i64 {

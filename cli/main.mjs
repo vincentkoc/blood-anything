@@ -16,6 +16,7 @@ import { nextCommands } from "./next.mjs";
 import { profileCommands } from "./profile.mjs";
 import { batchCommands } from "./batch.mjs";
 import { composeCommands } from "./compose.mjs";
+import { renderInspection } from "./app/inspect.mjs";
 import { appCommands } from "./app/main.mjs";
 import { verifierCommands } from "./verifier.mjs";
 import { challengeCommands } from "./challenge.mjs";
@@ -33,6 +34,7 @@ import { mcpCommands } from "./agent/mcp.mjs";
 import { guideCommands } from "./agent/guide.mjs";
 import { exerciseCommands } from "./agent/exercises.mjs";
 import { toolchainCommands } from "./toolchain/install.mjs";
+import { driftCommands } from "./drift.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
 import { ensure, version } from "./system.mjs";
@@ -73,6 +75,7 @@ const commands = {
   ...guideCommands,
   ...exerciseCommands,
   ...toolchainCommands,
+  ...driftCommands,
   doctor: [
     "",
     "Check Blood, Clang and optional source runtimes",
@@ -130,6 +133,32 @@ function quote(arg) {
 }
 
 export function render(report) {
+  if (report.mode === "app-inspect") return renderInspection(report);
+  if (report.mode === "app-drift")
+    return [
+      "app drift: " +
+        report.status +
+        "  " +
+        report.matched +
+        "/" +
+        report.total +
+        " match",
+      report.source_changed === null
+        ? "No tracked source files"
+        : report.source_changed
+          ? "Tracked sources changed"
+          : "Tracked sources unchanged",
+      ...(report.first_mismatch ? [JSON.stringify(report.first_mismatch)] : []),
+      ...(report.requires_gate
+        ? ["Delivery blocked. Run a new package gate."]
+        : []),
+    ].join("\n");
+  if (report.status === "EXHAUSTED" && report.mode === "fuzz")
+    return (
+      "fuzz: EXHAUSTED  The gate already covers all " +
+      report.domain_size +
+      " inputs. No new comparison ran."
+    );
   if (report.filename && report.sha256 && report.url) {
     if (report.directory)
       return [
@@ -170,6 +199,11 @@ export function render(report) {
         ? [JSON.stringify(report.first_mismatch ?? report.first_violation)]
         : []),
     ].join("\n");
+  if (report.mode === "compiler-guide")
+    return (
+      report.text?.trimEnd() ??
+      report.topics.map((t) => t.id.padEnd(15) + t.summary).join("\n")
+    );
   if (report.topic && report.markdown) return report.markdown.trimEnd();
   if (report.languages && Array.isArray(report.checks)) {
     const failures = report.checks.filter((item) => !item.passed);
@@ -199,6 +233,29 @@ export function render(report) {
       report.perturbed +
       " altered answers rejected"
     );
+  if (report.mode === "bench" && report.sweep) {
+    return [
+      "calls   original ms   Blood ms   Blood pair wins",
+      ...report.sweep.map(
+        (r) =>
+          String(r.calls_per_batch).padEnd(8) +
+          r.original_ms.toFixed(3).padEnd(14) +
+          r.native_ms.toFixed(3).padEnd(11) +
+          r.native_wins +
+          "/" +
+          r.rounds +
+          (r.repeated_positions
+            ? "  (" + r.repeated_positions + " repeated positions)"
+            : ""),
+      ),
+      report.sustained_from === null
+        ? "No sustained crossover observed."
+        : "Sustained lead from " +
+          report.sustained_from +
+          " calls in this sample.",
+      report.scope,
+    ].join("\n");
+  }
   if (report.mode === "bench") {
     return [
       "bench: " +
@@ -319,6 +376,8 @@ export function render(report) {
         groups +
         ")",
     ];
+    if (report.mode === "fuzz")
+      lines.push(report.added + " additional inputs outside the gate sample");
     if (report.seed !== undefined)
       lines.push(
         "--seed " + report.seed + " --count " + report.requested_per_group,
@@ -327,6 +386,15 @@ export function render(report) {
       lines.push(JSON.stringify(report.first_mismatch));
     if (report.first_violation)
       lines.push(JSON.stringify(report.first_violation));
+    if (report.mode === "drift") {
+      lines.push(
+        report.changes.length
+          ? "changed: " + report.changes.join(", ")
+          : "source identity unchanged",
+      );
+      lines.push("Historical answers only. No port was approved.");
+      if (report.requires_gate) lines.push("Delivery blocked. Run a new gate.");
+    }
     if (report.directory) lines.push(report.directory);
     for (const note of report.warnings ?? []) lines.push("warning: " + note);
     return lines.join("\n");
@@ -591,5 +659,5 @@ export async function main(argv) {
   if (json && argv[0] !== "mcp") console.log(JSON.stringify(report));
   else if (report.status === "ERROR") console.error(render(report));
   else console.log(render(report));
-  return { FAIL: 1, ERROR: 2, MISSING: 2 }[report.status] ?? 0;
+  return { FAIL: 1, ERROR: 2, MISSING: 2, EXHAUSTED: 2 }[report.status] ?? 0;
 }

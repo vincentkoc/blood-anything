@@ -20,6 +20,8 @@ Inspect the generated `port.blood`, the input matrix and the source. Discovery s
 | `outside_contract` | Inspect the risk. Split off a pure function or use whole-program fixtures. |
 | `unreadable` | Resolve the source or parser error before starting a migration. |
 
+For the Node CLI, `--types` fills in a missing signature. It cannot replace a declared parameter or result with a different type. The same rule applies when inferring a contract from calls.
+
 For a preview, continue with `blood-anything record .ports/preview` and `blood-anything gate .ports/preview`. For a direct conversion, use a new destination.
 
 ```sh
