@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { newDirectory, root, write, ensure } from "../system.mjs";
 import { setup } from "../setup.mjs";
+import { grade } from "./grade.mjs";
 import { convert } from "../convert.mjs";
 
 function sample(path) {
@@ -92,9 +93,11 @@ export async function exercise([action, id, directory]) {
         description: task.description,
       })),
     };
+  if (action === "grade" && id && directory)
+    return grade(id, exerciseTask(id), directory);
   ensure(
     action === "start" && id && directory,
-    "use exercise list or exercise start TASK NEW_DIR",
+    "use exercise list, exercise start TASK NEW_DIR or exercise grade TASK DIR",
   );
   return startExercise(id, directory);
 }
@@ -102,7 +105,7 @@ export async function exercise([action, id, directory]) {
 export const exerciseCommands = {
   exercise: [
     "ACTION [TASK] [DIR]",
-    "List or start local skill tasks in a new project",
+    "List, start or grade a trusted local skill exercise",
     {},
     exercise,
   ],
