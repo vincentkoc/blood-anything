@@ -66,8 +66,9 @@ jobs:
           HOMEBREW_NO_AUTO_UPDATE: "1"
           HOMEBREW_NO_ANALYTICS: "1"
         run: |
+          source_url=$(sed -n 's/^  url "\(.*\)"$/\1/p' Formula/blood-anything.rb)
           curl --fail --location --silent --show-error \
-            https://github.com/vincentkoc/blood-anything/releases/download/v0.1.0/blood-anything-0.1.0-source.tar.gz \
+            "$source_url" \
             --output "$RUNNER_TEMP/blood-anything-source.tar.gz"
           brew ruby -- scripts/test_formula.rb "$RUNNER_TEMP/blood-release.tgz" "$RUNNER_TEMP/blood-anything-source.tar.gz" "$(dirname "$(command -v node)")"
       - name: Check tools, formatting and tests

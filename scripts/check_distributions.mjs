@@ -36,7 +36,8 @@ const lock = JSON.parse(
   readFileSync(new URL("../package-lock.json", import.meta.url)),
 );
 assert.equal(pkg.name, "@vincentkoc/blood-anything");
-assert.equal(pkg.version, "0.1.0");
+const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+assert.match(pkg.version, versionPattern);
 assert.equal(pkg.private, undefined);
 assert.equal(pkg.license, "MIT");
 assert.deepEqual(pkg.publishConfig, {
@@ -55,16 +56,18 @@ assert.match(
   new RegExp('^version = "' + pkg.version.replaceAll(".", "\\.") + '"$', "m"),
 );
 assert.match(formula, /license "MIT"/);
-assert.ok(formula.includes('  version "' + pkg.version + '"'));
-assert.ok(
-  formula.includes(
-    '  url "https://github.com/vincentkoc/blood-anything/releases/download/v0.1.0/blood-anything-0.1.0-source.tar.gz"',
-  ),
+// The published stable archive stays pinned while the next candidate is prepared.
+for (const field of ["url", "version", "sha256"]) {
+  assert.equal(formula.match(new RegExp("^  " + field + " ", "gm"))?.length, 1);
+}
+const stable = formula.match(
+  /^  url "([^"\n]+)"\n  version "([^"\n]+)"\n  sha256 "([a-f0-9]{64})"$/m,
 );
-assert.ok(
-  formula.includes(
-    '  sha256 "4249303ac5215e1c316ac0012a1ea5f6d82ab3aa46c9a5bfc044877b8c5cb714"',
-  ),
+assert.ok(stable, "missing stable formula pins");
+assert.match(stable[2], versionPattern);
+assert.equal(
+  stable[1],
+  `https://github.com/vincentkoc/blood-anything/releases/download/v${stable[2]}/blood-anything-${stable[2]}-source.tar.gz`,
 );
 assert.ok(
   formula.includes(
