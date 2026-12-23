@@ -20,8 +20,9 @@ jobs:
       GIT_TERMINAL_PROMPT: "0"
       GIT_ASKPASS: /usr/bin/false
       EXPECTED_TAP_SHA: ${{ github.sha }}
-      RELEASE_COMMIT: 9af7d172ba0d620be88ad6efda6dec012ce3e910
-      SOURCE_SHA256: 4249303ac5215e1c316ac0012a1ea5f6d82ab3aa46c9a5bfc044877b8c5cb714
+      RELEASE_VERSION: "0.1.1"
+      RELEASE_COMMIT: 9bbf34370b029a48d453e1b8d23ea01a8e5e07ec
+      SOURCE_SHA256: 41bc13fa36a7d213acbe01524861e1cb536f3e80a4e36e6c4aeae4e4a1420498
     steps:
       - name: Install and exercise the public stable formula
         shell: bash
@@ -40,7 +41,7 @@ jobs:
             | jq -e '.private == false and .default_branch == "main"'
           repository=https://github.com/vincentkoc/blood-anything.git
           formula=vincentkoc/blood-anything/blood-anything
-          source_url=https://github.com/vincentkoc/blood-anything/releases/download/v0.1.0/blood-anything-0.1.0-source.tar.gz
+          source_url="https://github.com/vincentkoc/blood-anything/releases/download/v${RELEASE_VERSION}/blood-anything-${RELEASE_VERSION}-source.tar.gz"
           taps=$(brew tap)
           if printf '%s\n' "$taps" | grep -Fxq vincentkoc/blood-anything; then
             echo "Unexpected pre-existing tap"
@@ -58,7 +59,7 @@ jobs:
           fi
           remote_main=$(git -c credential.helper= -c http.extraHeader= ls-remote "$repository" refs/heads/main)
           test "$(printf '%s\n' "$remote_main" | cut -f1)" = "$EXPECTED_TAP_SHA"
-          release_tag=$(git -c credential.helper= -c http.extraHeader= ls-remote "$repository" 'refs/tags/v0.1.0^{}')
+          release_tag=$(git -c credential.helper= -c http.extraHeader= ls-remote "$repository" "refs/tags/v${RELEASE_VERSION}^{}")
           test "$(printf '%s\n' "$release_tag" | cut -f1)" = "$RELEASE_COMMIT"
 
           brew tap vincentkoc/blood-anything "$repository"
@@ -72,7 +73,7 @@ jobs:
           source = pathlib.Path(os.environ["FORMULA_PATH"]).read_text()
           match = re.search(r'^  url "([^"]+)"\n  version "([^"]+)"\n  sha256 "([a-f0-9]{64})"$', source, re.M)
           assert match, "missing stable formula pins"
-          assert match.groups() == (os.environ["SOURCE_URL"], "0.1.0", os.environ["SOURCE_SHA256"])
+          assert match.groups() == (os.environ["SOURCE_URL"], os.environ["RELEASE_VERSION"], os.environ["SOURCE_SHA256"])
           PY
           if brew help trust >/dev/null 2>&1; then
             brew trust --formula "$formula"
@@ -80,14 +81,14 @@ jobs:
           brew info --json=v2 --formula "$formula" > "$RUNNER_TEMP/formula-before.json"
           jq -e --arg url "$source_url" --arg sha "$SOURCE_SHA256" \
             '.formulae | length == 1' "$RUNNER_TEMP/formula-before.json"
-          jq -e --arg url "$source_url" --arg sha "$SOURCE_SHA256" \
-            '.formulae[0] | .versions.stable == "0.1.0" and .urls.stable.url == $url and .urls.stable.checksum == $sha and (.installed | length == 0)' \
+          jq -e --arg url "$source_url" --arg sha "$SOURCE_SHA256" --arg version "$RELEASE_VERSION" \
+            '.formulae[0] | .versions.stable == $version and .urls.stable.url == $url and .urls.stable.checksum == $sha and (.installed | length == 0)' \
             "$RUNNER_TEMP/formula-before.json"
           brew install --formula "$formula"
           brew test "$formula"
           "$(brew --prefix node)/bin/node" --version
           prefix=$(brew --prefix "$formula")
-          test "$(realpath "$prefix")" = "$(brew --cellar)/blood-anything/0.1.0"
+          test "$(realpath "$prefix")" = "$(brew --cellar)/blood-anything/$RELEASE_VERSION"
           test -x "$prefix/bin/blood-anything"
           installed_command=$(command -v blood-anything)
           test "$(realpath "$installed_command")" = "$(realpath "$prefix")/bin/blood-anything"
@@ -98,9 +99,9 @@ jobs:
             echo "Unexpected global Blood compiler"
             exit 1
           fi
-          test "$(blood-anything --version)" = 0.1.0
+          test "$(blood-anything --version)" = "$RELEASE_VERSION"
           brew info --json=v2 --formula "$formula" > "$RUNNER_TEMP/formula-after.json"
-          jq -e '.formulae[0].installed | length == 1 and .[0].version == "0.1.0"' "$RUNNER_TEMP/formula-after.json"
+          jq -e --arg version "$RELEASE_VERSION" '.formulae[0].installed | length == 1 and .[0].version == $version' "$RUNNER_TEMP/formula-after.json"
           consumer=$(mktemp -d "$RUNNER_TEMP/blood-consumer.XXXXXXXX")
           cd "$consumer"
           "$prefix/bin/blood-anything" doctor --build --language javascript --json > doctor.json

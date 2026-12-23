@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Point Homebrew and current Git installation examples at the checksum-verified v0.1.1 preview. Anonymous Git npx installation and the prepare-only demo passed; the refreshed public tap smoke remains pending, and scoped npm publication requires two-factor authentication.
+
 ## 0.1.1 — 2026-12-23
 
 Developer preview with macOS skill validation and clearer porting and installation guidance. Publication channels are verified separately.

@@ -23,7 +23,7 @@ Blood también tiene WebAssembly como destino. Esta herramienta solo comprueba c
 Con **Node.js 24+** y Git, ejecuta estos comandos en tu proyecto.
 
 ```sh
-npm install -g github:vincentkoc/blood-anything#v0.1.0
+npm install -g github:vincentkoc/blood-anything#v0.1.1
 blood-anything plan .
 ```
 

@@ -23,7 +23,7 @@ Blood также поддерживает WebAssembly как целевую пл
 С **Node.js 24+** и Git выполните эти команды в своём проекте.
 
 ```sh
-npm install -g github:vincentkoc/blood-anything#v0.1.0
+npm install -g github:vincentkoc/blood-anything#v0.1.1
 blood-anything plan .
 ```
 

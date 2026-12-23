@@ -23,7 +23,7 @@ Blood unterstützt auch WebAssembly als Ziel. Dieses Werkzeug prüft ausschließ
 Führe diese Befehle mit **Node.js 24+** und Git in deinem Projekt aus.
 
 ```sh
-npm install -g github:vincentkoc/blood-anything#v0.1.0
+npm install -g github:vincentkoc/blood-anything#v0.1.1
 blood-anything plan .
 ```
 

@@ -23,7 +23,7 @@ Blood は WebAssembly も対象としています。この CLI が検証する�
 **Node.js 24+** と Git を用意し、プロジェクト内で次のコマンドを実行します。
 
 ```sh
-npm install -g github:vincentkoc/blood-anything#v0.1.0
+npm install -g github:vincentkoc/blood-anything#v0.1.1
 blood-anything plan .
 ```
 

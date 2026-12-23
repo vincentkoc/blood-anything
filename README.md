@@ -23,7 +23,7 @@ Blood also targets WebAssembly. This CLI checks native builds only. If speed mat
 With **Node.js 24+** and Git, run these commands in your project.
 
 ```sh
-npm install -g github:vincentkoc/blood-anything#v0.1.0
+npm install -g github:vincentkoc/blood-anything#v0.1.1
 blood-anything plan .
 ```
 

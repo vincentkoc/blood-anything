@@ -26,7 +26,7 @@ Use an existing trusted local CLI with Node 24+. Start with `blood-anything plan
 When installation is authorized, install only in the selected project. Review the dependency and lockfile changes. This command pins the released CLI source and skips npm lifecycle scripts.
 
 ```sh
-npm install --ignore-scripts github:vincentkoc/blood-anything#9af7d172ba0d620be88ad6efda6dec012ce3e910
+npm install --ignore-scripts github:vincentkoc/blood-anything#9bbf34370b029a48d453e1b8d23ea01a8e5e07ec
 ./node_modules/.bin/blood-anything plan .
 ```
 
