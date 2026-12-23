@@ -19,7 +19,7 @@ blood-anything plan .
 
 npm installe l’outil en ligne de commande depuis GitHub. `plan` lit votre code source sans l’exécuter ni modifier les fichiers. Vous n’avez besoin d’aucun compilateur, modèle ou compte. Repérez les mentions `automatic` (une première version est disponible), `needs_types` (fournissez une signature ou des exemples) et `manual` (fournissez votre propre implémentation).
 
-[Installation locale](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [Configuration de l’agent](../agents.md) · [npx](../install.md#run-without-a-checkout)
+[Installation locale](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [Configuration de l’agent](../agents.md) · [npx](../install.md#run-without-a-checkout) · [skills.sh](https://www.skills.sh/vincentkoc/blood-anything/blood-anything)
 
 ## Quelles fonctions porter en premier ?
 

@@ -36,8 +36,8 @@ The canonical package lives at [skills/blood-anything](../skills/blood-anything)
 2. Run `node scripts/smoke_node.mjs` to check the packed CLI. Compare `blood-anything guide` and its topics with the installed skill. Exercise the use cases above, including a known wrong submission.
 3. Keep using `blood-anything setup` or the [checkout instructions](install.md#add-a-skill-to-one-project). Neither requires an npm release, a second repository or a global skill.
 
-### Later listing
+### Published listing
 
-The [skills.sh FAQ](https://www.skills.sh/docs/faq) describes install-based discovery. A directory entry cannot be promised by a local test. Do not change repository visibility or publish the package as part of verification.
+On 2026-12-23, the [blood-anything directory entry](https://www.skills.sh/vincentkoc/blood-anything/blood-anything) showed the correct skill name, repository link, instructions and eight reference links from [published main at `73d25157`](https://github.com/vincentkoc/blood-anything/tree/73d25157d444e227e69383c436c1a02c05984ffb/skills/blood-anything). A public project installation copied all seven files byte-for-byte from that revision. Its setup instructions differ from the skill bundled in the `v0.1.0` CLI.
 
-Before a public release, review the history, exported examples, documentation links, redistribution rights and repository visibility. Confirm that a clean consumer can read the approved repository and select `blood-anything` from it. After genuine public installs, verify the directory’s repository link, skill name and rendered instructions against the released revision. Keep this check open until the entry is observable.
+This records an observed listing and installation, not an audit result or a guarantee that later edits have refreshed. Check the rendered instructions and linked revision again when verifying a new skill revision. Keep the canonical skill in this repository. No separate repository or directory submission is needed.

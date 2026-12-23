@@ -19,7 +19,7 @@ blood-anything plan .
 
 npm installs the CLI from GitHub. `plan` reads your source without running it or changing files. No compiler, model or account needed. Look for `automatic` (a draft is available), `needs_types` (supply a signature or examples) and `manual` (bring your own implementation).
 
-[Local install](docs/install.md#install-in-a-project) · [Homebrew](docs/install.md#install-with-homebrew) · [Agent setup](docs/agents.md) · [npx](docs/install.md#run-without-a-checkout)
+[Local install](docs/install.md#install-in-a-project) · [Homebrew](docs/install.md#install-with-homebrew) · [Agent setup](docs/agents.md) · [npx](docs/install.md#run-without-a-checkout) · [skills.sh](https://www.skills.sh/vincentkoc/blood-anything/blood-anything)
 
 ## What should you port first?
 

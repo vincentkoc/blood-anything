@@ -19,7 +19,7 @@ blood-anything plan .
 
 npm instala la herramienta de línea de comandos desde GitHub. `plan` lee el código fuente sin ejecutarlo ni modificar los archivos. No necesitas compilador, modelo ni cuenta. Fíjate en las etiquetas `automatic` (hay un borrador disponible), `needs_types` (proporciona una firma o ejemplos) y `manual` (aporta tu propia implementación).
 
-[Instalación local](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [Configuración del agente](../agents.md) · [npx](../install.md#run-without-a-checkout)
+[Instalación local](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [Configuración del agente](../agents.md) · [npx](../install.md#run-without-a-checkout) · [skills.sh](https://www.skills.sh/vincentkoc/blood-anything/blood-anything)
 
 ## ¿Qué funciones conviene migrar primero?
 
