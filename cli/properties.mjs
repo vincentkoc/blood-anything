@@ -1,3 +1,5 @@
+import { outcome } from "./outcomes.mjs";
+import { scalar, results } from "./contract.mjs";
 import { isDeepStrictEqual } from "node:util";
 import { readJson, ensure } from "./system.mjs";
 import { parseText, kids, field } from "./syntax.mjs";
@@ -42,13 +44,52 @@ function compare(a, op, b) {
   throw new Error("unsupported comparison " + op);
 }
 
+function variantPredicate(node, name, shape, parse) {
+  const match = /^(?:is_(ok|err|none|some)|(ok|err|some)_is)$/.exec(name);
+  ensure(shape && match, "unsupported property call");
+  const key = match[1] ?? match[2];
+  ensure(
+    shape.kind === "option"
+      ? ["none", "some"].includes(key)
+      : ["ok", "err"].includes(key),
+    "predicate does not match the declared variant",
+  );
+  const args = kids(field(node, "arguments"));
+  ensure(
+    args.length === (match[2] ? 2 : 1) &&
+      args[0]?.type === "identifier" &&
+      args[0].text === "result",
+    "expected result as the first predicate argument",
+  );
+  const desired = match[2] ? parse(args[1]) : null;
+  return (row, result) => {
+    const actual =
+      shape.kind === "option"
+        ? result === null
+          ? "none"
+          : "some"
+        : Object.keys(result)[0];
+    if (!desired) return actual === key;
+    const expected = desired(row, result);
+    ensure(
+      scalar(expected, false) === shape[key],
+      "wrong variant payload type",
+    );
+    return (
+      actual === key &&
+      (shape.kind === "option" ? result : result[key]) === expected
+    );
+  };
+}
+
 // Translate only the predicate grammar. No project expression is evaluated as code.
-function predicate(node) {
+function predicate(node, shape) {
+  const parse = (child) => predicate(child, shape);
   switch (node.type) {
     case "parenthesized_expression":
     case "expression_statement":
     case "module":
-      return predicate(only(node));
+      return parse(only(node));
     case "true":
       return () => true;
     case "false":
@@ -58,6 +99,10 @@ function predicate(node) {
       ensure(
         /^(?:result|a(?:0|[1-9][0-9]*))$/.test(id),
         "unknown property name",
+      );
+      ensure(
+        id !== "result" || !shape,
+        "inspect the declared variant with an outcome predicate",
       );
       return (args, result) => {
         if (id === "result") return result;
@@ -76,15 +121,13 @@ function predicate(node) {
     }
     case "list":
     case "tuple": {
-      const items = kids(node).map(predicate);
+      const items = kids(node).map(parse);
       return (...args) => items.map((fn) => fn(...args));
     }
     case "call": {
-      ensure(
-        field(node, "function")?.text === "len",
-        "unsupported property call",
-      );
-      const value = predicate(only(field(node, "arguments")));
+      const name = field(node, "function")?.text;
+      if (name !== "len") return variantPredicate(node, name, shape, parse);
+      const value = parse(only(field(node, "arguments")));
       return (...args) => {
         const s = value(...args);
         ensure(
@@ -95,7 +138,7 @@ function predicate(node) {
       };
     }
     case "not_operator": {
-      const read = predicate(only(node));
+      const read = parse(only(node));
       return (...args) => !boolean(read(...args));
     }
     case "unary_operator": {
@@ -104,7 +147,7 @@ function predicate(node) {
         "unsupported unary property operator",
       );
       if (only(node).text === "2147483648") return () => -2147483648;
-      const read = predicate(only(node));
+      const read = parse(only(node));
       return (...args) => {
         const value = read(...args);
         ensure(typeof value === "number", "unary minus needs an integer");
@@ -112,8 +155,8 @@ function predicate(node) {
       };
     }
     case "boolean_operator": {
-      const left = predicate(field(node, "left")),
-        right = predicate(field(node, "right"));
+      const left = parse(field(node, "left")),
+        right = parse(field(node, "right"));
       const and = field(node, "operator").text === "and";
       return (...args) => {
         const a = boolean(left(...args)),
@@ -122,7 +165,7 @@ function predicate(node) {
       };
     }
     case "comparison_operator": {
-      const terms = kids(node).map(predicate);
+      const terms = kids(node).map(parse);
       const ops = node.childrenForFieldName("operators").map((n) => n.text);
       ensure(
         ops.length && terms.length === ops.length + 1,
@@ -140,7 +183,9 @@ function predicate(node) {
   }
 }
 
-export async function evaluate(rules, rows, values, side) {
+export async function evaluate(rules, rows, values, side, type) {
+  const shape = outcome(type);
+  if (shape) results(values, rows.length, type);
   ensure(
     rules &&
       typeof rules === "object" &&
@@ -162,7 +207,7 @@ export async function evaluate(rules, rows, values, side) {
         root.descendantsOfType("identifier").some((n) => n.text === "result"),
         "property must reference result",
       );
-      return predicate(root);
+      return predicate(root, shape);
     });
     for (const [i, args] of rows.entries()) {
       if (!boolean(verify(args, values[i])))
@@ -186,6 +231,7 @@ export async function freeze(dir, rules) {
       target.rows,
       target.expected,
       "original",
+      target.result,
     );
     if (problem) return { status: "FAIL", first_violation: problem };
     ensure(

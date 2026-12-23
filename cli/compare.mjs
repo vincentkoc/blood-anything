@@ -103,8 +103,14 @@ export function original(target, calls, repeat) {
 export async function compareProperties(target, calls, expected, actual) {
   if (!target.properties) return null;
   return (
-    (await evaluate(target.properties, calls, expected, "original")) ??
-    (await evaluate(target.properties, calls, actual, "port"))
+    (await evaluate(
+      target.properties,
+      calls,
+      expected,
+      "original",
+      target.result,
+    )) ??
+    (await evaluate(target.properties, calls, actual, "port", target.result))
   );
 }
 
