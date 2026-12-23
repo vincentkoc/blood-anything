@@ -1,3 +1,4 @@
+import { gateCommands } from "./gate.mjs";
 import { comparisonCommands } from "./compare.mjs";
 import { propertyCommands } from "./properties.mjs";
 import { workspaceCommands } from "./workspace.mjs";
@@ -12,6 +13,7 @@ const commands = {
   ...workspaceCommands,
   ...propertyCommands,
   ...comparisonCommands,
+  ...gateCommands,
   ...planCommands,
   doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
 };
