@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { ensure, run } from "../system.mjs";
+import { compilerGuide } from "./guide.mjs";
 import { stageArchive } from "./archive.mjs";
 import { release } from "./release.mjs";
 
@@ -73,6 +74,10 @@ export async function provision(action, dest, archive, pin = release()) {
 }
 
 export async function toolchain([action = "info", dest], flags = {}) {
+  if (action === "guide") {
+    ensure(flags.archive === undefined, "toolchain guide accepts no archive");
+    return compilerGuide(dest);
+  }
   if (action === "info") {
     ensure(
       !dest && flags.archive === undefined,
@@ -84,8 +89,8 @@ export async function toolchain([action = "info", dest], flags = {}) {
 }
 export const toolchainCommands = {
   toolchain: [
-    "[ACTION] [DEST]",
-    "Inspect a pinned compiler (info), fetch NEW_FILE or install NEW_DIR",
+    "[ACTION] [TOPIC_OR_DEST]",
+    "Compiler info, guide [TOPIC], fetch NEW_FILE or install NEW_DIR",
     {
       archive: {
         type: "string",

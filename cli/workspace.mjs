@@ -105,7 +105,7 @@ function guide(meta) {
       header(meta) +
       "` in port.blood. Leave the namespace and main to the generated runner.",
     "Keep the original, recording and requirements unchanged. Avoid I/O, foreign calls and case tables.",
-    "Use the installed compiler's `blood guide std` for signatures. Add port_tests.blood under namespace replay.",
+    "Use the installed compiler's `blood-anything toolchain guide std` for signatures. Add port_tests.blood under namespace replay.",
     "",
     "Run `blood-anything diff .` then `blood-anything gate . --json`. Reproduce the failing seed and count before a fresh run.",
     "Compare the approved evidence with `blood-anything confidence .`. Caller routing is a separate decision.",

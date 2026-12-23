@@ -199,6 +199,11 @@ export function render(report) {
         ? [JSON.stringify(report.first_mismatch ?? report.first_violation)]
         : []),
     ].join("\n");
+  if (report.mode === "compiler-guide")
+    return (
+      report.text?.trimEnd() ??
+      report.topics.map((t) => t.id.padEnd(15) + t.summary).join("\n")
+    );
   if (report.topic && report.markdown) return report.markdown.trimEnd();
   if (report.languages && Array.isArray(report.checks)) {
     const failures = report.checks.filter((item) => !item.passed);
