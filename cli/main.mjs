@@ -228,6 +228,29 @@ export function render(report) {
       report.perturbed +
       " altered answers rejected"
     );
+  if (report.mode === "bench" && report.sweep) {
+    return [
+      "calls   original ms   Blood ms   Blood pair wins",
+      ...report.sweep.map(
+        (r) =>
+          String(r.calls_per_batch).padEnd(8) +
+          r.original_ms.toFixed(3).padEnd(14) +
+          r.native_ms.toFixed(3).padEnd(11) +
+          r.native_wins +
+          "/" +
+          r.rounds +
+          (r.repeated_positions
+            ? "  (" + r.repeated_positions + " repeated positions)"
+            : ""),
+      ),
+      report.sustained_from === null
+        ? "No sustained crossover observed."
+        : "Sustained lead from " +
+          report.sustained_from +
+          " calls in this sample.",
+      report.scope,
+    ].join("\n");
+  }
   if (report.mode === "bench") {
     return [
       "bench: " +
