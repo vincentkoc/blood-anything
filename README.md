@@ -170,7 +170,7 @@ blood-anything disable .ports/shipping
 - [The app guide](docs/apps.md) checks CLI streams and exit codes or HTTP status, selected headers and body bytes. It includes a [Blood server](examples/app/http) for two loopback routes.
 - [The HTML example](examples/escape) compares a Blood escaper with Python's standard library on 406 calls, checking three properties on both sides.
 
-All commands support `--json` after the command name (after the operation for `app`). Exit 0 indicates success, 1 a mismatch or blocked portfolio, 2 an invalid command, failed tool or unusable recording. A successful gate never switches callers by itself.
+Browse [the command reference](docs/commands.md) or use `blood-anything help --json` for machine-readable usage. Add `--json` after a command to read its result. `mcp` uses standard output for the protocol. Exit 0 indicates success, 1 a mismatch or blocked portfolio, 2 an invalid command, failed tool or unusable recording. A successful gate never switches callers by itself.
 
 ## Challenge the result
 

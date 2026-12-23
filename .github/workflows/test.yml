@@ -46,6 +46,7 @@ jobs:
         run: |
           node bin/blood-anything.mjs doctor --build --language rust
           npm run format:check
+          npm run docs:check
           npm run test:types
           rustc --version
           npm test
