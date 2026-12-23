@@ -1,0 +1,8 @@
+[
+  ["US", 500, false],
+  ["CA", 501, true],
+  ["日本", 1000, false],
+  ["日本", 1001, true],
+  ["unknown", 0, true],
+  ["", 18, false]
+]

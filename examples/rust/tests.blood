@@ -1,0 +1,13 @@
+namespace replay
+
+test "half kilo and kilo edges" {
+    assert port("US", 500, false) == 350
+    assert port("CA", 501, true) == 350
+    assert port("日本", 1000, false) == 600
+    assert port("日本", 1001, true) == 800
+}
+
+test "empty and nonpositive inputs" {
+    assert port("", 18, false) == 850
+    assert port("US", -1, true) == 0
+}
