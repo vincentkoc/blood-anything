@@ -67,6 +67,7 @@ export function fuzz([dir], flags = {}) {
     return {
       schema: 1,
       mode: "fuzz",
+      int_range: target.int_range,
       status: "EXHAUSTED",
       gate_id: report.gate_id,
       distinct: plan.distinct,
@@ -86,6 +87,7 @@ function runChallenge(approval, rows, afterPass, plan) {
     const start = {
       schema: 1,
       mode: plan ? "fuzz" : "challenge",
+      int_range: target.int_range,
       gate_id: report.gate_id,
       verifier_id: report.verifier_id,
       inputs_sha256: inputDigest(rows),

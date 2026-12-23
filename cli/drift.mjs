@@ -139,6 +139,7 @@ async function compareRevision(dir, flags) {
   return {
     schema: 1,
     mode: "drift",
+    int_range: meta.int_range,
     ...result,
     gate_id,
     changes,

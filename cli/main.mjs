@@ -1,3 +1,4 @@
+import { rangeNotice } from "./contract.mjs";
 import { gateCommands } from "./gate.mjs";
 import { comparisonCommands } from "./compare.mjs";
 import { propertyCommands } from "./properties.mjs";
@@ -181,7 +182,8 @@ export function render(report) {
     return (
       "fuzz: EXHAUSTED  The gate already covers all " +
       report.domain_size +
-      " inputs. No new comparison ran."
+      " inputs. No new comparison ran." +
+      rangeNotice(report.int_range)
     );
   if (report.filename && report.sha256 && report.url) {
     if (report.directory)
@@ -398,7 +400,8 @@ export function render(report) {
         report.total +
         " match (" +
         groups +
-        ")",
+        ")" +
+        rangeNotice(report.int_range),
     ];
     if (report.mode === "fuzz")
       lines.push(report.added + " additional inputs outside the gate sample");

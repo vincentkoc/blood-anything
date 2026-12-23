@@ -119,6 +119,18 @@ export function limits(range, types) {
   return range;
 }
 
+export function restrictedIntegers(range) {
+  const [low, high] = limits(range);
+  return low !== minimum || high !== maximum;
+}
+
+// Only for local reports. Shared evidence discloses the restriction without the bounds.
+export function rangeNotice(range) {
+  return restrictedIntegers(range)
+    ? " [integer inputs " + range.join("..") + "]"
+    : "";
+}
+
 export function scalar(value, input = true) {
   if (typeof value === "boolean") return "bool";
   if (int32(value)) return "i64";
