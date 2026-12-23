@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "blood-anything"
+version = "0.1.0"
+description = "Record pure functions and challenge native Blood ports with differential tests"
+requires-python = ">=3.11"
+readme = "README.md"
+dependencies = []
+
+[project.scripts]
+blood-anything = "blood_anything.cli:main"
+
+[tool.setuptools]
+packages = ["blood_anything"]
