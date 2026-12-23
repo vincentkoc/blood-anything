@@ -14,7 +14,7 @@ An item is complete when a test exercises the user-visible behavior. A feature p
 | Application contracts | [Rust whole-app workflow](https://github.com/erkamyaman/rust-anything/blob/b6bc1c31c7d68382ffc10ae0a1c32036d4b0efae/skills/rust-anything/whole-app.md), [rollout](https://github.com/erkamyaman/rust-anything/blob/b6bc1c31c7d68382ffc10ae0a1c32036d4b0efae/docs/rollout.md) | Record explicit fixtures. Compare whole program output. Keep caller routing reversible and separate from approval. |
 | A skill judged by its work | [Rust skill evaluation](https://github.com/erkamyaman/rust-anything/blob/b6bc1c31c7d68382ffc10ae0a1c32036d4b0efae/scripts/skill-eval/README.md), [Lean semantics](https://github.com/saviorand/lean-anything/blob/fef5baa2a4d212587ea894cef4fc6158e121f461/skills/lean-anything/SKILL.md) | Test an installed skill in a separate project. Inspect the resulting port and gate, including failures the agent did not anticipate. |
 
-The [verification scenarios](verifier.md) apply the Mojo retrospective to the failure modes of this converter.
+The [regression map](verifier.md#regression-map-for-the-16-lessons) connects all 16 lessons from the Mojo retrospective to the relevant checks and open work.
 
 ## Delivery checklist
 
@@ -77,6 +77,8 @@ The [verification scenarios](verifier.md) apply the Mojo retrospective to the fa
 - [x] Invalidate approval on failed or interrupted rechecks.
 - [x] Record the runtime and local dependency fingerprints.
 - [x] Preserve a baseline that detects weaker settings or removed checks.
+- [x] Show narrower integer ranges on local verdicts and retain the restriction in shared reports without publishing the bounds.
+- [x] List current restricted passes separately in CLI and MCP inventories.
 - [x] Recheck a trusted source revision without replacing the original recording.
 - [x] Replay approved probes and add disjoint cases, reporting exhausted finite domains.
 - [x] Block reuse after a failed or interrupted check of the live original.
@@ -84,6 +86,7 @@ The [verification scenarios](verifier.md) apply the Mojo retrospective to the fa
 - [x] Challenge the recording and the gate with altered implementations.
 - [x] Check custom inputs without replacing a recording.
 - [x] [Check a pinned sample](contracts.md) on a second build host without the original runtime.
+- [x] [Reject a sample with insufficient scope](contracts.md#require-a-minimum-scope-in-ci) before compiling the supplied implementation.
 - [x] Replay the exact exported client with only Node on `PATH` and refuse edited bindings or lost runner permissions.
 - [x] Generate a shareable report with no call data and a CI result file.
 
