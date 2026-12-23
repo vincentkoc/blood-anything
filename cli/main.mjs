@@ -28,6 +28,7 @@ import { routeCommands } from "./route.mjs";
 import { benchCommands } from "./bench.mjs";
 import { captureCommands } from "./capture.mjs";
 import { summaryCommands } from "./agent/summary.mjs";
+import { inspectCommands } from "./agent/inspect.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
 import { ensure, version } from "./system.mjs";
@@ -63,6 +64,7 @@ const commands = {
   ...benchCommands,
   ...captureCommands,
   ...summaryCommands,
+  ...inspectCommands,
   doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
 };
 
@@ -265,6 +267,42 @@ export function render(report) {
   if (report.scope === "function" && report.comparisons)
     return markdown(report).trimEnd();
   if (report.status === "ERROR") return "error: " + report.error;
+  if (report.view && Array.isArray(report.rows)) {
+    return [
+      report.counts.tested +
+        "/" +
+        report.counts.functions +
+        " inventoried functions checked, " +
+        report.total +
+        " in " +
+        report.view,
+      ...report.rows.map((r) =>
+        [
+          r.id,
+          r.stage ?? r.kind,
+          r.language,
+          r.path ? r.path + (r.line ? ":" + r.line : "") : null,
+          r.name,
+          r.abbreviated ? "(abbreviated)" : null,
+        ]
+          .filter(Boolean)
+          .join("  "),
+      ),
+      ...(report.next_offset === null
+        ? []
+        : ["Continue with --offset " + report.next_offset]),
+      report.scope,
+    ].join("\n");
+  }
+  if (report.id && report.guidance)
+    return [
+      report.path + ":" + report.line + " " + report.name,
+      report.decision + "  " + report.stage,
+      report.signature,
+      report.guidance,
+    ]
+      .filter(Boolean)
+      .join("\n");
   if (report.workload_seconds !== undefined && report.functions) {
     return [
       report.runtime +
