@@ -47,6 +47,24 @@ blood-anything library .ports/shipping packages/fees --name fees
 
 **Trusted local projects only.** The CLI executes modules, tests, builds and native programs without a sandbox. There is no model API or telemetry. Keep workspaces private. They contain source paths, inputs, answers and sometimes diagnostics. Use synthetic data for HTTP fixtures.
 
+## Migrate a project
+
+The [shop walkthrough](docs/projects.md) goes from a mixed TypeScript and JavaScript project to a standalone Blood command. Review the two function boundaries and all eight command fixtures.
+
+```sh
+blood-anything project examples/shop
+blood-anything batch examples/shop/manifest.json --dry-run
+blood-anything batch examples/shop/manifest.json .ports/shop
+blood-anything obligations examples/shop --workspaces .ports/shop
+blood-anything compose .ports/shop examples/shop/checkout.blood .ports/checkout --name checkout
+blood-anything app record examples/shop/commands.json .ports/shop-app
+blood-anything app gate .ports/shop-app --package .ports/checkout
+blood-anything app export .ports/shop-app .ports/shipping-release
+.ports/shipping-release/app guest FREESHIP
+```
+
+Use `next` to find an unfinished boundary. A failed batch retains each workspace. After repairs, use `batch MANIFEST DIR --resume` to reuse passing gates and retry the others.
+
 ## Use with an agent
 
 The [Blood Anything skill](skills/blood-anything/SKILL.md) lives in this repository. Install it into a project from an accessible checkout or with an account that can read the repository. The CLI and Blood toolchain are separate installs.
