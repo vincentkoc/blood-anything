@@ -1,6 +1,9 @@
 import { lstatSync } from "node:fs";
 import { join } from "node:path";
-import { ensure, save } from "./system.mjs";
+import { load, lockedSync } from "./workspace.mjs";
+import { retain } from "./regressions.mjs";
+import { inputs, results } from "./contract.mjs";
+import { ensure, save, readJson } from "./system.mjs";
 
 function marker(dir, hash) {
   ensure(/^[0-9a-f]{64}$/.test(hash), "invalid port fingerprint");
@@ -11,11 +14,28 @@ function marker(dir, hash) {
 }
 
 // No user arguments or answers. An additional seed cannot undo a real mismatch.
-export function shadowMismatch(dir, report) {
+export function shadowMismatch(dir, report, example) {
   save(marker(dir, report.port_sha256), {
     schema: 1,
     kind: "shadow_mismatch",
     gate_id: report.gate_id,
+  });
+  if (!example) return;
+  lockedSync(dir, () => {
+    const target = load(dir);
+    ensure(
+      readJson(join(dir, "gate.json")).gate_id === report.gate_id &&
+        target.hashes.baseline_sha256 === report.baseline_sha256,
+      "approval changed during shadow comparison",
+    );
+    inputs([example.args], target, target.int_range);
+    results([example.expected], 1, target.result);
+    retain(
+      target,
+      { first_mismatch: example },
+      [example.args],
+      [example.expected],
+    );
   });
 }
 

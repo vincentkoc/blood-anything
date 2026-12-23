@@ -25,7 +25,11 @@ export function route(dir) {
       data.gate_id.length > 0,
     "invalid JavaScript route. Disable it and review the current gate.",
   );
-  return { mode: data.mode, gate_id: data.gate_id };
+  return {
+    mode: data.mode,
+    gate_id: data.gate_id,
+    ...(data.mode === "shadow" && data.keep === true ? { keep: true } : {}),
+  };
 }
 
 export function active(dir, setting) {
@@ -41,7 +45,8 @@ export function active(dir, setting) {
   return approval;
 }
 
-export function switchRoute(dir, mode) {
+export function switchRoute(dir, mode, { keep = false } = {}) {
+  ensure(!keep || mode === "shadow", "only shadow may retain mismatches");
   const path = file(dir);
   if (mode === "original") {
     if (lstatSync(path, { throwIfNoEntry: false })) unlinkSync(path);
@@ -60,7 +65,12 @@ export function switchRoute(dir, mode) {
     js(target.language),
     "routing requires a JavaScript or TypeScript export",
   );
-  save(path, { schema: 1, mode, gate_id: report.gate_id });
+  save(path, {
+    schema: 1,
+    mode,
+    gate_id: report.gate_id,
+    ...(keep ? { keep: true } : {}),
+  });
   const chosen = route(dir);
   ensure(
     chosen.mode === mode && chosen.gate_id === report.gate_id,
@@ -92,8 +102,14 @@ export const routeCommands = {
   shadow: [
     "DIR",
     "Compare through a JS wrapper and return the original",
-    {},
-    ([dir]) => switchRoute(dir, "shadow"),
+    {
+      keep: {
+        type: "boolean",
+        description:
+          "Store a mismatching call and original result in the private regression history",
+      },
+    },
+    ([dir], flags) => switchRoute(dir, "shadow", flags),
   ],
   enable: [
     "DIR",

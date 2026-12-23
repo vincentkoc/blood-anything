@@ -65,7 +65,11 @@ export async function bind(source, name, workspace, { onWarning = warn } = {}) {
       if (!Object.is(value, expected)) {
         warning = "BLOOD_SHADOW_MISMATCH";
         try {
-          shadowMismatch(dir, report);
+          shadowMismatch(
+            dir,
+            report,
+            setting.keep ? { args, expected } : undefined,
+          );
         } catch {
           warning = "BLOOD_SHADOW_SAVE_FAILED";
         }

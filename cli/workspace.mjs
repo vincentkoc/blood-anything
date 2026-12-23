@@ -49,7 +49,7 @@ export function readRows(path) {
   return rows;
 }
 
-export async function locked(dir, operation) {
+function acquire(dir) {
   const path = join(dir, ".writer");
   let fd;
   try {
@@ -61,12 +61,34 @@ export async function locked(dir, operation) {
       );
     throw error;
   }
-  try {
-    writeFileSync(fd, String(process.pid) + "\n");
-    return await operation();
-  } finally {
+  function release() {
     closeSync(fd);
     unlinkSync(path);
+  }
+  try {
+    writeFileSync(fd, String(process.pid) + "\n");
+  } catch (e) {
+    release();
+    throw e;
+  }
+  return release;
+}
+
+export async function locked(dir, operation) {
+  const release = acquire(dir);
+  try {
+    return await operation();
+  } finally {
+    release();
+  }
+}
+
+export function lockedSync(dir, operation) {
+  const release = acquire(dir);
+  try {
+    return operation();
+  } finally {
+    release();
   }
 }
 
