@@ -35,10 +35,10 @@ The [verification scenarios](verifier.md) apply the Mojo retrospective to the fa
 - [x] Discover candidates without executing modules.
 - [x] Separate missing types, missing parsers, hand ports and unsupported contracts.
 - [x] Capture real Python calls and estimate the workload ceiling.
-- [ ] Group cyclic dependencies and order source files by their dependencies.
-- [ ] Inventory skipped and unresolved exports instead of counting them as converted.
-- [ ] Choose the next action across a project using actual workspace state.
-- [ ] Convert an explicit list of units, preserving partial work on failure.
+- [x] Group cyclic dependencies and order source files by their dependencies.
+- [x] Inventory skipped and unresolved exports instead of counting them as converted.
+- [x] Choose the next action across a project using actual workspace state.
+- [x] Convert an explicit list of units, preserving partial work on failure.
 
 ### Produce Blood
 
@@ -74,6 +74,6 @@ The [verification scenarios](verifier.md) apply the Mojo retrospective to the fa
 - [x] Verify CLI exit codes and both output streams.
 - [x] Compare HTTP status, selected headers and body bytes on loopback.
 - [x] Replay a native app with the original offline.
-- [ ] Rehearse a complete small application migration from source to independent distribution.
+- [x] Rehearse a complete small application migration from source to independent distribution.
 - [ ] Expose a bounded project summary for agents without running arbitrary code.
-- [ ] Preserve the distinction between a working sample, a port and a deployed application.
+- [x] Preserve the distinction between a working sample, a port and a deployed application.

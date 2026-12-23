@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
   copyFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -159,6 +160,55 @@ try {
   assert.deepEqual(
     batch(JSON.parse(readFileSync(join(cwd, "cases.json")))),
     [795, 0, 0],
+  );
+  cpSync(join(repo, "examples", "shop"), join(cwd, "shop"), {
+    recursive: true,
+  });
+  assert.equal(run(["project", "shop"]).steps.at(-1).wave, 2);
+  const group = ["batch", "shop/manifest.json", "batch-ports"];
+  assert.equal(run([...group, "--dry-run"]).status, "PREVIEW");
+  assert.equal(existsSync(join(cwd, "batch-ports")), false);
+  assert.equal(run(group).passed, 2);
+  assert.ok(
+    run([...group, "--resume"]).units.every((u) => u.action === "reused"),
+  );
+  assert.equal(
+    run(["obligations", "shop", "--workspaces", "batch-ports"]).counts.tested,
+    2,
+  );
+  const workspace = run([
+    "compose",
+    "batch-ports",
+    "shop/checkout.blood",
+    "checkout",
+    "--name",
+    "checkout",
+  ]);
+  assert.deepEqual(
+    workspace.libraries.map((l) => l.consumer_matches),
+    [45, 43],
+  );
+  run(["app", "record", "shop/commands.json", "app-check"]);
+  const appGate = run(["app", "gate", "app-check", "--package", "checkout"]);
+  assert.equal(appGate.matched, 8);
+  assert.equal(
+    run(["app", "export", "app-check", "release"]).binary_sha256,
+    appGate.binary_sha256,
+  );
+  rmSync(join(cwd, "shop", "entry.mjs"));
+  assert.equal(
+    run(["app", "replay", "app-check", "--binary", "release/app"]).matched,
+    8,
+  );
+  for (const dir of ["shop", "batch-ports", "app-check", "checkout"])
+    rmSync(join(cwd, dir), { recursive: true });
+  assert.equal(
+    invoke(join(cwd, "release", "app"), ["guest", "expired"], env),
+    "795",
+  );
+  assert.equal(invoke(join(cwd, "release", "app"), ["🙂🙂🙂🙂"], env), "0");
+  console.log(
+    "Two packages replayed 88 calls and the independent app matched 8 CLI cases.",
   );
   console.log(
     "Installed CLI passed without Python on PATH. Matched 103 calls, caught and repaired the boundary bug, checked source and binary exports.",

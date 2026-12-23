@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "units": [
+    {"id": "benefits", "source": "benefits.mts", "function": "qualifies", "cases": "accounts.json", "seed": 7, "count": 20},
+    {"id": "fees", "source": "fees.mjs", "function": "fee", "cases": "coupons.json", "seed": 11, "count": 20}
+  ]
+}

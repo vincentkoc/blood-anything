@@ -1,0 +1,14 @@
+{
+  "kind": "cli",
+  "command": ["node", "entry.mjs"],
+  "cases": [
+    {"args": []},
+    {"args": ["VIP-7"]},
+    {"args": ["guest", "FREESHIP"]},
+    {"args": ["guest", "freeship"]},
+    {"args": ["abcdefg"]},
+    {"args": ["abcdefgh"]},
+    {"args": ["🙂🙂🙂"]},
+    {"args": ["🙂🙂🙂🙂"]}
+  ]
+}

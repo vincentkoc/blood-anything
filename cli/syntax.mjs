@@ -193,7 +193,7 @@ function* declarations(root, language) {
   }
 }
 
-export function functions({ root, language }) {
+function collect({ root, language }) {
   return Array.from(declarations(root, language), ([id, node, special]) => {
     const params = argumentsOf(node);
     const body = field(node, "body");
@@ -254,8 +254,24 @@ export function functions({ root, language }) {
   });
 }
 
+// Entries hold live Tree-sitter nodes and must never outlive the parse callback.
+const indexes = new WeakMap();
+function index(parsed) {
+  if (!indexes.has(parsed)) {
+    const all = collect(parsed),
+      names = new Map();
+    for (const entry of all) {
+      if (!names.has(entry.name)) names.set(entry.name, []);
+      names.get(entry.name).push(entry);
+    }
+    indexes.set(parsed, { all, names });
+  }
+  return indexes.get(parsed);
+}
+export const functions = (parsed) => index(parsed).all;
+
 export function select(parsed, name) {
-  const matches = functions(parsed).filter((f) => f.name === name);
+  const matches = index(parsed).names.get(name) ?? [];
   ensure(
     matches.length === 1,
     "expected one top-level function or named export: " + name,

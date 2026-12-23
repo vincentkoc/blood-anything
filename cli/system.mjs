@@ -66,6 +66,15 @@ export function scratch(action) {
   }
 }
 
+export async function scratchAsync(action) {
+  const dir = mkdtempSync(join(tmpdir(), "blood-anything-"));
+  try {
+    return await action(dir);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 export function run(
   command,
   args,

@@ -10,6 +10,13 @@ import { libraryCommands } from "./library.mjs";
 import { confidenceCommands } from "./confidence.mjs";
 import { statusCommands } from "./status.mjs";
 import { setupCommands } from "./setup.mjs";
+import { projectCommands } from "./project.mjs";
+import { obligationCommands } from "./obligations.mjs";
+import { nextCommands } from "./next.mjs";
+import { profileCommands } from "./profile.mjs";
+import { batchCommands } from "./batch.mjs";
+import { composeCommands } from "./compose.mjs";
+import { appCommands } from "./app/main.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
 import { ensure, version } from "./system.mjs";
@@ -27,6 +34,13 @@ const commands = {
   ...confidenceCommands,
   ...statusCommands,
   ...setupCommands,
+  ...projectCommands,
+  ...obligationCommands,
+  ...nextCommands,
+  ...profileCommands,
+  ...batchCommands,
+  ...composeCommands,
+  ...appCommands,
   doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
 };
 
@@ -74,6 +88,16 @@ export function render(report) {
     ]
       .filter(Boolean)
       .join("\n");
+  if (report.manifest_sha256 && report.units) {
+    return [
+      report.status,
+      ...report.units.map((row) =>
+        [row.id, row.status ?? row.decision, row.action, row.error]
+          .filter(Boolean)
+          .join("  "),
+      ),
+    ].join("\n");
+  }
   if (report.units && report.counts)
     return (
       report.units
@@ -119,6 +143,65 @@ export function render(report) {
     return lines.join("\n");
   }
   if (report.status === "ERROR") return "error: " + report.error;
+  if (report.recommendation) {
+    const r = report.recommendation;
+    return [
+      r.action + "  " + [r.path, r.function].filter(Boolean).join(" "),
+      r.reason,
+      r.cycle?.length ? "Review cycle: " + r.cycle.join(", ") : null,
+      r.argv?.map(quote).join(" "),
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }
+  if (report.functions && report.unhandled) {
+    const counts = report.counts;
+    return [
+      ...report.functions.map(
+        (row) =>
+          row.stage.padEnd(15) + row.path + ":" + row.line + " " + row.name,
+      ),
+      ...report.unhandled.map(
+        (r) =>
+          "review         " +
+          r.path +
+          ":" +
+          r.line +
+          " " +
+          (r.name ?? "?") +
+          "  " +
+          r.reason,
+      ),
+      counts.tested +
+        "/" +
+        counts.functions +
+        " functions tested, " +
+        counts.unreadable +
+        " unreadable files, " +
+        counts.unresolved_imports +
+        " unresolved imports",
+      report.scope,
+    ].join("\n");
+  }
+  if (report.steps && report.sources) {
+    return [
+      ...report.steps.map(
+        (step) =>
+          "wave " +
+          step.wave +
+          (step.cycle ? " (cycle)" : "") +
+          "  " +
+          step.files.join(", "),
+      ),
+      report.entries.length +
+        " functions, " +
+        report.skipped.length +
+        " unreadable, " +
+        report.unresolved.length +
+        " unresolved imports",
+      report.scope,
+    ].join("\n");
+  }
   if (report.entries && report.counts) {
     const lines = report.entries.map(
       (e) =>
