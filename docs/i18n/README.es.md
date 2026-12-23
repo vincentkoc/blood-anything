@@ -20,14 +20,14 @@ Blood también tiene WebAssembly como destino. Esta herramienta solo comprueba c
 
 ## Instala la herramienta y analiza tu proyecto
 
-Con **Node.js 24+** y Git, ejecuta estos comandos en tu proyecto.
+Con **Node.js 24+**, ejecuta estos comandos en tu proyecto.
 
 ```sh
-npm install -g github:vincentkoc/blood-anything#v0.1.1
+npm install -g @vincentkoc/blood-anything
 blood-anything plan .
 ```
 
-npm instala la herramienta desde GitHub. `plan` lee el código sin ejecutarlo ni cambiar archivos. El análisis no necesita compilador, modelo ni cuenta. Busca `automatic` (hay un borrador), `needs_types` (aporta una firma o ejemplos) y `manual` (escribe la versión en Blood).
+`plan` lee el código sin ejecutarlo ni cambiar archivos. El análisis no necesita compilador, modelo ni cuenta. Busca `automatic` (hay un borrador), `needs_types` (aporta una firma o ejemplos) y `manual` (escribe la versión en Blood).
 
 [Instalación local](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [Configuración del agente](../agents.md) · [npx](../install.md#run-without-a-checkout) · [skills.sh](https://www.skills.sh/vincentkoc/blood-anything/blood-anything)
 

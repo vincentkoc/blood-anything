@@ -20,14 +20,14 @@ Blood также поддерживает WebAssembly как целевую пл
 
 ## Установка Blood Anything и анализ проекта
 
-С **Node.js 24+** и Git выполните эти команды в своём проекте.
+С **Node.js 24+** выполните эти команды в своём проекте.
 
 ```sh
-npm install -g github:vincentkoc/blood-anything#v0.1.1
+npm install -g @vincentkoc/blood-anything
 blood-anything plan .
 ```
 
-npm устанавливает CLI из GitHub. `plan` читает исходники, не выполняя код и не изменяя файлы. Для анализа не нужны компилятор, модель или учётная запись. Обратите внимание на `automatic` (можно создать черновик), `needs_types` (нужна сигнатура или примеры) и `manual` (реализацию нужно написать вручную).
+`plan` читает исходники, не выполняя код и не изменяя файлы. Для анализа не нужны компилятор, модель или учётная запись. Обратите внимание на `automatic` (можно создать черновик), `needs_types` (нужна сигнатура или примеры) и `manual` (реализацию нужно написать вручную).
 
 [Локальная установка](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [Настройка агента](../agents.md) · [npx](../install.md#run-without-a-checkout) · [skills.sh](https://www.skills.sh/vincentkoc/blood-anything/blood-anything)
 

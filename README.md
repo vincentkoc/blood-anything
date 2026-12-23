@@ -20,14 +20,14 @@ Blood also targets WebAssembly. This CLI checks native builds only. If speed mat
 
 ## Install and scan your project
 
-With **Node.js 24+** and Git, run these commands in your project.
+With **Node.js 24+**, run these commands in your project.
 
 ```sh
-npm install -g github:vincentkoc/blood-anything#v0.1.1
+npm install -g @vincentkoc/blood-anything
 blood-anything plan .
 ```
 
-npm installs the CLI from GitHub. `plan` reads source without running it or changing files. Planning needs no compiler, model or account. Look for `automatic` (a draft is available), `needs_types` (supply a signature or examples) and `manual` (write the port).
+`plan` reads source without running it or changing files. Planning needs no compiler, model or account. Look for `automatic` (a draft is available), `needs_types` (supply a signature or examples) and `manual` (write the port).
 
 [Local install](docs/install.md#install-in-a-project) · [Homebrew](docs/install.md#install-with-homebrew) · [Agent setup](docs/agents.md) · [npx](docs/install.md#run-without-a-checkout) · [skills.sh](https://www.skills.sh/vincentkoc/blood-anything/blood-anything)
 

@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 — 2026-12-23
 
+- Use the current scoped npm release in the install guide and all eight READMEs. Prepare version 0.1.2.
 - Record the input and trap location in the gate failure, report the completed comparisons, and count inputs left unrun. A trapped runner cannot grant approval.
 - Map TypeScript string-literal union results to the string wire type. Continue checking explicit signatures against source annotations.
 - Identify the input when the Node original throws or returns a nonportable value. Stop the gate when the original cannot provide a reference result.
@@ -10,6 +11,9 @@
 - Identify the importing file and line during bridge setup when Node needs an explicit local file name.
 - Tell users to run record when gate, diff or confidence reaches a bridged workspace without a baseline.
 - Record typeless Node modules while preserving strict stderr checks. Include a short stderr excerpt when the original writes to that stream.
+
+## Post-0.1.1 distribution verification
+
 - Point Homebrew and current Git installation examples at the checksum-verified v0.1.1 preview. Anonymous Git npx installation and the prepare-only demo passed. The refreshed [public tap smoke](https://github.com/vincentkoc/blood-anything/actions/runs/51300322954) verified stable Homebrew on Apple Silicon macOS 15. Scoped npm 0.1.1 publication is verified with the native shipping demo and typed bindings.
 
 ## 0.1.1 — 2026-12-23

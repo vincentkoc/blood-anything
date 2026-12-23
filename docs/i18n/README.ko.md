@@ -20,14 +20,14 @@ Blood는 WebAssembly도 대상으로 삼습니다. 이 CLI는 네이티브 빌�
 
 ## 설치하고 프로젝트 스캔하기
 
-**Node.js 24+**와 Git을 준비하고 프로젝트에서 다음 명령을 실행하세요.
+**Node.js 24+**를을 준비하고 프로젝트에서 다음 명령을 실행하세요.
 
 ```sh
-npm install -g github:vincentkoc/blood-anything#v0.1.1
+npm install -g @vincentkoc/blood-anything
 blood-anything plan .
 ```
 
-npm은 GitHub에서 CLI를 설치합니다. `plan`은 소스를 읽을 뿐, 코드를 실행하거나 파일을 바꾸지 않습니다. 계획 단계에는 컴파일러, 모델, 계정이 필요하지 않습니다. `automatic`(초안 생성 가능), `needs_types`(시그니처나 예제 필요), `manual`(직접 구현)을 확인하세요.
+`plan`은 소스를 읽을 뿐, 코드를 실행하거나 파일을 바꾸지 않습니다. 계획 단계에는 컴파일러, 모델, 계정이 필요하지 않습니다. `automatic`(초안 생성 가능), `needs_types`(시그니처나 예제 필요), `manual`(직접 구현)을 확인하세요.
 
 [프로젝트에 설치하기](../install.md#install-in-a-project) · [Homebrew](../install.md#install-with-homebrew) · [에이전트 설정](../agents.md) · [npx](../install.md#run-without-a-checkout) · [skills.sh](https://www.skills.sh/vincentkoc/blood-anything/blood-anything)
 
