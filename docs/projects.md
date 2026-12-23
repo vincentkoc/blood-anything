@@ -15,7 +15,7 @@ blood-anything batch examples/shop/manifest.json --dry-run
 
 `obligations` distinguishes discovered functions, unsupported exports, unreadable sources and unresolved imports. It only counts a function as tested when one matching workspace has a current approval. Matching uses the source path and function name. Multiple possible workspaces are ambiguous. A file with no discovered functions may still contribute application behavior.
 
-`next` suggests an argument vector. Inspect its reason before using it. A static inventory never runs sources. For a trusted Python workload, `blood-anything worth-it ROOT exercise.py` ranks observed functions by inclusive time. Inclusive costs overlap and their ceilings assume a zero-cost replacement.
+`next` suggests an argument vector. Inspect its reason before using it. A static inventory never runs sources. For a trusted Python or ESM workload, `blood-anything worth-it ROOT SCRIPT --limit 10` ranks observed functions by inclusive time. Inclusive costs overlap and their ceilings assume a zero-cost replacement.
 
 ## Convert the reviewed list
 
@@ -30,7 +30,7 @@ blood-anything next examples/shop --workspaces .ports/shop
 
 The manifest has `schema: 1` and a nonempty `units` array of up to 256 items. Each item requires a unique `id`, a `source` and a top-level `function`. All file paths are relative to the manifest. Supported options are `types`, `cases` or `from_tests`, `port`, `tests`, `props`, `int_range` as an inclusive integer pair, `seed` and `count`. For composition, choose lowercase Blood package names using letters, digits and underscores. Avoid `bin`, `runner`, `std`, `replay` and the name of the application.
 
-The CLI validates the list before creating a directory. It executes only the listed units, in order. It records the selected seeds and input fingerprints in `manifest.lock.json`. Each unit gets its own directory and gate. `batch.json` tracks progress and errors. Keep all of this private.
+For `from_tests`, pair Python with a Python workload, or JS and TypeScript with an ESM script. Inspect the [capture limits](rollout.md) before relying on a recording. The CLI validates the list before creating a directory. It executes only the listed units, in order. It records the selected seeds and input fingerprints in `manifest.lock.json`. Each unit gets its own directory and gate. `batch.json` tracks progress and errors. Keep all of this private.
 
 A failed unit leaves the others available. Inspect `blood-anything brief .ports/shop/fees` and fix the implementation in that workspace. Then rerun the same manifest.
 

@@ -126,6 +126,13 @@ blood-anything convert examples/pricing.rs shipping .ports/rs
 
 The [Rust postage example](examples/rust) includes a private helper, string and integer patterns, branch thresholds and a separate Blood consumer.
 
+For a trusted JS or TypeScript workload, the Node CLI can rank observed exports and record calls directly. Review [the limits of capture](docs/rollout.md#choose-and-record) first.
+
+```sh
+blood-anything worth-it examples examples/exercise.mjs --limit 5
+blood-anything convert examples/pricing.mjs shipping .ports/traced --from-tests examples/exercise.mjs
+```
+
 For a Python workload, try `blood-anything convert examples/pricing.py shipping .ports/py --from-tests examples/exercise.py`. The optional Python SDK offers a separate entry point via `python3 -m blood_anything`. Keep each workspace on the frontend that created it.
 
 The function contract covers synchronous calls of fixed positive arity, with one exact type per column and a single return type. Use booleans, UTF-8 strings without NUL inputs or signed 32-bit integers carried in Blood `i64`. For partial integer domains set `--int-range LOW HIGH` on `bridge` or `go`. The gate records the restriction and the bindings enforce it on every integer input. Exceptions, side effects, objects, floats and stateful behavior are outside this contract. Throws and unsupported probes block the check.

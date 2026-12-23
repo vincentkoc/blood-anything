@@ -113,6 +113,16 @@ function guide(meta) {
   ].join("\n");
 }
 
+export async function capture(script, source, name) {
+  const before = await sourceSnapshot(script);
+  const trace = workload(script, source, name);
+  ensure(
+    isDeepStrictEqual(await sourceSnapshot(script), before),
+    "workload dependencies changed during capture",
+  );
+  return { ...trace, workload_snapshot: before };
+}
+
 export async function prepare(
   [file, name, directory],
   flags = {},
@@ -139,7 +149,7 @@ export async function prepare(
   let rows = flags.cases ? readRows(flags.cases) : null;
   let trace;
   if (flags["from-tests"]) {
-    trace = workload(flags["from-tests"], source, name);
+    trace = await capture(flags["from-tests"], source, name);
     rows = trace.rows;
   }
   if (!read.shape && (automatic || flags.infer) && rows) {
@@ -259,7 +269,7 @@ export async function record(dir, trace) {
     const caseHash = fileHash(file),
       bridgeHash = fileHash(bridge);
     if (typeof trace === "string")
-      trace = workload(trace, source, meta.function);
+      trace = await capture(trace, source, meta.function);
     const rows = trace?.rows ?? readRows(file);
     const runtime = runtimeVersion(meta.language);
     const expected = observe(source, meta.function, rows, meta, meta.int_range);
@@ -283,6 +293,10 @@ export async function record(dir, trace) {
         fileHash(trace.workload_file) === trace.workload_sha256,
         "workload changed before recording",
       );
+      if (trace.workload_snapshot) {
+        verifyFiles(trace.workload_file, trace.workload_snapshot);
+        doc.workload_snapshot = trace.workload_snapshot;
+      }
       doc.workload_sha256 = trace.workload_sha256;
       doc.workload_file = relative(realpathSync(dir), trace.workload_file);
     }
@@ -329,6 +343,8 @@ export function load(dir) {
       fileHash(resolve(dir, meta.workload_file)) === meta.workload_sha256,
       "workload changed since capture",
     );
+  if (meta.workload_snapshot)
+    verifyFiles(resolve(dir, meta.workload_file), meta.workload_snapshot);
   for (const [key, value] of Object.entries(bridge))
     ensure(
       isDeepStrictEqual(meta[key], value),
@@ -378,7 +394,7 @@ export const bridgeFlags = {
 };
 export const captureFlag = {
   type: "string",
-  description: "Trusted Python script that calls the original",
+  description: "Trusted Python or ESM script that calls the original",
 };
 export const workspaceCommands = {
   bridge: [

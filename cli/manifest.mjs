@@ -1,3 +1,4 @@
+import { checkWorkload } from "./workload/runtime.mjs";
 import { lstatSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
 import { ensure, readJson } from "./system.mjs";
@@ -95,8 +96,8 @@ export async function readManifest(file) {
       const types = inputs(rows, plan.shape, entry.int_range);
       ensure(types.length === plan.arity, "wrong case arity for " + id);
     }
-    if (flags["from-tests"])
-      ensure(plan.language === "python", "from_tests needs a Python source");
+    const workload = flags["from-tests"];
+    if (workload) checkWorkload(workload, source);
     if (flags.props) readJson(flags.props);
     ensure(
       plan.shape || flags.cases || flags["from-tests"],
@@ -110,6 +111,13 @@ export async function readManifest(file) {
       language: plan.language,
       decision: flags.port ? "supplied" : plan.decision,
       snapshot_sha256: objectHash(snapshot),
+      ...(workload
+        ? {
+            workload_snapshot_sha256: objectHash(
+              await sourceSnapshot(workload),
+            ),
+          }
+        : {}),
       warnings: snapshot.warnings,
     });
   }

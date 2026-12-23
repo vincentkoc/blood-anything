@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { results } from "./contract.mjs";
 import { ensure, scratch } from "./system.mjs";
@@ -8,6 +9,14 @@ import { sourceSnapshot } from "./dependencies.mjs";
 import { evaluate } from "./properties.mjs";
 
 export async function unchanged(target) {
+  if (target.workload_snapshot)
+    ensure(
+      isDeepStrictEqual(
+        await sourceSnapshot(resolve(target.dir, target.workload_file)),
+        target.workload_snapshot,
+      ),
+      "workload dependencies changed since capture",
+    );
   ensure(
     runtimeVersion(target.language) === target.runtime,
     "source runtime changed since capture",

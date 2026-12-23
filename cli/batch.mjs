@@ -22,6 +22,12 @@ export function pin(manifest) {
 }
 
 export async function current(unit) {
+  if (unit.workload_snapshot_sha256)
+    ensure(
+      objectHash(await sourceSnapshot(unit.flags["from-tests"])) ===
+        unit.workload_snapshot_sha256,
+      "workload dependencies changed since batch review",
+    );
   ensure(
     objectHash(await sourceSnapshot(unit.source)) === unit.snapshot_sha256,
     "dependencies changed since batch review",

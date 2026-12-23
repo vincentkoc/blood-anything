@@ -104,6 +104,7 @@ try {
   assert.equal(run(["setup"]).status, "INSTALLED");
   for (const file of [
     "pricing.mjs",
+    "exercise.mjs",
     "cases.json",
     "port_tests.blood",
     "properties.json",
@@ -111,13 +112,16 @@ try {
     "shipping.blood",
   ])
     copyFileSync(join(repo, "examples", file), join(cwd, file));
+  const ranked = run(["worth-it", ".", "exercise.mjs", "--limit", "1"]);
+  assert.equal(ranked.functions[0].name, "shipping");
+  assert.equal(ranked.functions[0].calls, 3);
   const port = run([
     "convert",
     "pricing.mjs",
     "shipping",
     "fast",
-    "--cases",
-    "cases.json",
+    "--from-tests",
+    "exercise.mjs",
     "--props",
     "properties.json",
     "--tests",
@@ -126,6 +130,10 @@ try {
     "7",
   ]);
   assert.equal(port.matched, 103);
+  assert.deepEqual(
+    JSON.parse(readFileSync(join(cwd, "fast", "cases.json"), "utf8")),
+    JSON.parse(readFileSync(join(cwd, "cases.json"), "utf8")),
+  );
   assert.equal(port.native_test_count, 1);
   assert.equal(run(["canary", "fast"]).rejected, 103);
   assert.equal(run(["challenge", "fast", "cases.json"]).status, "PASS");

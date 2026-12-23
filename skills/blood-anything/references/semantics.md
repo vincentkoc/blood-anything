@@ -15,7 +15,7 @@
 
 For Rust, inspect private helpers as well as the public function. Inputs can use `i32`, `i64`, `bool`, `String` or `&str`. A result may also use `usize`. Keep integers in the signed 32-bit wire range. The observer enables overflow checks. Review the actual build profile. Exercise both endpoints and neighbors for each range arm, each literal alternative and the wildcard. A panic stops verification. Never suppress it to accept a port.
 
-`--types 'str,i64,bool->str'` defines the positional schema. Use explicit types for a manual unannotated bridge. `convert --cases FILE` can infer a missing signature from observed calls. Only Python supports `--from-tests`. The workload must call the real function on the main thread. Capture preserves repeats, up to 10,000 calls. Starter samples are a starting point. Inspect `blood-anything coverage DIR` for constant columns and missing outcomes.
+`--types 'str,i64,bool->str'` defines the positional schema. Use explicit types for a manual unannotated bridge. `convert --cases FILE` can infer a missing signature from observed calls. Use `--from-tests` with Python or a named JS or TypeScript ESM import. The workload must call the real function on the main thread. For Node, use a separate script, avoid query strings and make sure it finishes normally. Internal calls in the same module, other exports of the function, worker threads and subprocesses can escape capture. Inspect the recorded rows. Check aliasing and cycles if the tests behave differently with instrumentation. Capture preserves repeats, up to 10,000 calls. Starter samples are a starting point. Inspect `blood-anything coverage DIR` for constant columns and missing outcomes.
 
 ## Write the port
 

@@ -1,3 +1,5 @@
+import { checkWorkload } from "./workload/runtime.mjs";
+import { nodeWorkload } from "./workload/node.mjs";
 import { rustDriver } from "./rust/driver.mjs";
 import { randomBytes } from "node:crypto";
 import { readFileSync, realpathSync, writeFileSync } from "node:fs";
@@ -100,26 +102,26 @@ export function observe(source, name, rows, shape, range) {
 
 export function workload(script, source = "", name = "") {
   const file = resolve(script);
-  ensure(
-    !source || languageFor(source) === "python",
-    "--from-tests requires a Python source",
-  );
+  if (source) checkWorkload(file, source);
   const hash = digest(readFileSync(file));
   return scratch((dir) => {
     const out = join(dir, "captured.json");
-    run(
-      "python3",
-      [
-        "-I",
-        "-B",
-        driver("workload.py"),
-        file,
-        out,
-        source ? realpathSync(source) : "",
-        name,
-      ],
-      { timeout: 120000 },
-    );
+    if (source && js(languageFor(source)))
+      nodeWorkload(file, out, realpathSync(source), name);
+    else
+      run(
+        "python3",
+        [
+          "-I",
+          "-B",
+          driver("workload.py"),
+          file,
+          out,
+          source ? realpathSync(source) : "",
+          name,
+        ],
+        { timeout: 120000 },
+      );
     ensure(
       hash === digest(readFileSync(file)),
       "workload changed during capture",
