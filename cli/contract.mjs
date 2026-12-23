@@ -1,0 +1,176 @@
+import { ensure, digest } from "./system.mjs";
+
+export const minimum = -2147483648;
+export const maximum = 2147483647;
+
+const aliases = new Map();
+for (const [name, keys] of Object.entries({
+  bool: ["bool", "boolean"],
+  i64: ["i64", "int", "int32", "int64", "number"],
+  str: ["str", "string"],
+})) {
+  for (const key of keys) aliases.set(key, name);
+}
+
+export function typeName(annotation) {
+  const text = annotation?.trim().replace(/^(['"])(.*)\1$/, "$2");
+  const type = aliases.get(text);
+  ensure(type, "unsupported scalar annotation: " + text);
+  return type;
+}
+
+export function signature(fn, explicit) {
+  if (explicit !== undefined) {
+    const parts = explicit.split("->");
+    ensure(parts.length === 2, "use --types 'i64,bool->i64'");
+    const types = parts[0].split(",").map(typeName);
+    ensure(
+      types.length === fn.params.length,
+      "signature arity differs from source",
+    );
+    return { types, result: typeName(parts[1]) };
+  }
+  if (!fn.result || fn.params.some((p) => !p.type)) return null;
+  return {
+    types: fn.params.map((p) => typeName(p.type)),
+    result: typeName(fn.result),
+  };
+}
+
+export function header({ types, result }, symbol = "port") {
+  const params = types.map((t, i) => "a" + i + ": " + t);
+  return (
+    (symbol === "port" ? "pub" : "priv") +
+    " fn " +
+    symbol +
+    "(" +
+    params.join(", ") +
+    ") -> " +
+    result
+  );
+}
+
+export function int32(value) {
+  return (
+    Number.isInteger(value) &&
+    !Object.is(value, -0) &&
+    value >= minimum &&
+    value <= maximum
+  );
+}
+
+export function limits(range, types) {
+  if (range == null) return [minimum, maximum];
+  ensure(
+    Array.isArray(range) &&
+      range.length === 2 &&
+      range.every(int32) &&
+      range[0] <= range[1],
+    "expected an inclusive signed 32-bit integer range",
+  );
+  ensure(
+    !types || types.includes("i64"),
+    "--int-range requires an integer input",
+  );
+  return range;
+}
+
+export function scalar(value, input = true) {
+  if (typeof value === "boolean") return "bool";
+  if (int32(value)) return "i64";
+  if (
+    typeof value === "string" &&
+    value.isWellFormed() &&
+    !(input && value.includes("\0"))
+  )
+    return "str";
+  throw new Error(
+    "expected a boolean, signed 32-bit integer or well-formed string" +
+      (input ? " without NUL" : ""),
+  );
+}
+
+export function inputs(rows, contract, range) {
+  ensure(
+    Array.isArray(rows) && rows.length > 0,
+    "expected a nonempty array of argument arrays",
+  );
+  let types = contract?.types;
+  const [lo, hi] = limits(range, types);
+  for (const [i, row] of rows.entries()) {
+    ensure(
+      Array.isArray(row) && row.length > 0,
+      "case " + i + ": expected a nonempty argument array",
+    );
+    types ??= row.map((v) => scalar(v));
+    ensure(row.length === types.length, "case " + i + ": wrong arity");
+    for (const [j, v] of row.entries()) {
+      ensure(
+        scalar(v) === types[j],
+        "case " + i + ", argument " + j + ": expected " + types[j],
+      );
+      if (typeof v === "number")
+        ensure(
+          v >= lo && v <= hi,
+          "input outside recorded integer range [" + lo + ", " + hi + "]",
+        );
+    }
+  }
+  limits(range, types);
+  return types;
+}
+
+export function results(values, size, expected) {
+  ensure(
+    Array.isArray(values) && size > 0 && values.length === size,
+    "expected one result per call",
+  );
+  const kind = expected ?? scalar(values[0], false);
+  for (const value of values)
+    ensure(scalar(value, false) === kind, "result type differs from " + kind);
+  return kind;
+}
+
+// Version 1 workspaces use Python's JSON separators and ASCII escapes.
+function encoded(value) {
+  if (Array.isArray(value)) return "[" + value.map(encoded).join(", ") + "]";
+  return JSON.stringify(value).replace(
+    /[\u007f-\uffff]/g,
+    (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"),
+  );
+}
+
+export const inputDigest = (rows) => digest(encoded(rows));
+
+export function samples({ types }, range) {
+  const [lo, hi] = limits(range, types);
+  const options = {
+    bool: [false, true],
+    str: ["", "a", "猫", "a b", "<&>", "a🙂", "e\u0301"],
+    i64: [
+      ...new Set(
+        [0, 1, -1, 10, ...(range ? [lo, hi] : [])].filter(
+          (n) => n >= lo && n <= hi,
+        ),
+      ),
+    ],
+  };
+  const pools = types.map((t) => options[t]);
+  const rows = new Map();
+  function add(row) {
+    rows.set(JSON.stringify(row), row);
+  }
+  for (let i = 0; i < Math.max(...pools.map((p) => p.length)); i++)
+    add(pools.map((p) => p[i % p.length]));
+  for (let i = 0; i < 24; i++) {
+    let n = i;
+    const row = Array(pools.length);
+    for (let j = pools.length - 1; j >= 0; j--) {
+      row[j] = pools[j][n % pools[j].length];
+      n = Math.floor(n / pools[j].length);
+    }
+    if (n > 0) break;
+    add(row);
+  }
+  return Array.from(rows.values());
+}
