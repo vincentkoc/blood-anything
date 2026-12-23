@@ -1,10 +1,18 @@
 import { approved } from "./gate.mjs";
 import { compare } from "./compare.mjs";
+import { outcome } from "./outcomes.mjs";
 import { maximum } from "./contract.mjs";
 import { replay } from "./native.mjs";
 import { ensure } from "./system.mjs";
 
-export function perturb(value) {
+export function perturb(value, type) {
+  const shape = outcome(type);
+  if (shape?.kind === "result") {
+    const [tag] = Object.keys(value);
+    return { [tag]: perturb(value[tag]) };
+  }
+  if (shape?.kind === "option" && value === null)
+    return { i64: 0, bool: false, str: "" }[shape.some];
   if (typeof value === "boolean") return !value;
   if (typeof value === "string") return value === "" ? "x" : "";
   return value === maximum ? value - 1 : value + 1;
@@ -24,7 +32,7 @@ export function canary([dir]) {
     control.status === "PASS",
     "approved executable no longer matches the control",
   );
-  const altered = expected.map(perturb);
+  const altered = expected.map((value) => perturb(value, target.result));
   const negative = compare(
     calls,
     altered,
