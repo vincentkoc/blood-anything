@@ -35,6 +35,7 @@ import { guideCommands } from "./agent/guide.mjs";
 import { exerciseCommands } from "./agent/exercises.mjs";
 import { toolchainCommands } from "./toolchain/install.mjs";
 import { driftCommands } from "./drift.mjs";
+import { demoCommands, renderDemo } from "./demo.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
 import { ensure, version } from "./system.mjs";
@@ -76,6 +77,7 @@ const commands = {
   ...exerciseCommands,
   ...toolchainCommands,
   ...driftCommands,
+  ...demoCommands,
   doctor: [
     "",
     "Check Blood, Clang and optional source runtimes",
@@ -133,6 +135,7 @@ function quote(arg) {
 }
 
 export function render(report) {
+  if (report.mode === "demo") return renderDemo(report);
   if (report.mode === "app-inspect") return renderInspection(report);
   if (report.mode === "app-drift")
     return [
