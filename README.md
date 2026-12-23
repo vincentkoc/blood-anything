@@ -76,7 +76,9 @@ blood-anything setup
 npx skills@1.12.2 add /path/to/blood-anything --skill blood-anything --agent codex --copy
 ```
 
-Try “Use $blood-anything to port shipping in pricing.py. Keep callers unchanged, build a standalone Blood library and report any missing cases.” Use `blood-anything brief DIR` to resume a conversion. A passing library export replays the approved inputs from a separate Blood consumer.
+Read the workflow offline with `blood-anything guide`. For a large migration, start with `blood-anything summary ROOT --view open` or [connect a read-only MCP client](docs/agents.md).
+
+Try “Use $blood-anything to port shipping in pricing.py. Keep callers unchanged, build a standalone Blood library and report any missing cases.” Use `blood-anything brief DIR` to resume a conversion. [Try the skill exercises](docs/skill-evaluation.md) to evaluate a submitted port. A passing library export replays the approved inputs from a separate Blood consumer.
 
 ## Catch and repair the shipping bug
 

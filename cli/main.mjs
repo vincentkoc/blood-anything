@@ -27,6 +27,11 @@ import { selftestCommands } from "./selftest.mjs";
 import { routeCommands } from "./route.mjs";
 import { benchCommands } from "./bench.mjs";
 import { captureCommands } from "./capture.mjs";
+import { summaryCommands } from "./agent/summary.mjs";
+import { inspectCommands } from "./agent/inspect.mjs";
+import { mcpCommands } from "./agent/mcp.mjs";
+import { guideCommands } from "./agent/guide.mjs";
+import { exerciseCommands } from "./agent/exercises.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
 import { ensure, version } from "./system.mjs";
@@ -61,6 +66,11 @@ const commands = {
   ...routeCommands,
   ...benchCommands,
   ...captureCommands,
+  ...summaryCommands,
+  ...inspectCommands,
+  ...mcpCommands,
+  ...guideCommands,
+  ...exerciseCommands,
   doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
 };
 
@@ -69,7 +79,11 @@ function help(name) {
     ensure(Object.hasOwn(commands, name), "unknown command: " + name);
     const [usage, summary, flags] = commands[name];
     return [
-      "blood-anything " + name + " " + usage + " [--json]",
+      "blood-anything " +
+        name +
+        " " +
+        usage +
+        (name === "mcp" ? "" : " [--json]"),
       summary,
       ...Object.entries(flags).map(
         ([option, spec]) =>
@@ -100,6 +114,31 @@ function quote(arg) {
 }
 
 export function render(report) {
+  if (report.tasks)
+    return report.tasks
+      .map(({ id, description }) => id + "  " + description)
+      .join("\n");
+  if (report.exercise && report.task)
+    return report.directory + "\n" + report.task.trimEnd();
+  if (report.exercise && report.rebuild)
+    return [
+      report.exercise + "  " + report.status,
+      report.submitted_calls + " calls in the submitted gate",
+      report.rebuild.matched +
+        "/" +
+        report.rebuild.total +
+        " matched in a clean rebuild",
+      report.additional
+        ? report.additional.matched +
+          "/" +
+          report.additional.total +
+          " matched on additional cases"
+        : "additional cases skipped after a failed rebuild",
+      ...(report.first_mismatch || report.first_violation
+        ? [JSON.stringify(report.first_mismatch ?? report.first_violation)]
+        : []),
+    ].join("\n");
+  if (report.topic && report.markdown) return report.markdown.trimEnd();
   if (report.languages && Array.isArray(report.checks)) {
     const failures = report.checks.filter((item) => !item.passed);
     return [
@@ -192,7 +231,7 @@ export function render(report) {
       report.mode +
       (report.gate_id ? "  " + report.gate_id : "")
     );
-  if (report.stage)
+  if (report.stage && report.directory)
     return [
       report.stage + "  " + report.directory,
       report.routing
@@ -263,6 +302,52 @@ export function render(report) {
   if (report.scope === "function" && report.comparisons)
     return markdown(report).trimEnd();
   if (report.status === "ERROR") return "error: " + report.error;
+  if (report.view && Array.isArray(report.rows)) {
+    return [
+      report.counts.tested +
+        "/" +
+        report.counts.functions +
+        " inventoried functions checked, " +
+        report.total +
+        " in " +
+        report.view,
+      ...report.rows.map((r) =>
+        [
+          r.id,
+          r.stage ?? r.kind,
+          r.language,
+          r.path ? r.path + (r.line ? ":" + r.line : "") : null,
+          r.name,
+          r.abbreviated ? "(abbreviated)" : null,
+        ]
+          .filter(Boolean)
+          .join("  "),
+      ),
+      ...(report.next_offset === null
+        ? []
+        : ["Continue with --offset " + report.next_offset]),
+      report.scope,
+    ].join("\n");
+  }
+  if (report.id && report.guidance)
+    return [
+      report.path + ":" + report.line + " " + report.name,
+      report.decision + "  " + report.stage,
+      report.signature,
+      ...(report.verification?.matched !== undefined
+        ? [
+            "checked " +
+              report.verification.matched +
+              "/" +
+              report.verification.total +
+              "  " +
+              report.verification.status,
+          ]
+        : []),
+      report.guidance,
+    ]
+      .filter(Boolean)
+      .join("\n");
   if (report.workload_seconds !== undefined && report.functions) {
     return [
       report.runtime +
@@ -467,10 +552,11 @@ export async function main(argv) {
       "usage: blood-anything " + command + " " + usage,
     );
     report = await action(positionals, values, command);
+    if (command === "mcp") return 0;
   } catch (error) {
     report = { status: "ERROR", error: error.message };
   }
-  if (json) console.log(JSON.stringify(report));
+  if (json && argv[0] !== "mcp") console.log(JSON.stringify(report));
   else if (report.status === "ERROR") console.error(render(report));
   else console.log(render(report));
   return { FAIL: 1, ERROR: 2, MISSING: 2 }[report.status] ?? 0;

@@ -102,6 +102,15 @@ try {
   assert.equal(doctor.status, "OK");
   assert.equal(run(["setup", "--dry-run"]).status, "PREVIEW");
   assert.equal(run(["setup"]).status, "INSTALLED");
+  const installed = join(cwd, ".agents/skills/blood-anything");
+  for (const topic of run(["guide"]).topics) {
+    const path =
+      topic === "workflow" ? "SKILL.md" : "references/" + topic + ".md";
+    assert.equal(
+      run(["guide", topic]).markdown,
+      readFileSync(join(installed, path), "utf8"),
+    );
+  }
   for (const file of [
     "pricing.mjs",
     "exercise.mjs",
@@ -150,6 +159,14 @@ try {
     !readFileSync(join(cwd, "result.md"), "utf8").includes("pricing.mjs"),
   );
   assert.equal(run(["brief", "fast"]).stage, "passed");
+  const scan = run(["summary", ".", "--workspaces", "fast"]);
+  const row = scan.rows.find(
+    (x) => x.name === "shipping" && x.path === "pricing.mjs",
+  );
+  assert.equal(row.stage, "passed");
+  const detail = run(["inspect", ".", row.id, "--workspaces", "fast"]);
+  assert.equal(detail.verification.matched, 103);
+  assert.ok(!JSON.stringify(detail).includes(cwd));
   const timing = run([
     "bench",
     "fast",
