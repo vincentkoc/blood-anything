@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { project } from "./fixture.mjs";
+import { render } from "../../cli/main.mjs";
 import { exercise } from "../../cli/agent/exercises.mjs";
 import { brief } from "../../cli/status.mjs";
 import { readJson } from "../../cli/system.mjs";
@@ -10,6 +11,7 @@ import { readJson } from "../../cli/system.mjs";
 test("each skill task installs a local copy and refuses to replace a project", async (t) => {
   const { base } = project(t);
   const result = await exercise(["list"]);
+  assert.match(render(result), /repair  Repair/);
   assert.deepEqual(
     result.tasks.map((x) => x.id),
     ["unicode", "repair", "rust"],
@@ -18,6 +20,7 @@ test("each skill task installs a local copy and refuses to replace a project", a
     const dest = join(base, id);
     const ready = await exercise(["start", id, dest]);
     assert.equal(ready.status, "READY");
+    assert.match(render(ready), /Use \$blood-anything/);
     assert.equal(readFileSync(join(dest, "TASK.md"), "utf8"), ready.task);
     assert.ok(existsSync(join(dest, ".agents/skills/blood-anything/SKILL.md")));
     assert.ok(readJson(join(dest, "cases.json")).length > 0);

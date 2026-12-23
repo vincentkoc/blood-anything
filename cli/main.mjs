@@ -114,6 +114,30 @@ function quote(arg) {
 }
 
 export function render(report) {
+  if (report.tasks)
+    return report.tasks
+      .map(({ id, description }) => id + "  " + description)
+      .join("\n");
+  if (report.exercise && report.task)
+    return report.directory + "\n" + report.task.trimEnd();
+  if (report.exercise && report.rebuild)
+    return [
+      report.exercise + "  " + report.status,
+      report.submitted_calls + " calls in the submitted gate",
+      report.rebuild.matched +
+        "/" +
+        report.rebuild.total +
+        " matched in a clean rebuild",
+      report.additional
+        ? report.additional.matched +
+          "/" +
+          report.additional.total +
+          " matched on additional cases"
+        : "additional cases skipped after a failed rebuild",
+      ...(report.first_mismatch || report.first_violation
+        ? [JSON.stringify(report.first_mismatch ?? report.first_violation)]
+        : []),
+    ].join("\n");
   if (report.topic && report.markdown) return report.markdown.trimEnd();
   if (report.languages && Array.isArray(report.checks)) {
     const failures = report.checks.filter((item) => !item.passed);
