@@ -112,6 +112,11 @@ export function workload(script, source = "", name = "") {
     if (!source) return { elapsed: first, entries: second };
     inputs(first);
     results(second, first.length);
-    return { rows: first, expected: second, workload_sha256: hash };
+    return {
+      rows: first,
+      expected: second,
+      workload_sha256: hash,
+      workload_file: realpathSync(file),
+    };
   });
 }

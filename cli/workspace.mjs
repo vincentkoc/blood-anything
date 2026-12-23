@@ -258,7 +258,14 @@ export async function record(dir, trace) {
       expected,
       inputs_sha256: inputDigest(rows),
     };
-    if (trace?.workload_sha256) doc.workload_sha256 = trace.workload_sha256;
+    if (trace?.workload_sha256) {
+      ensure(
+        fileHash(trace.workload_file) === trace.workload_sha256,
+        "workload changed before recording",
+      );
+      doc.workload_sha256 = trace.workload_sha256;
+      doc.workload_file = relative(realpathSync(dir), trace.workload_file);
+    }
     storeRecording(dir, doc);
     return {
       status: "RECORDED",
@@ -288,6 +295,11 @@ export function load(dir) {
     "recording or bridge changed after capture",
   );
   const meta = readJson(path);
+  if (meta.workload_file !== undefined)
+    ensure(
+      fileHash(resolve(dir, meta.workload_file)) === meta.workload_sha256,
+      "workload changed since capture",
+    );
   for (const [key, value] of Object.entries(bridge))
     ensure(
       isDeepStrictEqual(meta[key], value),
