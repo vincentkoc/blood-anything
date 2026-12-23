@@ -23,6 +23,24 @@ blood-anything report .ports/shipping --markdown shipping.md --junit shipping.xm
 - `shrink DIR` runs after a mismatch, before editing. It tries smaller integers in range, false booleans and shorter strings. It rechecks a candidate in isolation. `--budget` bounds the search. It never rewrites a gate or its cases.
 - `report` reads the current evidence without running the original. Its explicit allowlist omits project paths, raw calls, property labels, hashes and diagnostics. It returns 1 for a mismatch or property failure, 2 for missing or stale evidence. Output files must be new. JUnit represents each nonempty group and any failed property check. It records stale evidence as an error.
 
+## Follow upstream changes
+
+```sh
+blood-anything drift .ports/shipping --source other-version/pricing.mjs --json
+blood-anything drift .ports/shipping
+blood-anything fuzz .ports/shipping --count 100 --seed 123 --json
+```
+
+`drift` runs the trusted original against historical answers. The function name, language and scalar contract must still fit. It compares the recorded cases, the exact probes from a passing gate and retained regressions. Without a passing gate only the recorded calls and retained failures are available. It checks hashes before and after execution, repeats the calls in reverse order and reports the first differing answer. Workload recordings contribute their calls. The original workload script stays idle.
+
+Use `--source` for a different file, even if the old source and binary are gone. An alternate revision cannot authorize a port or change the existing approval. With no override or with the same source path, the CLI checks the live original. A disagreement, error or interruption suspends that approval until the next successful gate. A later matching drift report alone cannot restore delivery. Review `changes` even when answers match. A changed source, runtime or dependency needs a new workspace. A drift check never rewrites the baseline.
+
+## Test beyond a passing sample
+
+`fuzz` requires an approved port. It rechecks the original answers and binary, then evaluates up to `--count` fresh and nearby calls **per group**, excluding every input in that gate. The new calls are distinct within this run. Separate fuzz runs can overlap. Repeating the same seed on the same approval reproduces the same sample. `added` counts new calls. `replayed` counts earlier probes beyond the recording. An exhausted finite domain returns `EXHAUSTED` with exit 2 and no invented comparison.
+
+A passing run leaves the gate sample and delivery evidence unchanged. A discovered counterexample goes into the regression history and blocks reuse. Keep the failing case, inspect `shrink`, then repair and gate again. The extra cases do not replace a gate, extend its approved coverage or relax its required budget.
+
 ## Acceptance scenarios
 
 Use a known good port and an intentionally changed implementation under identical conditions. A regression test should check the precise failure reason and preserve the original fixtures.

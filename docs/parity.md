@@ -68,6 +68,9 @@ The [verification scenarios](verifier.md) apply the Mojo retrospective to the fa
 - [x] Invalidate approval on failed or interrupted rechecks.
 - [x] Record the runtime and local dependency fingerprints.
 - [x] Preserve a baseline that detects weaker settings or removed checks.
+- [x] Recheck a trusted source revision without replacing the original recording.
+- [x] Replay approved probes and add disjoint cases, reporting exhausted finite domains.
+- [x] Block reuse after a failed or interrupted check of the live original.
 - [x] Reduce a failed input to a smaller reproducer.
 - [x] Challenge the recording and the gate with altered implementations.
 - [x] Check custom inputs without replacing a recording.
@@ -80,6 +83,9 @@ The [verification scenarios](verifier.md) apply the Mojo retrospective to the fa
 - [x] Shadow and roll back JS callers without changing the original export.
 - [x] Refuse cutover after a shadow mismatch and remember examples only on request.
 - [x] Benchmark prebuilt drivers on identical serial batches, discarding any mismatched run.
+- [x] Compare a sequence of batch sizes and withhold crossover claims for inconsistent wins.
+- [x] Inspect CLI and HTTP results offline without publishing input or output bytes.
+- [x] Detect changes in the live application's response and block stale exports.
 - [x] Verify CLI exit codes and both output streams.
 - [x] Compare HTTP status, selected headers and body bytes on loopback.
 - [x] Replay a native app with the original offline.
