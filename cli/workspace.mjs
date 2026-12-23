@@ -232,9 +232,12 @@ export async function record(dir, trace) {
       "already recorded; use a new directory",
     );
     const { meta, source } = bridgeInfo(dir);
+    const file = join(dir, "cases.json"),
+      bridge = join(dir, "bridge.json");
+    const caseHash = fileHash(file),
+      bridgeHash = fileHash(bridge);
     if (typeof trace === "string")
       trace = workload(trace, source, meta.function);
-    const file = join(dir, "cases.json");
     const rows = trace?.rows ?? readRows(file);
     const runtime = runtimeVersion(meta.language);
     const expected = observe(source, meta.function, rows, meta, meta.int_range);
@@ -246,11 +249,6 @@ export async function record(dir, trace) {
     ensure(
       isDeepStrictEqual(await sourceSnapshot(source), meta.snapshot),
       "source or dependency graph changed during recording",
-    );
-    if (trace) save(file, rows);
-    ensure(
-      isDeepStrictEqual(rows, readRows(file)),
-      "cases changed during recording",
     );
     const doc = {
       ...meta,
@@ -266,6 +264,15 @@ export async function record(dir, trace) {
       doc.workload_sha256 = trace.workload_sha256;
       doc.workload_file = relative(realpathSync(dir), trace.workload_file);
     }
+    ensure(
+      fileHash(file) === caseHash && fileHash(bridge) === bridgeHash,
+      "cases or bridge changed during recording",
+    );
+    if (trace) save(file, rows);
+    ensure(
+      isDeepStrictEqual(rows, readRows(file)),
+      "cases changed during recording",
+    );
     storeRecording(dir, doc);
     return {
       status: "RECORDED",
