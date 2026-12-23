@@ -14,6 +14,7 @@ import { projectCommands } from "./project.mjs";
 import { obligationCommands } from "./obligations.mjs";
 import { nextCommands } from "./next.mjs";
 import { profileCommands } from "./profile.mjs";
+import { batchCommands } from "./batch.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
 import { ensure, version } from "./system.mjs";
@@ -35,6 +36,7 @@ const commands = {
   ...obligationCommands,
   ...nextCommands,
   ...profileCommands,
+  ...batchCommands,
   doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
 };
 
@@ -82,6 +84,16 @@ export function render(report) {
     ]
       .filter(Boolean)
       .join("\n");
+  if (report.manifest_sha256 && report.units) {
+    return [
+      report.status,
+      ...report.units.map((row) =>
+        [row.id, row.status ?? row.decision, row.action, row.error]
+          .filter(Boolean)
+          .join("  "),
+      ),
+    ].join("\n");
+  }
   if (report.units && report.counts)
     return (
       report.units

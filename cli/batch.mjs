@@ -1,0 +1,134 @@
+import { join } from "node:path";
+import { readManifest, preview } from "./manifest.mjs";
+import { locked, objectHash, fileHash } from "./workspace.mjs";
+import { newDirectory, ensure, save } from "./system.mjs";
+import { sourceSnapshot } from "./dependencies.mjs";
+import { convert } from "./convert.mjs";
+import { approved } from "./gate.mjs";
+import { settings } from "./probes.mjs";
+
+export function pin(manifest) {
+  return {
+    schema: 1,
+    manifest_sha256: manifest.manifest_sha256,
+    units: manifest.units.map((unit) => ({
+      id: unit.id,
+      inputs_sha256: objectHash(unit),
+      ...settings(unit.flags),
+    })),
+  };
+}
+
+export async function current(unit) {
+  ensure(
+    objectHash(await sourceSnapshot(unit.source)) === unit.snapshot_sha256,
+    "dependencies changed since batch review",
+  );
+  for (const [key, hash] of Object.entries(unit.hashes)) {
+    const file =
+      key === "source" ? unit.source : unit.flags[key.replace("_", "-")];
+    ensure(fileHash(file) === hash, key + " changed since batch review");
+  }
+}
+
+function summary(receipt) {
+  const {
+    status,
+    seed,
+    gate_id,
+    matched,
+    total,
+    first_mismatch,
+    first_violation,
+  } = receipt;
+  return {
+    status,
+    seed,
+    gate_id,
+    matched,
+    total,
+    failed_group: first_mismatch?.group,
+    failed_rule: first_violation?.property,
+  };
+}
+
+async function runUnit(unit, dir, options) {
+  const result = await convert([unit.source, unit.name, dir], {
+    ...unit.flags,
+    seed: options.seed,
+    count: options.count,
+  });
+  return { ...summary(result), action: "converted" };
+}
+
+export async function batch([file, root], flags = {}) {
+  const manifest = await readManifest(file);
+  if (flags["dry-run"]) return preview(manifest);
+  ensure(root, "batch execution requires a new output directory");
+  newDirectory(root);
+  return locked(root, async () => {
+    const plan = pin(manifest);
+    save(join(root, "manifest.lock.json"), plan);
+    const path = join(root, "batch.json");
+    const report = {
+      schema: 1,
+      status: "RUNNING",
+      manifest_sha256: plan.manifest_sha256,
+      units: plan.units.map((unit) => ({
+        id: unit.id,
+        status: "PENDING",
+        seed: unit.seed,
+      })),
+    };
+    save(path, report);
+    for (const [i, unit] of manifest.units.entries()) {
+      const dir = join(root, unit.id);
+      const item = report.units[i];
+      try {
+        item.status = "RUNNING";
+        save(path, report);
+        await current(unit);
+        Object.assign(item, await runUnit(unit, dir, plan.units[i]));
+        await current(unit);
+        if (item.status === "PASS")
+          ensure(
+            approved(dir).report.gate_id === item.gate_id,
+            "approval changed during batch",
+          );
+      } catch (e) {
+        Object.assign(item, { status: "ERROR", error: e.message });
+      }
+      save(path, report);
+    }
+    for (const item of report.units) {
+      if (item.status !== "PASS") continue;
+      try {
+        ensure(
+          approved(join(root, item.id)).report.gate_id === item.gate_id,
+          "gate changed during batch",
+        );
+      } catch (e) {
+        Object.assign(item, { status: "ERROR", error: e.message });
+      }
+    }
+    report.passed = report.units.filter((u) => u.status === "PASS").length;
+    report.status = report.passed === report.units.length ? "PASS" : "FAIL";
+    save(path, report);
+    return report;
+  });
+}
+
+export const batchCommands = {
+  batch: [
+    "MANIFEST [NEW_DIR]",
+    "Convert only the trusted units named in a manifest",
+    {
+      "dry-run": {
+        type: "boolean",
+        description:
+          "Validate all entries without loading sources or writing files",
+      },
+    },
+    batch,
+  ],
+};
