@@ -12,7 +12,7 @@ Dir.mktmpdir("blood-formula-") do |base|
   sandbox = Pathname(base)
   source = sandbox/"source"
   source.mkpath
-  %w[package.json package-lock.json README.md bin cli skills examples docs blood_anything].each do |name|
+  %w[package.json package-lock.json README.md LICENSE CHANGELOG.md bin cli skills examples docs blood_anything].each do |name|
     FileUtils.cp_r(repo/name, source)
   end
   path = repo/"Formula/blood-anything.rb"
@@ -32,6 +32,7 @@ Dir.mktmpdir("blood-formula-") do |base|
   formula.extend Homebrew::Assertions
   Dir.chdir(source) { formula.install }
   Dir.chdir(formula.testpath) { formula.test }
+  raise "missing package license" unless (formula.libexec/"LICENSE").read == (repo/"LICENSE").read
   raise "compiler exposed globally" if (formula.bin/"blood").exist?
   raise "missing standard library" unless (formula.libexec/"toolchain/std-store/sysroot.k2").file?
   system "node", (repo/"scripts/check_guides.mjs").to_s, formula.libexec.to_s, exception: true

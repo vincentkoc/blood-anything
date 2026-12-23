@@ -18,9 +18,28 @@ Blood Anything 会用一批新输入分别运行两个版本，其中也包括�
 
 `5000` 是以美分为单位的订单小计，`false` 表示顾客不是会员。这个错误会让非会员在订单金额刚好达到免运费门槛时多付 7.95 美元。
 
+## 无需克隆仓库即可安装
+
+试用时可以使用 npx，日常使用可以通过 Homebrew 安装命令。skills 命令只会为当前项目添加操作说明，CLI 需要单独安装。
+
+```sh
+npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything demo study --prepare-only
+```
+
+```sh
+brew tap vincentkoc/blood-anything https://github.com/vincentkoc/blood-anything.git
+brew install --HEAD vincentkoc/blood-anything/blood-anything
+```
+
+```sh
+npx skills add vincentkoc/blood-anything --skill blood-anything
+```
+
+计划使用的 npm 包名为 `@vincentkoc/blood-anything`，尚未发布到注册表。编译器设置和离线使用方式请参阅[安装指南](../install.md)。
+
 ## 在本地仓库中试用
 
-准备好 **Node.js 24 或更高版本**，并确认可以通过 Git 访问本仓库，然后下载依赖并准备示例。这一步不需要编译器，也不会运行示例代码。
+准备好 **Node.js 24 或更高版本**和 Git，然后下载依赖并准备示例。这一步不需要编译器，也不会运行示例代码。
 
 ```sh
 git clone https://github.com/vincentkoc/blood-anything.git
@@ -66,3 +85,5 @@ node bin/blood-anything.mjs call .ports/shipping examples/cases.json
 [全部指南](../README.md) · [命令参考](../commands.md) · [贡献指南](https://github.com/vincentkoc/blood-anything/blob/main/CONTRIBUTING.md)
 
 本项目的灵感来自 [rust-anything](https://github.com/erkamyaman/rust-anything)、[lean-anything](https://github.com/saviorand/lean-anything) 和 [Mojo 验证器回顾文章](https://github.com/msaelices/mojo-anything/blob/main/docs/lessons-from-rust-anything.md)。本项目独立开发，与 Blood 的作者无隶属关系。
+
+采用 [MIT 许可证](../../LICENSE)。请参阅[更新日志](../../CHANGELOG.md)和[发布流程](../releasing.md)。

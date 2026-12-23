@@ -36,7 +36,8 @@ The [regression map](verifier.md#regression-map-for-the-16-lessons) connects all
 - [x] Copy the repo skill with the skills CLI and verify all its resources.
 - [x] Preview a local project skill installation and preserve existing edits.
 - [x] [Grade submitted ports](skill-evaluation.md) against fresh builds and task-specific cases.
-- [ ] Hold the [skills.sh listing](skill-evaluation.md#distribution) for separate owner approval of public distribution.
+- [ ] Verify anonymous Git installation, the scoped registry release and stable Homebrew installation from clean consumers.
+- [ ] Verify the [skills.sh listing](skill-evaluation.md#distribution) against the released skill.
 
 ### Select a boundary
 
@@ -122,6 +123,6 @@ The checklist measures the supported workflows. The following migrations need mo
 | Whole services | Compare declared CLI or loopback HTTP fixtures and export a checked package. | Cover persistence compatibility, downstream services and rollback on realistic fixtures before switching a deployment. |
 | Performance | Time validated serial batches, including process and transport costs. | Reproduce a sustained improvement on a representative application workload before making a speed claim. |
 | Formal assurance | Run native tests and sampled predicates. | Supply a proof for the specified property and its connection to the actual delivered program before calling a result formally verified. |
-| Public distribution | Support credentialed Git installs, an in-repo tap and the bundled skill. | Obtain a separate release decision before changing visibility, publishing to registries or verifying a public skills.sh entry. |
+| Public distribution | Support explicit Git installs, an in-repo HEAD tap and the bundled skill. Registry and stable formula publication are pending. | Verify anonymous installation, published artifact checksums, the scoped npm package, a stable Homebrew install and the observed skills.sh entry independently. |
 
 Use a concrete counterexample to prioritize the next change. Extend both a positive path and a refusal test before widening what the planner calls automatic.

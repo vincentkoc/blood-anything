@@ -28,7 +28,7 @@ For plausible batch boundaries run `bench DIR --batch-sizes 1,16,128,1024 --roun
 Use an installed local package, a Node workspace and a named ESM export. Only edit the consumer with authorization. Load the trusted module once at startup.
 
 ```js
-import { bind } from "blood-anything";
+import { bind } from "@vincentkoc/blood-anything";
 const shipping = await bind(
   new URL("./pricing.mjs", import.meta.url),
   "shipping",

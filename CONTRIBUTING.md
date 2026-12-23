@@ -4,7 +4,7 @@ Start with the [supported boundaries and open work](docs/parity.md). Keep a chan
 
 ## Set up a checkout
 
-Use Node 24 or newer. The [installation guide](docs/install.md) covers Blood 0.0.19, Clang, the source runtimes and private distribution. Keep generated workspaces under `.ports/`. Use synthetic data for fixtures. An observer executes the original and the gate executes the candidate. Only run code you trust.
+Use Node 24 or newer. The [installation guide](docs/install.md) covers Blood 0.0.19, Clang, the source runtimes and distribution. Keep generated workspaces under `.ports/`. Use synthetic data for fixtures. An observer executes the original and the gate executes the candidate. Only run code you trust.
 
 ```sh
 npm ci --ignore-scripts

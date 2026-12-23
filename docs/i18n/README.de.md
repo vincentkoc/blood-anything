@@ -18,9 +18,28 @@ Blood Anything führt beide Versionen mit neuen Eingaben aus, darunter auch Betr
 
 `5000` ist die Zwischensumme in Cent. `false` bedeutet, dass die bestellende Person kein Mitglied ist. Wer kein Mitglied ist, zahlt durch den Fehler genau an der Grenze zum kostenlosen Versand 7,95 $ zu viel.
 
+## Ohne lokalen Klon installieren
+
+Nutze npx zum Ausprobieren oder Homebrew für einen Befehl im Suchpfad. Der skills-Befehl fügt dem aktuellen Projekt Anweisungen hinzu. Die CLI wird separat installiert.
+
+```sh
+npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything demo study --prepare-only
+```
+
+```sh
+brew tap vincentkoc/blood-anything https://github.com/vincentkoc/blood-anything.git
+brew install --HEAD vincentkoc/blood-anything/blood-anything
+```
+
+```sh
+npx skills add vincentkoc/blood-anything --skill blood-anything
+```
+
+Das vorgesehene npm-Paket heißt `@vincentkoc/blood-anything`. Die Veröffentlichung in der Registry steht noch aus. Die [Installationsanleitung](../install.md) erklärt Compiler und Offline-Nutzung.
+
 ## Im lokalen Klon ausprobieren
 
-Mit **Node.js 24+** und Git-Zugriff auf dieses Repository kannst du die Abhängigkeiten herunterladen und das Beispiel vorbereiten. Dafür brauchst du keinen Compiler. Der Beispielcode wird noch nicht ausgeführt.
+Mit **Node.js 24+** und Git kannst du die Abhängigkeiten herunterladen und das Beispiel vorbereiten. Dafür brauchst du keinen Compiler. Der Beispielcode wird noch nicht ausgeführt.
 
 ```sh
 git clone https://github.com/vincentkoc/blood-anything.git
@@ -66,3 +85,5 @@ Du solltest `103/103` Übereinstimmungen und die Ausgabe `results [795,0,0]` seh
 [Alle Anleitungen](../README.md) · [Befehlsreferenz](../commands.md) · [Mitwirken](https://github.com/vincentkoc/blood-anything/blob/main/CONTRIBUTING.md)
 
 Inspiriert von [rust-anything](https://github.com/erkamyaman/rust-anything), [lean-anything](https://github.com/saviorand/lean-anything) und [dem Rückblick auf den Verifier von Mojo](https://github.com/msaelices/mojo-anything/blob/main/docs/lessons-from-rust-anything.md). Blood Anything ist ein unabhängiges Projekt und steht in keiner Verbindung zum Entwicklungsteam von Blood.
+
+Lizenziert unter [MIT](../../LICENSE). Siehe [Änderungsprotokoll](../../CHANGELOG.md) und [Release-Anleitung](../releasing.md).

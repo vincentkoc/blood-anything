@@ -18,9 +18,28 @@ Blood Anything은 예제에 나온 금액과 비슷한 금액을 포함해 다�
 
 `5000`은 센트 단위로 표시한 주문 소계이고, `false`는 주문자가 비회원이라는 뜻입니다. 이 오류 때문에 주문 금액이 무료 배송 기준에 딱 맞는 비회원은 배송비로 7.95달러를 더 내게 됩니다.
 
+## 저장소를 복제하지 않고 설치하기
+
+간단히 시험하려면 npx를, 계속 사용할 명령이 필요하면 Homebrew를 사용하세요. skills 명령은 현재 프로젝트에 지침을 추가합니다. CLI는 별도로 설치하세요.
+
+```sh
+npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything demo study --prepare-only
+```
+
+```sh
+brew tap vincentkoc/blood-anything https://github.com/vincentkoc/blood-anything.git
+brew install --HEAD vincentkoc/blood-anything/blood-anything
+```
+
+```sh
+npx skills add vincentkoc/blood-anything --skill blood-anything
+```
+
+예정된 npm 패키지 이름은 `@vincentkoc/blood-anything`입니다. 레지스트리 게시는 아직 진행되지 않았습니다. 컴파일러 설정과 오프라인 사용은 [설치 안내](../install.md)를 참고하세요.
+
 ## 저장소를 복제해 직접 실행해 보기
 
-**Node.js 24 이상**이 설치되어 있고 Git으로 이 저장소에 접근할 수 있다면 다음 명령으로 의존성을 내려받고 예제를 준비하세요. 이 단계에서는 컴파일러가 필요 없으며 예제 코드도 실행하지 않습니다.
+**Node.js 24 이상**과 Git이 설치되어 있다면 다음 명령으로 의존성을 내려받고 예제를 준비하세요. 이 단계에서는 컴파일러가 필요 없으며 예제 코드도 실행하지 않습니다.
 
 ```sh
 git clone https://github.com/vincentkoc/blood-anything.git
@@ -66,3 +85,5 @@ node bin/blood-anything.mjs call .ports/shipping examples/cases.json
 [전체 가이드](../README.md) · [명령어 레퍼런스](../commands.md) · [기여 방법](https://github.com/vincentkoc/blood-anything/blob/main/CONTRIBUTING.md)
 
 [rust-anything](https://github.com/erkamyaman/rust-anything), [lean-anything](https://github.com/saviorand/lean-anything), [Mojo의 검증기 개발 회고](https://github.com/msaelices/mojo-anything/blob/main/docs/lessons-from-rust-anything.md)에서 영감을 받았습니다. Blood 개발진과는 관련이 없는 독립 프로젝트입니다.
+
+[MIT 라이선스](../../LICENSE)로 배포합니다. [변경 기록](../../CHANGELOG.md)과 [릴리스 절차](../releasing.md)를 참고하세요.

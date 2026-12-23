@@ -18,9 +18,28 @@ Blood Anything runs both versions on new inputs, including amounts close to the 
 
 `5000` is the subtotal in cents. `false` means the customer isn’t a member. The mistake costs a nonmember $7.95 at exactly the free shipping threshold.
 
+## Install without a checkout
+
+Use npx for a trial or Homebrew for a command on your path. The skills command adds instructions to the current project and needs a separate CLI installation.
+
+```sh
+npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything demo study --prepare-only
+```
+
+```sh
+brew tap vincentkoc/blood-anything https://github.com/vincentkoc/blood-anything.git
+brew install --HEAD vincentkoc/blood-anything/blood-anything
+```
+
+```sh
+npx skills add vincentkoc/blood-anything --skill blood-anything
+```
+
+The intended npm package is `@vincentkoc/blood-anything`. Registry publication is pending. See [installation](docs/install.md) for compiler setup and offline options.
+
 ## Try it from a checkout
 
-With **Node.js 24+** and Git access to this repository, download the dependencies and prepare the example. This step needs no compiler and runs no sample code.
+With **Node.js 24+** and Git, download the dependencies and prepare the example. This step needs no compiler and runs no sample code.
 
 ```sh
 git clone https://github.com/vincentkoc/blood-anything.git
@@ -66,3 +85,5 @@ Expect `103/103` matches and `results [795,0,0]`. Review `.ports/shipping/port.b
 [All guides](docs/README.md) · [Command reference](docs/commands.md) · [Contributing](https://github.com/vincentkoc/blood-anything/blob/main/CONTRIBUTING.md)
 
 Inspired by [rust-anything](https://github.com/erkamyaman/rust-anything), [lean-anything](https://github.com/saviorand/lean-anything) and [Mojo’s verifier retrospective](https://github.com/msaelices/mojo-anything/blob/main/docs/lessons-from-rust-anything.md). Independent project, unaffiliated with the Blood authors.
+
+Licensed under [MIT](LICENSE). See the [changelog](CHANGELOG.md) and [release procedure](docs/releasing.md).

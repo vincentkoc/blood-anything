@@ -1,6 +1,9 @@
 // Keep the formula usable by Homebrew without executing Node during tap discovery.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import { release } from "../cli/toolchain/release.mjs";
 
 const formula = readFileSync(
@@ -25,4 +28,87 @@ for (const [block, expected] of pins) {
   assert.equal(resource[1], expected.url, expected.target + " release");
   assert.equal(resource[2], expected.sha256, expected.target + " checksum");
 }
-console.log("Homebrew and the CLI agree on all Blood releases.");
+const root = fileURLToPath(new URL("../", import.meta.url));
+const pkg = JSON.parse(
+  readFileSync(new URL("../package.json", import.meta.url)),
+);
+const lock = JSON.parse(
+  readFileSync(new URL("../package-lock.json", import.meta.url)),
+);
+assert.equal(pkg.name, "@vincentkoc/blood-anything");
+assert.equal(pkg.version, "0.1.0");
+assert.equal(pkg.private, undefined);
+assert.equal(pkg.license, "MIT");
+assert.deepEqual(pkg.publishConfig, {
+  access: "public",
+  registry: "https://registry.npmjs.org/",
+});
+assert.equal(pkg.bin["blood-anything"], "bin/blood-anything.mjs");
+assert.equal(pkg.exports, "./cli/bind.mjs");
+assert.equal(lock.name, pkg.name);
+assert.equal(lock.version, pkg.version);
+assert.equal(lock.packages[""].name, pkg.name);
+assert.equal(lock.packages[""].version, pkg.version);
+assert.equal(lock.packages[""].license, pkg.license);
+assert.match(
+  readFileSync(new URL("../pyproject.toml", import.meta.url), "utf8"),
+  new RegExp('^version = "' + pkg.version.replaceAll(".", "\\.") + '"$', "m"),
+);
+assert.match(formula, /license "MIT"/);
+const license = readFileSync(new URL("../LICENSE", import.meta.url), "utf8");
+assert.match(license, /^MIT License\n/);
+assert.match(license, /Copyright \(c\) 2026 Vincent Koc/);
+
+export function checkPackage(packed) {
+  assert.equal(packed.name, pkg.name);
+  assert.equal(packed.version, pkg.version);
+  assert.equal(
+    packed.filename,
+    "vincentkoc-blood-anything-" + pkg.version + ".tgz",
+  );
+  const paths = packed.files.map(({ path }) => path);
+  for (const file of [
+    "LICENSE",
+    "CHANGELOG.md",
+    "README.md",
+    "package.json",
+    "bin/blood-anything.mjs",
+    "cli/bind.mjs",
+    "cli/bind.d.mts",
+    "cli/rust/observer.rs.in",
+    "blood_anything/drivers/runner.blood.in",
+    "blood_anything/binding.mjs",
+    "skills/blood-anything/SKILL.md",
+    "skills/blood-anything/references/delivery.md",
+    "docs/install.md",
+    "examples/pricing.mjs",
+  ]) {
+    assert.ok(paths.includes(file), "missing package resource: " + file);
+  }
+  for (const path of paths) {
+    assert.ok(
+      !/(^|\/)(?:\.[^/]+|node_modules|tests|scripts|build|dist|__pycache__)(?:\/|$)/.test(
+        path,
+      ),
+      "private or development output: " + path,
+    );
+    assert.ok(!/\.(?:log|tgz|pyc)$/.test(path), "generated output: " + path);
+  }
+  return packed;
+}
+
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  const packed = JSON.parse(
+    execFileSync("npm", ["pack", "--dry-run", "--ignore-scripts", "--json"], {
+      cwd: root,
+      encoding: "utf8",
+    }),
+  )[0];
+  checkPackage(packed);
+  console.log(
+    "Checked scoped npm identity, public package resources, license and all native release pins.",
+  );
+}

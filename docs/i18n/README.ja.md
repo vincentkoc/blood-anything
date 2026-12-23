@@ -18,9 +18,28 @@ Blood Anything は、サンプルの金額に近い値も含め、新しい入�
 
 `5000` はセント単位の注文小計、`false` は購入者が会員ではないことを表します。このミスのせいで、会員でない人は注文額がちょうど送料無料の条件を満たしたときに、7.95 ドル余計に支払うことになります。
 
+## クローンせずにインストールする
+
+試す場合は npx、常用するコマンドには Homebrew を使います。skills コマンドは現在のプロジェクトに手順を追加します。CLI は別途インストールしてください。
+
+```sh
+npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything demo study --prepare-only
+```
+
+```sh
+brew tap vincentkoc/blood-anything https://github.com/vincentkoc/blood-anything.git
+brew install --HEAD vincentkoc/blood-anything/blood-anything
+```
+
+```sh
+npx skills add vincentkoc/blood-anything --skill blood-anything
+```
+
+npm パッケージ名は `@vincentkoc/blood-anything` を予定しています。レジストリへの公開はまだです。コンパイラの設定とオフライン利用は[インストールガイド](../install.md)を参照してください。
+
 ## ローカルにクローンして試す
 
-**Node.js 24 以上**と、このリポジトリに Git でアクセスできる環境を用意し、依存パッケージをダウンロードしてサンプルを準備します。この段階ではコンパイラは不要で、サンプルコードも実行されません。
+**Node.js 24 以上**と Git を用意し、依存パッケージをダウンロードしてサンプルを準備します。この段階ではコンパイラは不要で、サンプルコードも実行されません。
 
 ```sh
 git clone https://github.com/vincentkoc/blood-anything.git
@@ -66,3 +85,5 @@ node bin/blood-anything.mjs call .ports/shipping examples/cases.json
 [ガイド一覧](../README.md) · [コマンドリファレンス](../commands.md) · [コントリビューションガイド](https://github.com/vincentkoc/blood-anything/blob/main/CONTRIBUTING.md)
 
 [rust-anything](https://github.com/erkamyaman/rust-anything)、[lean-anything](https://github.com/saviorand/lean-anything)、[Mojo の検証ツールを振り返る記事](https://github.com/msaelices/mojo-anything/blob/main/docs/lessons-from-rust-anything.md)から着想を得ました。本プロジェクトは独立して開発されており、Blood の作者とは提携していません。
+
+[MIT ライセンス](../../LICENSE)で提供しています。[変更履歴](../../CHANGELOG.md)と[リリース手順](../releasing.md)を参照してください。

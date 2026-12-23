@@ -18,9 +18,28 @@ Blood Anything запускает обе версии на новых входн
 
 `5000` — сумма заказа в центах без учёта доставки. `false` означает, что покупатель не участвует в программе лояльности. Из-за ошибки такой покупатель переплатит 7,95 $, если сумма заказа в точности равна порогу бесплатной доставки.
 
+## Установка без клонирования репозитория
+
+Для пробы используйте npx, а для постоянной команды в терминале — Homebrew. Команда skills добавляет инструкции в текущий проект. CLI устанавливается отдельно.
+
+```sh
+npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything demo study --prepare-only
+```
+
+```sh
+brew tap vincentkoc/blood-anything https://github.com/vincentkoc/blood-anything.git
+brew install --HEAD vincentkoc/blood-anything/blood-anything
+```
+
+```sh
+npx skills add vincentkoc/blood-anything --skill blood-anything
+```
+
+Планируемое имя пакета npm — `@vincentkoc/blood-anything`. Публикация в реестре пока не выполнена. Настройка компилятора и работа без сети описаны в [руководстве по установке](../install.md).
+
 ## Запуск примера из локальной копии репозитория
 
-Если у вас есть **Node.js 24+** и доступ к этому репозиторию через Git, скачайте зависимости и подготовьте пример. На этом этапе компилятор не нужен, а код примера ещё не выполняется.
+Если у вас есть **Node.js 24+** и Git, скачайте зависимости и подготовьте пример. На этом этапе компилятор не нужен, а код примера ещё не выполняется.
 
 ```sh
 git clone https://github.com/vincentkoc/blood-anything.git
@@ -66,3 +85,5 @@ node bin/blood-anything.mjs call .ports/shipping examples/cases.json
 [Все руководства](../README.md) · [Справочник команд](../commands.md) · [Как внести вклад](https://github.com/vincentkoc/blood-anything/blob/main/CONTRIBUTING.md)
 
 Источники вдохновения — [rust-anything](https://github.com/erkamyaman/rust-anything), [lean-anything](https://github.com/saviorand/lean-anything) и [разбор опыта разработки верификатора для Mojo](https://github.com/msaelices/mojo-anything/blob/main/docs/lessons-from-rust-anything.md). Blood Anything — независимый проект, не связанный с авторами Blood.
+
+Лицензия [MIT](../../LICENSE). См. [список изменений](../../CHANGELOG.md) и [процедуру выпуска](../releasing.md).

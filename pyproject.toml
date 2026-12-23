@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "Record pure functions and challenge native Blood ports with differential tests"
 requires-python = ">=3.11"
 readme = "README.md"
+license = {file = "LICENSE"}
 dependencies = []
 
 [project.optional-dependencies]

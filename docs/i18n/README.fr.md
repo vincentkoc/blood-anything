@@ -18,9 +18,28 @@ Blood Anything exécute les deux versions avec de nouvelles données, notamment 
 
 `5000` correspond au sous-total en cents. `false` indique que le client n’est pas membre. À un client non membre dont la commande atteint exactement le seuil de gratuité de la livraison, cette erreur coûte 7,95 $.
 
+## Installer sans cloner le dépôt
+
+Utilisez npx pour essayer ou Homebrew pour disposer de la commande dans votre terminal. La commande skills ajoute des instructions au projet courant. Installez la CLI séparément.
+
+```sh
+npx --yes --package=git+https://github.com/vincentkoc/blood-anything.git#main blood-anything demo study --prepare-only
+```
+
+```sh
+brew tap vincentkoc/blood-anything https://github.com/vincentkoc/blood-anything.git
+brew install --HEAD vincentkoc/blood-anything/blood-anything
+```
+
+```sh
+npx skills add vincentkoc/blood-anything --skill blood-anything
+```
+
+Le paquet npm prévu est `@vincentkoc/blood-anything`. Sa publication dans le registre est en attente. Consultez le [guide d’installation](../install.md) pour le compilateur et les options hors ligne.
+
 ## Essayer à partir d’une copie locale du dépôt
 
-Avec **Node.js 24+** et un accès Git à ce dépôt, téléchargez les dépendances et préparez l’exemple. Cette étape ne nécessite pas de compilateur et n’exécute pas le code de l’exemple.
+Avec **Node.js 24+** et Git, téléchargez les dépendances et préparez l’exemple. Cette étape ne nécessite pas de compilateur et n’exécute pas le code de l’exemple.
 
 ```sh
 git clone https://github.com/vincentkoc/blood-anything.git
@@ -66,3 +85,5 @@ Vous devriez obtenir `103/103` résultats identiques et voir s’afficher `resul
 [Tous les guides](../README.md) · [Référence des commandes](../commands.md) · [Contribuer](https://github.com/vincentkoc/blood-anything/blob/main/CONTRIBUTING.md)
 
 Ce projet s’inspire de [rust-anything](https://github.com/erkamyaman/rust-anything), de [lean-anything](https://github.com/saviorand/lean-anything) et du [retour d’expérience sur le vérificateur de Mojo](https://github.com/msaelices/mojo-anything/blob/main/docs/lessons-from-rust-anything.md). Il est indépendant et sans affiliation avec les auteurs de Blood.
+
+Sous licence [MIT](../../LICENSE). Voir le [journal des modifications](../../CHANGELOG.md) et la [procédure de publication](../releasing.md).

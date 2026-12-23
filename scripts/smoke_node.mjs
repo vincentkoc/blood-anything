@@ -45,6 +45,8 @@ try {
       invoke("npm", ["pack", "--json", "--pack-destination", cwd, repo]),
     )[0];
     for (const file of [
+      "LICENSE",
+      "CHANGELOG.md",
       "cli/main.mjs",
       "cli/bind.mjs",
       "cli/bind.d.mts",
@@ -76,7 +78,21 @@ try {
     );
     invoke(process.execPath, [
       join(repo, "scripts/check_guides.mjs"),
-      join(cwd, "node_modules", "blood-anything"),
+      join(cwd, "node_modules", "@vincentkoc", "blood-anything"),
+    ]);
+    copyFileSync(
+      join(repo, "tests/node/binding.types.mts"),
+      join(cwd, "consumer.mts"),
+    );
+    invoke(process.execPath, [
+      join(repo, "node_modules/typescript/bin/tsc"),
+      "--strict",
+      "--noEmit",
+      "--target",
+      "es2022",
+      "--module",
+      "nodenext",
+      join(cwd, "consumer.mts"),
     ]);
     binary = join(cwd, "node_modules", ".bin", "blood-anything");
   }
@@ -211,7 +227,7 @@ try {
   assert.equal(run(["enable", "fast"]).mode, "native");
   if (!process.argv[2]) {
     const consumer = `
-    import {bind,call} from "blood-anything";
+    import {bind,call} from "@vincentkoc/blood-anything";
     const fee=await bind("./pricing.mjs","shipping","fast");
     console.log(JSON.stringify([fee(4999,false),...call("fast",[[5000,false],[0,true]])]));
    `;
