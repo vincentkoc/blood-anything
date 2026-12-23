@@ -1,3 +1,4 @@
+import { constructorValue } from "./rust/variants.mjs";
 import { rustMatch } from "./rust/match.mjs";
 import { header, typeName, signature } from "./contract.mjs";
 import { field, js, kids, select } from "./syntax.mjs";
@@ -263,8 +264,22 @@ class Emitter {
     reject(node, "unsupported call " + target);
   }
 
-  expression(node, env) {
-    const emit = (child) => this.expression(child, env);
+  expression(node, env, expected) {
+    const emit = (child) => this.expression(child, env, expected);
+    if (
+      expected &&
+      this.lang === "rust" &&
+      ["identifier", "scoped_identifier", "call_expression"].includes(node.type)
+    ) {
+      const value = constructorValue(
+        this.parsed,
+        node,
+        env,
+        expected,
+        (child) => this.expression(child, env),
+      );
+      if (value) return value;
+    }
     switch (node.type) {
       case "parenthesized_expression":
       case "parenthesized_statements":
@@ -497,7 +512,7 @@ class Emitter {
       ].includes(stmt.type);
       if (!returning && !(last && implicit)) reject(stmt);
       if (!last) reject(stmt, "unreachable statement after return");
-      const value = this.expression(returning ? only(stmt) : stmt, env);
+      const value = this.expression(returning ? only(stmt) : stmt, env, result);
       if (value.type !== result)
         reject(stmt, "return type " + value.type + " differs from " + result);
       output.push(indent + "return " + value.text);
