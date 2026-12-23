@@ -1,5 +1,8 @@
 import { realpathSync, lstatSync } from "node:fs";
 import { relative } from "node:path";
+import { profileESM } from "./workload/profile.mjs";
+import { defaultExport } from "./workload/facade.mjs";
+import { js, languageFor } from "./syntax.mjs";
 import { scan } from "./analyze.mjs";
 import { workload } from "./observe.mjs";
 import { integer } from "./probes.mjs";
@@ -9,7 +12,7 @@ const key = (path, line, name) => JSON.stringify([path, line, name]);
 export function attribute(root, candidates, stats, minimum = 1) {
   const included = new Set(
     candidates
-      .filter((c) => c.language === "python")
+      .filter((c) => c.language === "python" || js(c.language))
       .map((c) => key(c.path, c.line, c.name)),
   );
   ensure(
@@ -54,14 +57,29 @@ export async function profile([path, script], flags = {}) {
     1,
     Number.MAX_SAFE_INTEGER,
   );
-  const { entries, skipped } = await scan(root);
-  return { ...attribute(root, entries, workload(script), minimum), skipped };
+  const defaults = new Set();
+  const esm = js(languageFor(script));
+  ensure(
+    esm || !languageFor(script) || languageFor(script) === "python",
+    "expected a Python or ESM workload",
+  );
+  const { entries, skipped } = await scan(root, null, (name, p) => {
+    if (esm && js(p.language) && defaultExport(p)) defaults.add(name);
+  });
+  const stats = esm
+    ? profileESM(root, realpathSync(script), entries, defaults)
+    : workload(script);
+  return {
+    ...attribute(root, entries, stats, minimum),
+    runtime: esm ? "node" : "python",
+    skipped,
+  };
 }
 
 export const profileCommands = {
   "worth-it": [
     "ROOT SCRIPT",
-    "Profile a trusted Python workload and estimate the benefit ceiling",
+    "Profile a trusted Python or ESM workload and estimate the benefit ceiling",
     {
       "min-calls": {
         type: "string",

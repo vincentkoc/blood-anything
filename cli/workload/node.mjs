@@ -3,8 +3,11 @@ import { join, dirname } from "node:path";
 import { ensure, run, save } from "../system.mjs";
 
 export function nodeWorkload(script, output, source, name) {
+  runWorkload(script, output, { source, name });
+}
+export function runWorkload(script, output, options) {
   const config = join(dirname(output), "trace.json");
-  save(config, { source, name, output });
+  save(config, { ...options, output });
   run(
     process.execPath,
     [
