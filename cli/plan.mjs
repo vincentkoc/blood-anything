@@ -47,26 +47,30 @@ export function inspectFile(path, name, explicit) {
   return parseFile(path, (p) => inspect(p, name, explicit));
 }
 
-export async function plan([path = "."], flags = {}) {
+export async function plan([path = "."], flags = {}, visit) {
   ensure(
     !flags.types || (flags.function && lstatSync(path).isFile()),
     "--types requires a file and --function",
   );
-  const result = await scan(path, (row, fn, parsed) => {
-    if (flags.function && row.name !== flags.function) return null;
-    try {
-      const data = inspect(parsed, row.name, flags.types);
-      return {
-        ...row,
-        decision: data.decision,
-        reason: data.reason,
-        signature: data.shape ? header(data.shape) : null,
-        probes: data.hints.length,
-      };
-    } catch (e) {
-      return { ...row, decision: "outside_contract", reason: e.message };
-    }
-  });
+  const result = await scan(
+    path,
+    (row, fn, parsed) => {
+      if (flags.function && row.name !== flags.function) return null;
+      try {
+        const data = inspect(parsed, row.name, flags.types);
+        return {
+          ...row,
+          decision: data.decision,
+          reason: data.reason,
+          signature: data.shape ? header(data.shape) : null,
+          probes: data.hints.length,
+        };
+      } catch (e) {
+        return { ...row, decision: "outside_contract", reason: e.message };
+      }
+    },
+    typeof visit === "function" ? visit : undefined,
+  );
   const entries = result.entries.filter(Boolean);
   ensure(!flags.function || entries.length, "no matching top-level export");
   const counts = {};
