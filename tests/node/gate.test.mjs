@@ -85,3 +85,19 @@ test("stateful original fails before a comparison can pass", async (t) => {
     /native port is order-dependent/,
   );
 });
+
+test("a generated input that throws in the original appears in the error", async (t) => {
+  const { base, src, dir } = project(
+    t,
+    'export function fee(s: string): string { if (s.length > 40) throw new Error("too long"); return s; }',
+  );
+  const cases = join(base, "cases.json");
+  save(cases, [["ab"], ["abc"]]);
+  await prepare([src, "fee", dir], { cases });
+  await record(dir);
+  await assert.rejects(
+    gate(dir, { seed: 42 }),
+    /original failed at case .* with input \["[^"]+"\]: too long/,
+  );
+  assert.equal(readJson(join(dir, "gate.json")).status, "ERROR");
+});

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Identify the input when the Node original throws or returns a nonportable value. Stop the gate when the original cannot provide a reference result.
 - Stage a regular package.lock with the Blood sources and include it in the package fingerprint in both frontends.
 - Exclude the compiler-owned .blood directory from application source staging and from the post-build package check.
 - Identify the importing file and line during bridge setup when Node needs an explicit local file name.
