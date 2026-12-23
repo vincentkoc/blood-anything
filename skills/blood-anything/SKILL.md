@@ -23,7 +23,7 @@ Preserve the original as the behavioral reference. Deliver readable Blood source
 
 Use an existing trusted local CLI with Node 24+. Start with `blood-anything plan .` in the selected project and stop after the static assessment unless execution is in scope. If the CLI is missing, report that prerequisite. Do not install tools or change global configuration just because this skill was selected.
 
-When installation is authorized, install only in the selected project and commit its lockfile. This command pins the released CLI source and skips npm lifecycle scripts.
+When installation is authorized, install only in the selected project. Review the dependency and lockfile changes. This command pins the released CLI source and skips npm lifecycle scripts.
 
 ```sh
 npm install --ignore-scripts github:vincentkoc/blood-anything#9af7d172ba0d620be88ad6efda6dec012ce3e910

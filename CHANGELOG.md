@@ -3,8 +3,7 @@
 ## Unreleased
 
 - Link the live skills.sh entry and record the verified Git npx, Apple Silicon Homebrew and published-main skill checks separately from pending npm registry publication.
-
-- Default the agent skill to an existing trusted CLI and static planning. Require scoped installation, pin the released source commit, skip npm lifecycle scripts, and preserve authorization for writes, routing and rollback.
+- Default the agent skill to an existing trusted CLI and static planning. Require scoped installation and review of dependency changes without an automatic commit. Pin the released source commit, skip npm lifecycle scripts, and preserve authorization for writes, routing and rollback.
 
 ## 0.1.0 — 2026-12-23
 
