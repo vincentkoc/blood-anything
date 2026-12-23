@@ -61,10 +61,10 @@ The [verification scenarios](verifier.md) apply the Mojo retrospective to the fa
 - [x] Invalidate approval on failed or interrupted rechecks.
 - [x] Record the runtime and local dependency fingerprints.
 - [x] Preserve a baseline that detects weaker settings or removed checks.
-- [ ] Reduce a failed input to a smaller reproducer.
-- [ ] Challenge the recording and the gate with altered implementations.
-- [ ] Check custom inputs without replacing a recording.
-- [ ] Generate a shareable report with no call data and a CI result file.
+- [x] Reduce a failed input to a smaller reproducer.
+- [x] Challenge the recording and the gate with altered implementations.
+- [x] Check custom inputs without replacing a recording.
+- [x] Generate a shareable report with no call data and a CI result file.
 
 ### Integrate and maintain
 

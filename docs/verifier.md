@@ -2,6 +2,27 @@
 
 The most useful takeaway from [Mojo Anything's review of Rust Anything](https://github.com/msaelices/mojo-anything/blob/184783ed0e8ab4e558b363d2acf80b2347a5aada/docs/lessons-from-rust-anything.md) is to test which fault a verifier catches. A broken toolchain can reject every candidate, including the good one. That proves very little about the comparison.
 
+## Run the checks
+
+The Node package includes a native calibration drill. Use `blood-anything selftest` for a JavaScript control or `blood-anything selftest --all` to require all supported source drivers. The drill tests the classifier as well as the outcome. For example, a port with a wrong cutoff must compile and match the original three recordings, then fail on the actual boundary. A missing compiler cannot satisfy that check.
+
+Start from the JS port in [the quickstart](../README.md#run-a-port).
+
+```sh
+blood-anything verifier --json
+blood-anything canary .ports/shipping
+blood-anything mutate .ports/shipping --limit 8 --json
+blood-anything challenge .ports/shipping examples/cases.json --json
+blood-anything report .ports/shipping --markdown shipping.md --junit shipping.xml
+```
+
+- `verifier` fingerprints the CLI modules, source drivers, harness, installed grammar bytes, Node version, OS and architecture. A different verifier requires a fresh gate. The compiler and original runtime versions also appear in local evidence.
+- `canary` replays the exact approved inputs, then alters every expected answer in memory without changing its scalar type. All original answers must match and all altered answers must disagree.
+- `mutate` changes one supported comparison, boolean operator or boolean constant at a time in a temporary copy. Each variant faces the exact approved input sequence. Only mismatching answers count as detection. Invalid builds and execution errors are inconclusive. A survivor may have the same semantics. `--strict` exits 1 for survivors, inconclusive trials or no detections. The variant limit bounds the run, and the report says when the list was truncated.
+- `challenge` accepts another file of argument arrays. It checks the baseline again, then compares the original and the approved binary, including frozen properties. A passing challenge leaves the earlier approval intact. A failed or interrupted challenge prevents reuse. The first new counterexample joins the regression history without replacing `cases.json` or the recorded answers.
+- `shrink DIR` runs after a mismatch, before editing. It tries smaller integers in range, false booleans and shorter strings. It rechecks a candidate in isolation. `--budget` bounds the search. It never rewrites a gate or its cases.
+- `report` reads the current evidence without running the original. Its explicit allowlist omits project paths, raw calls, property labels, hashes and diagnostics. It returns 1 for a mismatch or property failure, 2 for missing or stale evidence. Output files must be new. JUnit represents each nonempty group and any failed property check. It records stale evidence as an error.
+
 ## Acceptance scenarios
 
 Use a known good port and an intentionally changed implementation under identical conditions. A regression test should check the precise failure reason and preserve the original fixtures.
