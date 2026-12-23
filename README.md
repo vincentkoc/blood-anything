@@ -166,6 +166,7 @@ blood-anything disable .ports/shipping
 ## What passed?
 
 - [The gate](docs/gate.md) checks the recording, original, Blood build, optional native tests, fresh and mutated inputs, and any frozen properties. A pass covers the sampled inputs. It provides no theorem about unseen calls.
+- [Two-job verification](docs/contracts.md) saves a private sample, then checks a Blood candidate or the exact exported client without the original runtime.
 - [The rollout guide](docs/rollout.md) covers test capture, profiling, paired measurements, JS, TypeScript and Python shadowing, explicit switch and rollback, and a standalone export with Node bindings.
 - [The app guide](docs/apps.md) checks CLI streams and exit codes or HTTP status, selected headers and body bytes. It includes a [Blood server](examples/app/http) for two loopback routes.
 - [The HTML example](examples/escape) compares a Blood escaper with Python's standard library on 406 calls, checking three properties on both sides.

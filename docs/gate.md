@@ -22,6 +22,8 @@ Only `gate DIR` publishes a runner for callers. It first marks `gate.json` as ru
 
 The gate requires a real, uncached native test run whenever `port_tests.blood` is present. The passing `.blood/probes.json` holds the exact private comparison rows and answers. A separate receipt ties the gate to that sequence, the implementation and the executable. A library export compiles its own package consumer and replays the same rows. Exports contain no recording files.
 
+To [check a candidate in another job](contracts.md), use `contract save` to copy a private sample and communicate its digest separately. Replay results cannot authorize a new export.
+
 ## Repair a failure
 
 Use `shrink DIR` to reduce a return-value mismatch before editing. Use the reported arguments, group and seed. Fix the port, rerun `diff`, rerun the failing seed with the same count, then try a fresh seed. Seed replay assumes the same code, frontend and tools. To replace a baseline, create a new workspace and review the difference. Never bless a mismatch by changing the expected answer.

@@ -81,6 +81,8 @@ The [verification scenarios](verifier.md) apply the Mojo retrospective to the fa
 - [x] Reduce a failed input to a smaller reproducer.
 - [x] Challenge the recording and the gate with altered implementations.
 - [x] Check custom inputs without replacing a recording.
+- [x] [Check a pinned sample](contracts.md) on a second build host without the original runtime.
+- [x] Replay the exact exported client with only Node on `PATH` and refuse edited bindings or lost runner permissions.
 - [x] Generate a shareable report with no call data and a CI result file.
 
 ### Integrate and maintain
