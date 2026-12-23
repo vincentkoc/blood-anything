@@ -45,6 +45,9 @@ try {
     )[0];
     for (const file of [
       "cli/main.mjs",
+      "cli/bind.mjs",
+      "cli/bind.d.mts",
+      "cli/rust/observer.rs.in",
       "blood_anything/drivers/runner.blood.in",
       "blood_anything/binding.mjs",
       "skills/blood-anything/SKILL.md",
@@ -139,6 +142,33 @@ try {
     !readFileSync(join(cwd, "result.md"), "utf8").includes("pricing.mjs"),
   );
   assert.equal(run(["brief", "fast"]).stage, "passed");
+  const timing = run([
+    "bench",
+    "fast",
+    "--rounds",
+    "2",
+    "--cases",
+    "cases.json",
+  ]);
+  assert.equal(timing.calls_per_batch, 3);
+  assert.equal(timing.samples_ms.native.length, 2);
+  assert.equal(run(["shadow", "fast"]).mode, "shadow");
+  assert.equal(run(["route", "fast"]).gate_id, port.gate_id);
+  assert.equal(run(["enable", "fast"]).mode, "native");
+  if (!process.argv[2]) {
+    const consumer = `
+    import {bind,call} from "blood-anything";
+    const fee=await bind("./pricing.mjs","shipping","fast");
+    console.log(JSON.stringify([fee(4999,false),...call("fast",[[5000,false],[0,true]])]));
+   `;
+    assert.deepEqual(
+      JSON.parse(
+        invoke(process.execPath, ["--input-type=module", "-e", consumer], env),
+      ),
+      [795, 0, 0],
+    );
+  }
+  assert.equal(run(["disable", "fast"]).mode, "original");
   assert.deepEqual(run(["call", "fast", "cases.json"]).results, [795, 0, 0]);
   assert.equal(
     run(["library", "fast", "fees", "--name", "fees"]).consumer_matches,
