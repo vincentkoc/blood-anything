@@ -14,10 +14,10 @@ function marker(dir, hash) {
 }
 
 // No user arguments or answers. An additional seed cannot undo a real mismatch.
-export function shadowMismatch(dir, report, example) {
+export function shadowMismatch(dir, report, example, kind = "shadow_mismatch") {
   save(marker(dir, report.port_sha256), {
     schema: 1,
-    kind: "shadow_mismatch",
+    kind,
     gate_id: report.gate_id,
   });
   if (!example) return;
@@ -42,6 +42,6 @@ export function shadowMismatch(dir, report, example) {
 export function checkShadow(dir, portHash) {
   ensure(
     !lstatSync(marker(dir, portHash), { throwIfNoEntry: false }),
-    "shadow mismatch on this implementation. Disable the route, repair the port and gate again.",
+    "shadow mismatch or error on this implementation. Disable the route, repair the port and gate again.",
   );
 }

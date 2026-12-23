@@ -1,4 +1,5 @@
 import { shadowMismatch } from "./incidents.mjs";
+import { inputs } from "./contract.mjs";
 import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
@@ -42,7 +43,7 @@ export async function bind(source, name, workspace, { onWarning = warn } = {}) {
   return function (...args) {
     const setting = route(dir);
     if (setting.mode === "original") return original(...args);
-    function candidate() {
+    function validated() {
       const { target, report } = active(dir, setting);
       ensure(
         path === target.source &&
@@ -50,39 +51,73 @@ export async function bind(source, name, workspace, { onWarning = warn } = {}) {
           isDeepStrictEqual(target.snapshot, snapshot),
         "binding does not match the recorded export",
       );
+      inputs([args], target, target.int_range);
+      return report;
+    }
+    function candidate() {
       const [value] = call(dir, [args], setting.gate_id);
       ensure(
         isDeepStrictEqual(route(dir), setting),
         "route changed during call",
       );
-      return { value, report };
+      return value;
     }
-    if (setting.mode === "native") return candidate().value;
-    const expected = original(...args);
-    let warning;
-    try {
-      const { value, report } = candidate();
-      if (!Object.is(value, expected)) {
-        warning = "BLOOD_SHADOW_MISMATCH";
-        try {
-          shadowMismatch(
-            dir,
-            report,
-            setting.keep ? { args, expected } : undefined,
-          );
-        } catch {
-          warning = "BLOOD_SHADOW_SAVE_FAILED";
-        }
-      }
-    } catch {
-      warning = "BLOOD_SHADOW_ERROR";
+    if (setting.mode === "native") {
+      validated();
+      return candidate();
     }
-    if (warning) {
+    function notify(code) {
       try {
-        onWarning(warning);
+        onWarning(code);
       } catch {
-        // Logging must never change what the original caller receives.
-        warn(warning);
+        warn(code);
+      }
+    }
+    function incident(report, code, example) {
+      try {
+        shadowMismatch(
+          dir,
+          report,
+          example,
+          code === "BLOOD_SHADOW_MISMATCH" ? "shadow_mismatch" : "shadow_error",
+        );
+      } catch {
+        code = "BLOOD_SHADOW_SAVE_FAILED";
+      }
+      notify(code);
+    }
+    let expected;
+    try {
+      expected = original(...args);
+    } catch (error) {
+      // Preserve the exact exception. Only a current, in-domain call can revoke this port.
+      try {
+        incident(validated(), "BLOOD_SHADOW_ERROR");
+      } catch {
+        notify("BLOOD_SHADOW_ERROR");
+      }
+      throw error;
+    }
+    let report;
+    try {
+      report = validated();
+    } catch {
+      notify("BLOOD_SHADOW_ERROR");
+      return expected;
+    }
+    try {
+      if (!Object.is(candidate(), expected))
+        incident(
+          report,
+          "BLOOD_SHADOW_MISMATCH",
+          setting.keep ? { args, expected } : undefined,
+        );
+    } catch {
+      try {
+        ensure(isDeepStrictEqual(route(dir), setting), "route changed");
+        incident(validated(), "BLOOD_SHADOW_ERROR");
+      } catch {
+        notify("BLOOD_SHADOW_ERROR");
       }
     }
     return expected;
