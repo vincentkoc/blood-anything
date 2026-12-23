@@ -4,6 +4,8 @@ Run `blood-anything setup --dry-run` in a consumer checkout. Review the bundled 
 
 Read the installed workflow anywhere with `blood-anything guide`. Choose `semantics`, `verification`, `delivery`, `projects` or `apps` to load just one section, e.g. `blood-anything guide semantics`. These are the same files that `setup` copies, even outside a checkout.
 
+For a repeatable trial, [grade a submitted port](skill-evaluation.md) in a disposable project. The three tasks cover Unicode, recovery from a failed gate and a Rust port with native tests.
+
 ## Ask for an assessment
 
 > Use $blood-anything to list unsupported exports, propose the first small boundary and identify missing checks. Do not execute project code.
