@@ -1,3 +1,4 @@
+import { workspaceCommands } from "./workspace.mjs";
 import { planCommands } from "./plan.mjs";
 import { analysisCommands } from "./analyze.mjs";
 import { parseArgs } from "node:util";
@@ -6,6 +7,7 @@ import { ensure, version } from "./system.mjs";
 
 const commands = {
   ...analysisCommands,
+  ...workspaceCommands,
   ...planCommands,
   doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
 };
@@ -135,6 +137,14 @@ export async function main(argv) {
     }
     ensure(Object.hasOwn(commands, command), "unknown command: " + command);
     const [usage, , flags, action] = commands[command];
+    for (let i = 0; i < args.length; i++) {
+      if (args[i] === "--int-range") {
+        ensure(i + 2 < args.length, "--int-range expects LOW HIGH");
+        args.splice(i, 3, "--int-range=" + args[i + 1] + ".." + args[i + 2]);
+      } else if (args[i] === "--seed" && /^-\d+$/.test(args[i + 1])) {
+        args.splice(i, 2, "--seed=" + args[i + 1]);
+      }
+    }
     const { positionals, values } = parseArgs({
       args,
       allowPositionals: true,
