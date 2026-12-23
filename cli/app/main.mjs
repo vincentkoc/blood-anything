@@ -6,6 +6,7 @@ import { save, write, ensure, scratchAsync } from "../system.mjs";
 import { locked, fileHash } from "../workspace.mjs";
 import { differences, observeCli } from "./cases.mjs";
 import { loadApp, recordApp, checkOriginal } from "./record.mjs";
+import { serve } from "./server.mjs";
 import { observeHttp } from "./http.mjs";
 import { integer } from "../probes.mjs";
 import { buildApp, packageInputs } from "./build.mjs";
@@ -41,7 +42,6 @@ async function inspect(target, flags, gate) {
       ...differences(expected, responses),
     };
   }
-  ensure(spec.kind === "cli", "use --port for an HTTP candidate");
   ensure(
     [flags.package, flags.binary].filter(Boolean).length === 1,
     "select exactly one of --package or --binary",
@@ -51,10 +51,13 @@ async function inspect(target, flags, gate) {
     const built = candidate(flags, temp);
     const { path, binary_sha256, compiler, sources, entry } = built;
     ensure(
-      resolve(cwd, spec.command[0]) !== path,
+      spec.kind !== "cli" || resolve(cwd, spec.command[0]) !== path,
       "candidate must differ from the original command",
     );
-    const actual = observeCli(spec, cwd, [path]);
+    const actual =
+      spec.kind === "http"
+        ? await serve(path, spec, cwd)
+        : observeCli(spec, cwd, [path]);
     ensure(
       fileHash(path) === binary_sha256,
       "app binary changed during replay",
