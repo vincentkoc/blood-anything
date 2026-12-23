@@ -1,0 +1,4 @@
+{
+  "known fee": "result in [0, 795]",
+  "free shipping": "(result == 0) == (a1 or a0 >= 5000)"
+}

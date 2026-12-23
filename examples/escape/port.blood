@@ -1,0 +1,8 @@
+pub fn port(text: str, quote: bool) -> str {
+    let escaped = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    if quote {
+        escaped.replace("\"", "&quot;").replace("'", "&#x27;")
+    } else {
+        escaped
+    }
+}

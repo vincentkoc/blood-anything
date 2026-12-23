@@ -1,0 +1,31 @@
+# Deliver and operate a verified port
+
+Read `blood-anything confidence DIR --json` before handing off. Preserve its domain, integer range, missing evidence and current route. Rebuild and recheck after edits. Use `blood-anything status ROOT` to inspect immediate child workspaces.
+
+## Choose the artifact
+
+- **Editable source.** Keep `DIR/port.blood` for review. It expects the runner's namespace.
+- **Native Blood dependency.** Run `blood-anything library DIR packages/fees --name fees` into a new directory. It rebuilds a separate consumer and compares its outputs to the approved binary on all approved inputs. A changed compiler or unreproducible input sequence needs a fresh gate. Include both packages in `workspace.blood`. From a sibling package, add `Dep { name: "fees", source: .Path { path: "../fees" }, caps: [] }` in `deps`. Call `fees.port(5000, false)`. The consumer enforces the documented argument domain. Inspect `lib.blood` for private comments before sharing.
+- **Standalone executable and Node client.** Run `blood-anything export DIR NEW_DIR`. It copies the approved runner for this platform, its public contract and `index.mjs`. Call `port(5000, false)` or `batch([[4999, false]])` from the module. The direct executable reads a JSON array of objects keyed by `a0`, `a1` and so on, and returns one JSON value per line. Direct callers enforce the domain themselves.
+- **Local validation.** `blood-anything call DIR cases.json` accepts argument arrays and checks the workspace before executing. No caller switch is required.
+
+Exports are independent copies. Disabling a live Python wrapper does not revoke a copied executable or source library. Keep a rollback copy of the previous deployment for an authorized rollout.
+
+## Evaluate cost
+
+Use `blood-anything worth-it ROOT SCRIPT` on a trusted representative Python workload before optimizing. Inclusive times overlap. Do not add speedup ceilings. `blood-anything bench DIR --rounds 5 --cases cases.json` compares paired, verified batches including startup and transport. Go measurements include compilation. Report the measured workload and cost scope. Measure the actual application before claiming an end-to-end speedup.
+
+## Explicit Python routing only
+
+Install the Python package in the application's environment. Wrap the function in the consumer, leaving the original source intact. Use an absolute workspace path when the working directory varies.
+
+```python
+from blood_anything import bind
+from pricing import shipping as original
+
+shipping = bind(original, ".ports/fees")
+```
+
+1. Run `blood-anything shadow .ports/fees` only on a pure function. Exercise real wrapped calls. The wrapper returns original answers and warns on differences or errors.
+2. After reviewing warnings and receiving permission to cut over, use `blood-anything enable .ports/fees`. Check the caller again, including out-of-domain behavior. A native error fails the call.
+3. Revert with `blood-anything disable .ports/fees` and verify the original path. Disable before rechecking a live port. Every gate has a new identity and requires a new explicit switch.

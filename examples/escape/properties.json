@@ -1,0 +1,5 @@
+{
+  "no raw tags": "'<' not in result and '>' not in result",
+  "quotes when requested": "not a1 or ('\\\"' not in result and \"'\" not in result)",
+  "never shorter": "len(result) >= len(a0)"
+}

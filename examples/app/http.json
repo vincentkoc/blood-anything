@@ -1,0 +1,8 @@
+{
+  "kind": "http",
+  "port": 8080,
+  "cases": [
+    {"path": "/health"},
+    {"path": "/missing"}
+  ]
+}

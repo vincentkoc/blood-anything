@@ -1,0 +1,10 @@
+namespace greeter
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let args = std.os.args()
+    if args.len() == 0 {
+        std.sys.Stdio.write_out("hello, world!\n")?
+    } else {
+        std.sys.Stdio.write_out("hello, ${args[0]}!\n")?
+    }
+}
