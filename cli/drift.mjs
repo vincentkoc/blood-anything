@@ -8,10 +8,10 @@ import { withObserver, runtimeVersion } from "./observe.mjs";
 import { inspectFile } from "./plan.mjs";
 import { regressions, verifyRegressions } from "./regressions.mjs";
 import { ensure, readJson } from "./system.mjs";
-import { recording } from "./workspace.mjs";
+import { recheck } from "./recheck.mjs";
+import { recording, locked } from "./workspace.mjs";
 
 function history(dir) {
-  ensure(!existsSync(join(dir, ".writer")), "workspace has a writer");
   const pinned = recording(dir);
   const file = join(dir, "gate.json");
   const gate = existsSync(file) ? readJson(file) : null;
@@ -46,6 +46,18 @@ function history(dir) {
 
 // Compare only the trusted original. A new source must earn its own approval.
 export async function drift([dir], flags = {}) {
+  return locked(dir, async () => {
+    const inspect = () => compareRevision(dir, flags);
+    if (
+      flags.source !== undefined &&
+      realpathSync(flags.source) !== recording(dir).source
+    )
+      return inspect();
+    return recheck(dir, "function", inspect);
+  });
+}
+
+async function compareRevision(dir, flags) {
   const sample = history(dir);
   const { pinned, calls, expected, groups, gate_id } = sample;
   const { meta } = pinned;

@@ -1,3 +1,4 @@
+import { checkRecheck } from "./recheck.mjs";
 import { checkShadow } from "./incidents.mjs";
 import { verifier, currentVerifier } from "./verifier.mjs";
 import {
@@ -257,6 +258,7 @@ export function approved(dir) {
   const { report, calls, expected, proof } = sealedObservations(target);
   const runtime = join(dir, ".blood");
   const destination = join(dir, "gate.json");
+  checkRecheck(proof);
   currentVerifier(report);
   checkShadow(dir, report.port_sha256);
   const challengeFile = join(dir, "challenge.json");

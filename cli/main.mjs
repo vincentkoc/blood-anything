@@ -346,6 +346,7 @@ export function render(report) {
           : "source identity unchanged",
       );
       lines.push("Historical answers only. No port was approved.");
+      if (report.requires_gate) lines.push("Delivery blocked. Run a new gate.");
     }
     if (report.directory) lines.push(report.directory);
     for (const note of report.warnings ?? []) lines.push("warning: " + note);
