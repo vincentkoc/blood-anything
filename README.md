@@ -1,8 +1,8 @@
 # Blood Anything
 
-Port a function to [Blood](https://github.com/anomalyco/blood) and check the native binary against the program it replaces. Start with Python, JavaScript or TypeScript. No model API, no runtime dependencies beyond the tools below, no automatic cutover.
+Move a function to [Blood](https://github.com/anomalyco/blood), check it against the original, and run the binary that passed. Start from Python, JavaScript, TypeScript, Ruby or Go. You can also compare whole [CLI programs and local HTTP servers](docs/apps.md).
 
-**A compiling port can still charge the wrong price.** The example offers free shipping at $50. A port using `>` instead of `>=` passes all three recorded calls. Changing one input by one cent catches it:
+A shipping function charges 795 cents below $50. A port using `>` instead of `>=` passes all three examples. One extra cent exposes the bug.
 
 ```text
 diff: PASS  3/3 match (3 recorded, 0 fresh, 0 near)
@@ -11,48 +11,89 @@ seed: 42
 {"group": "near", "args": [5000, false], "expected": 0, "actual": 795}
 ```
 
-## Try it
+## Run a port
 
-Use Python 3.11+, [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19) and Clang 16+ on `PATH`. Blood is pre-alpha; other versions may change syntax. For JS/TS use Node 24+ with ESM and erasable TypeScript. Linux x86-64 is the tested platform.
-
-From this checkout, `uv tool install .` or `python3 -m pip install .` installs the CLI. Alternatively replace `blood-anything` with `python3 -m blood_anything` throughout, no install needed.
+Use Python 3.11+, [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19) with its bundled standard library, and Clang 16+ on `PATH`. Blood is pre-alpha. Other toolchain versions may change syntax or behavior. From the checkout, install with `uv tool install .` or `python3 -m pip install .` in a virtual environment. Run without installing by substituting `python3 -m blood_anything`.
 
 ```sh
 blood-anything doctor
 blood-anything analyze examples
-blood-anything record examples/pricing.py shipping examples/cases.json .ports/shipping --draft
-cat .ports/shipping/port.blood
-blood-anything gate .ports/shipping --seed 42
-# gate: PASS  103/103 match (3 recorded, 50 fresh, 50 near)
+blood-anything go examples/pricing.py shipping .ports/shipping \
+  --from-tests examples/exercise.py --seed 42
+# go: PASS  103/103 match (3 recorded, 50 fresh, 50 near)
+blood-anything call .ports/shipping examples/cases.json
+# results [795, 0, 0]
+blood-anything confidence .ports/shipping
 ```
 
-Now exercise the failure path on the JS original:
+`go` builds a workspace, records real calls, drafts a simple Python expression, compiles it, and gates the native result. For other functions, supply `--port path/to/port.blood` or use the manual loop below. Each new recording needs a new directory. A failed gate leaves the workspace available for repair.
+
+**Trusted local projects only.** The CLI executes modules, tests, builds and native programs without a sandbox. There is no model API or telemetry. Keep workspaces private. They contain source paths, inputs, answers and sometimes diagnostics. Use synthetic data for HTTP fixtures.
+
+## Catch and repair the shipping bug
+
+```sh
+blood-anything bridge examples/pricing.py shipping .ports/repair \
+  --cases examples/cases.json --port examples/wrong.blood
+blood-anything record .ports/repair
+blood-anything diff .ports/repair
+blood-anything gate .ports/repair --seed 42   # expected exit 1
+
+cp examples/shipping.blood .ports/repair/port.blood
+cp examples/port_tests.blood .ports/repair/
+blood-anything props .ports/repair examples/properties.json
+blood-anything gate .ports/repair --seed 42
+blood-anything gate .ports/repair             # new seed
+blood-anything status .ports
+```
+
+`bridge` does not load the source. Review its starter cases or supply a JSON array of argument lists such as `[[4999,false],[7500,false],[0,true]]`. Omit `--port` for a typed stub and an agent brief in `PORT.md`. Implement `port` with no namespace or main. Leave the fixtures and original unchanged. The [agent skill](skills/blood-anything/SKILL.md) walks through the same process.
+
+Already have examples for an unannotated function? The original command still infers types by observing the calls.
 
 ```sh
 blood-anything record examples/pricing.mjs shipping examples/cases.json .ports/js
-cp examples/wrong.blood .ports/js/port.blood
-blood-anything diff .ports/js
-blood-anything gate .ports/js --seed 42   # intentional exit 1
 cp examples/shipping.blood .ports/js/port.blood
-blood-anything gate .ports/js --seed 42 --json
+blood-anything build .ports/js
+blood-anything gate .ports/js --json
 ```
 
-## Port your own function
+## Source languages
 
-1. **Find a small pure function.** `analyze DIR` ranks candidates by risk count. Python uses the AST; JS/TS export detection is heuristic. Discovery skips unreadable files and does not load the project. No flags is not a purity guarantee.
-2. **Record calls.** `record SOURCE NAME CASES NEW_DIR` executes the original and writes a typed `port.blood` stub, `PORT.md` for your coding agent, a copy of the cases and `record.json`. Cases are a nonempty JSON array of positional argument lists, e.g. `[[4999,false],[7500,false],[0,true]]`. Use a new directory to re-record; never edit the baseline to force a pass.
-3. **Implement `port`.** Give the agent the generated `PORT.md` or do it yourself. Optional `--draft` lowers simple Python single-return expressions: positional arguments, integer/boolean constants, `+ - *`, comparisons, boolean logic and conditionals. It rejects unsupported syntax rather than guessing. Check integer overflow and semantics yourself. `build DIR` compiles a disposable typed executable without running the source function again.
-4. **Compare.** `diff DIR` rechecks the original baseline and runs the compiled port. `gate DIR` adds up to 50 fresh inputs and 50 one-argument mutations, disjoint from the recordings and each other. `--count 200` changes both budgets (1–1000). Small domains may exhaust early. Use `--seed N` to reproduce a run with the same Python/tool versions; omit for a new seed. Run another seed after fixing a mismatch.
-5. **Decide.** Each check builds in a clean directory. The runner reads JSON and returns one typed value per call; it has no source fallback. `--json` on a check includes compiler, input, recording, source and port fingerprints. Exit 0 means success, 1 a behavior mismatch, 2 an invalid or failed check. A match is sample evidence, not a proof. Review and switch callers separately.
+| Source | Runtime | Types for bridge and go |
+| --- | --- | --- |
+| Python | Python 3.11+ | Scalar annotations or `--types` |
+| JavaScript | Node 24+, named ESM exports | `--types 'i64,bool->i64'` |
+| TypeScript | Node 24+, erasable types | Simple annotated exported functions or `--types` |
+| Ruby | Ruby 2.6+, top-level methods | `--types` |
+| Go | Go 1.19+, standalone source file | Named parameters and one scalar return |
 
-## Contract and limits
+```sh
+blood-anything go examples/pricing.mts shipping .ports/ts --port examples/shipping.blood
+blood-anything go examples/pricing.rb shipping .ports/rb --types 'i64,bool->i64' --port examples/shipping.blood
+blood-anything go examples/pricing.go Shipping .ports/go --port examples/shipping.blood
+```
 
-- Trusted local code only. Recording and checking execute source modules; compilation and native runs are not sandboxed. Inspect code before running. Keep recordings private: they contain real inputs, outputs and a relative path to the original. No model or remote analysis service is called.
-- Fixed positive arity, synchronous functions, one type per input column and a single result type: booleans, UTF-8 strings (no NUL inputs), or signed 32-bit integers carried by Blood `i64`. No floats, objects, optional arguments, exception equivalence, side effects or environment-dependent behavior. A throw or unsupported result on a probe blocks the check; it is not discarded.
-- Source file and recorded calls are checked for drift. Imports, environment and toolchains are not locked by the recording. Keep dependencies stable. The original must accept generated values across its declared scalar domain. No attempt to prove a port honest or defend against a hostile implementation.
+The function contract covers synchronous calls of fixed positive arity, with one exact type per column and a single return type. Use booleans, UTF-8 strings without NUL inputs or signed 32-bit integers carried in Blood `i64`. For partial integer domains set `--int-range LOW HIGH` on `bridge` or `go`. The gate records the restriction and the bindings enforce it on every integer input. Exceptions, side effects, objects, floats and stateful behavior are outside this contract. Throws and unsupported probes block the check.
+
+## What passed?
+
+- [The gate](docs/gate.md) checks the recording, original, Blood build, optional native tests, fresh and mutated inputs, and any frozen properties. A pass covers the sampled inputs. It provides no theorem about unseen calls.
+- [The rollout guide](docs/rollout.md) covers test capture, profiling, paired measurements, Python shadowing, explicit switch and rollback, and a standalone export with Node bindings.
+- [The app guide](docs/apps.md) checks CLI streams and exit codes or HTTP status, selected headers and body bytes.
+- [The HTML example](examples/escape) compares a Blood escaper with Python's standard library on 406 calls, checking three properties on both sides.
+
+All commands support `--json` after the command name (after the operation for `app`). Exit 0 indicates success, 1 a mismatch or blocked portfolio, 2 an invalid command, failed tool or unusable recording. A successful gate never switches callers by itself.
 
 ## Development
 
-`python3 -m unittest discover -v` runs the suite. Native tests require `blood` and `clang` on `PATH`; JS/TS tests need Node. Check skipped tests before claiming full coverage.
+```sh
+python3 -m unittest discover -v    # skips tests with missing runtimes
+python3 scripts/verify.py          # fails on missing tools or skipped tests
+blood-anything selftest            # 19 checks including planted bad ports
+python3 scripts/smoke.py           # requires an installed CLI and Python package
+```
 
-Inspired by [rust-anything](https://github.com/erkamyaman/rust-anything) and [lean-anything](https://github.com/saviorand/lean-anything). Independent implementation; not affiliated with the Blood authors.
+Run the smoke script with a virtual environment on `PATH` containing the installed wheel. It works in a fresh directory and tests failure, repair, cutover, rollback, export, the HTML example and a full CLI build.
+
+Inspired by [rust-anything](https://github.com/erkamyaman/rust-anything) and [lean-anything](https://github.com/saviorand/lean-anything). Independent implementation, unaffiliated with the Blood authors.

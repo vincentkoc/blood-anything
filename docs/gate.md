@@ -1,0 +1,40 @@
+# Read a verdict
+
+Use `build DIR` to run Blood check, lint and build without executing the original. Use `diff DIR` during editing. It verifies the original against the recording and compares every recorded output with a clean native build.
+
+Only `gate DIR` publishes a runner for callers. It first marks `gate.json` as running. A failed or interrupted recheck makes the previous pass unusable. Keep one writer per workspace. An error during a gate is recorded with the seed when the workspace is writable.
+
+## Checks
+
+1. Validate the recording schema, argument matrix, result types, source digest and recorded input digest. Formatting changes to the cases JSON do not change its meaning.
+2. Reject unfinished stubs. A lexical screen flags obvious effects and foreign calls. Build a new typed runner in a private temporary directory, running `blood check`, `blood lint` and `blood build`. Tool errors block the check. Lint advice with a successful exit is allowed.
+3. When present, copy `port_tests.blood` beside the runner and run `blood test`. Use namespace `replay`. See [the shipping tests](../examples/port_tests.blood).
+4. Generate disjoint sets of fresh inputs and mutations of one recorded argument. Direct Python integer comparisons contribute threshold values and their neighbors. `--count N` requests up to N per group, 1–1,000, default 50. Small domains can run out. Reports include actual counts, distinct inputs and the finite domain size when available.
+5. Run the original in a fresh process, check its baseline and return type, then repeat in reverse order with one duplicate call. This catches some order dependence. An exception or unusable answer blocks the entire check.
+6. Pass the inputs to the compiled executable on stdin. Require one typed answer per call. Compare exact values, report the first mismatch and retain up to ten mismatches in JSON. Evaluate frozen properties on the original and, if those pass, the port.
+7. Recheck the source, recording, cases, port, native tests and compiled binary for drift. Publish the passing executable under `.blood/runner` and the verdict in `gate.json`.
+
+`coverage DIR` describes recorded argument and result diversity. `confidence DIR` verifies the latest pass against the current files, reports the routing mode and calls out missing evidence. `status ROOT` checks one port or all immediate function workspaces. It exits 1 if any need work. Use a fresh gate in CI. A status check does not execute the original again.
+
+## Repair a failure
+
+Use the reported arguments, group and seed. Fix the port, rerun `diff`, rerun the failing seed with the same count, then try a fresh seed. Seed replay assumes the same code, Python and tools. To replace a baseline, create a new workspace and review the difference. Never bless a mismatch by changing the expected answer.
+
+## Freeze properties
+
+```sh
+blood-anything bridge examples/escape/escape.py escape .ports/html \
+  --cases examples/escape/cases.json --port examples/escape/port.blood
+blood-anything record .ports/html
+blood-anything props .ports/html examples/escape/properties.json
+blood-anything gate .ports/html --count 200 --seed 42
+# gate: PASS  406/406 match (6 recorded, 200 fresh, 200 near)
+```
+
+A rules file maps names to predicates such as `"len(result) >= len(a0)"` and `"result in [0, 795]"`. Predicates may use `result`, `a0`, `a1` and so on, scalar literals, lists or tuples for membership, comparisons, `len`, `and`, `or` and `not`. Boolean operands are all evaluated. There is no arbitrary Python execution. Each expression must reference the result and return a boolean.
+
+The command checks the recorded answers and adds the rules once to `record.json`, invalidating any previous gate. The recorded calls and answers stay unchanged. A property that fails on a fresh original answer fails the gate even if the port matches every call. Review the proposed rule with the owner. A property that holds on every sample can still be wrong.
+
+## Limits
+
+The checks assume trusted code, a stable environment and a single writer. Fingerprints help find accidental changes. They do not authenticate a workspace supplied by someone else. Imports, runtime versions, toolchain binaries and environment variables are not locked. Discovery and the effect screen are heuristics. A successful test cannot rule out deliberate memorization, hidden dependencies or side effects. Review the implementation itself before enabling it.
