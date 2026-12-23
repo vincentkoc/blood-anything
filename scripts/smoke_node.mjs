@@ -124,6 +124,20 @@ try {
   ]);
   assert.equal(port.matched, 103);
   assert.equal(port.native_test_count, 1);
+  assert.equal(run(["canary", "fast"]).rejected, 103);
+  assert.equal(run(["challenge", "fast", "cases.json"]).status, "PASS");
+  assert.equal(
+    run(["report", "fast", "--junit", "results.xml", "--markdown", "result.md"])
+      .matched,
+    103,
+  );
+  assert.match(
+    readFileSync(join(cwd, "results.xml"), "utf8"),
+    /failures="0" errors="0"/,
+  );
+  assert.ok(
+    !readFileSync(join(cwd, "result.md"), "utf8").includes("pricing.mjs"),
+  );
   assert.equal(run(["brief", "fast"]).stage, "passed");
   assert.deepEqual(run(["call", "fast", "cases.json"]).results, [795, 0, 0]);
   assert.equal(
@@ -148,6 +162,12 @@ try {
   );
   assert.equal(failure.matched_by_group.recorded, 3);
   assert.deepEqual(failure.first_mismatch.args, [5000, false]);
+  assert.deepEqual(run(["shrink", "broken"]).best.args, [5000, false]);
+  assert.equal(
+    run(["report", "broken", "--junit", "failure.xml"], 1).status,
+    "FAIL",
+  );
+  assert.match(readFileSync(join(cwd, "failure.xml"), "utf8"), /failures="1"/);
   run(["export", "broken", "rejected"], 2);
   assert.equal(existsSync(join(cwd, "rejected")), false);
   copyFileSync(join(cwd, "shipping.blood"), join(cwd, "broken", "port.blood"));

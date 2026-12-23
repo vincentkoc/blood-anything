@@ -2,7 +2,7 @@
 
 Use `build DIR` to run Blood check, lint and build without executing the original. Use `diff DIR` during editing. It verifies the original against the recording and compares every recorded output with a clean native build.
 
-Only `gate DIR` publishes a runner for callers. It first marks `gate.json` as running. A failed or interrupted recheck makes the previous pass unusable. Keep one writer per workspace. An error during a gate is recorded with the seed when the workspace is writable.
+Only `gate DIR` publishes a runner for callers. It first marks `gate.json` as running. A failed or interrupted recheck makes the previous pass unusable. See [the verifier controls](verifier.md) to calibrate the checker or try extra cases. Keep one writer per workspace. An error during a gate is recorded with the seed when the workspace is writable.
 
 ## Checks
 
@@ -24,7 +24,7 @@ The gate requires a real, uncached native test run whenever `port_tests.blood` i
 
 ## Repair a failure
 
-Use the reported arguments, group and seed. Fix the port, rerun `diff`, rerun the failing seed with the same count, then try a fresh seed. Seed replay assumes the same code, frontend and tools. To replace a baseline, create a new workspace and review the difference. Never bless a mismatch by changing the expected answer.
+Use `shrink DIR` to reduce a return-value mismatch before editing. Use the reported arguments, group and seed. Fix the port, rerun `diff`, rerun the failing seed with the same count, then try a fresh seed. Seed replay assumes the same code, frontend and tools. To replace a baseline, create a new workspace and review the difference. Never bless a mismatch by changing the expected answer.
 
 ## Freeze properties
 
@@ -43,4 +43,4 @@ The command checks the recorded answers and adds the rules once to `record.json`
 
 ## Limits
 
-The checks assume trusted code, a stable environment and a single writer. Fingerprints help find accidental changes. They do not authenticate a workspace supplied by someone else. The Node gate checks its recorded runtime and local dependency snapshot. External packages, computed imports, toolchain binaries and environment variables remain outside that snapshot. The Python SDK uses a source-file fingerprint. Discovery and the effect screen are heuristics. A successful test cannot rule out deliberate memorization, hidden dependencies or side effects. Review the implementation itself before enabling it.
+The checks assume trusted code, a stable environment and a single writer. Fingerprints help find accidental changes. They do not authenticate a workspace supplied by someone else. The Node gate checks its recorded runtime and local dependency snapshot. It also fingerprints a supplied test script. A regression group replays previously discovered mismatches when those calls are absent from the new seed. External packages, computed imports, toolchain binaries and environment variables remain outside that snapshot. The Python SDK uses a source-file fingerprint. Discovery and the effect screen are heuristics. A successful test cannot rule out deliberate memorization, hidden dependencies or side effects. Review the implementation itself before enabling it.

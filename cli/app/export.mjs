@@ -1,5 +1,6 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { currentVerifier } from "../verifier.mjs";
 import { loadApp, sourceCurrent } from "./record.mjs";
 import { locked, fileHash } from "../workspace.mjs";
 import {
@@ -26,6 +27,7 @@ export function exportApp(dir, output) {
         gate.total === gate.matched,
       "export needs a current passing application package gate",
     );
+    currentVerifier(gate);
     const proof = readJson(join(dir, ".blood", "app-approval.json"));
     ensure(
       proof.receipt_sha256 === fileHash(file) && proof.gate_id === gate.gate_id,

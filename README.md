@@ -135,6 +135,17 @@ The function contract covers synchronous calls of fixed positive arity, with one
 
 All commands support `--json` after the command name (after the operation for `app`). Exit 0 indicates success, 1 a mismatch or blocked portfolio, 2 an invalid command, failed tool or unusable recording. A successful gate never switches callers by itself.
 
+## Challenge the result
+
+```sh
+blood-anything selftest
+blood-anything canary .ports/shipping
+blood-anything mutate .ports/shipping --limit 8
+blood-anything report .ports/shipping --junit shipping.xml --markdown shipping.md
+```
+
+Use `challenge DIR EXTRA_CASES.json` to try independent inputs against a current approval. Use `shrink DIR` before fixing a failing port. A discovered counterexample stays in future checks, including runs with a different seed. See [verifier controls](docs/verifier.md) for the scope of each result.
+
 ## Development
 
 ```sh

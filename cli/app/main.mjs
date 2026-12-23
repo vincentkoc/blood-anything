@@ -1,4 +1,5 @@
 import { exportApp } from "./export.mjs";
+import { verifier } from "../verifier.mjs";
 import { randomUUID } from "node:crypto";
 import { lstatSync, mkdirSync, realpathSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -110,6 +111,7 @@ export function checkApp(dir, flags, gate) {
     try {
       const result = {
         ...start,
+        verifier_id: verifier().verifier_id,
         ...(await inspect(loadApp(dir), flags, true)),
       };
       save(file, result);

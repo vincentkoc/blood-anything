@@ -1,3 +1,9 @@
+import { verifier, currentVerifier } from "./verifier.mjs";
+import {
+  includeRegressions,
+  retain,
+  verifyRegressions,
+} from "./regressions.mjs";
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { existsSync, mkdirSync, lstatSync } from "node:fs";
@@ -38,7 +44,10 @@ export async function planProbes(target, options) {
     info.sha256 === target.sha256,
     "source changed while selecting probes",
   );
-  return probes(target.rows, options, info.hints, target.int_range);
+  return includeRegressions(
+    target,
+    probes(target.rows, options, info.hints, target.int_range),
+  );
 }
 
 export function repeatOrder(calls) {
@@ -82,6 +91,7 @@ export async function trial(target, options) {
   await unchanged(target);
   const { calls, ...plan } = await planProbes(target, options);
   const expected = original(target, calls);
+  verifyRegressions(target, calls, expected);
   stable(
     (rows) =>
       observe(target.source, target.function, rows, target, target.int_range),
@@ -140,6 +150,7 @@ export function gate(dir, flags = {}) {
     };
     save(destination, { ...start, status: "RUNNING" });
     try {
+      start.verifier_id = verifier().verifier_id;
       const target = load(dir);
       const options = settings({
         ...flags,
@@ -163,6 +174,10 @@ export function gate(dir, flags = {}) {
           " native tests",
       );
       const receipt = { ...start, ...report };
+      if (report.status === "FAIL") {
+        retain(target, report, calls, expected);
+        receipt.baseline_sha256 = fileHash(join(dir, "baseline.json"));
+      }
       if (report.status === "PASS") {
         const baseline = {
           ...target.baseline,
@@ -211,6 +226,15 @@ export function approved(dir) {
     "latest gate has not passed",
   );
   const runtime = join(dir, ".blood");
+  currentVerifier(report);
+  const challengeFile = join(dir, "challenge.json");
+  if (existsSync(challengeFile)) {
+    const extra = readJson(challengeFile);
+    ensure(
+      extra.gate_id !== report.gate_id || extra.status === "PASS",
+      "failed or incomplete challenge; run gate again",
+    );
+  }
   const proof = readJson(join(runtime, "approval.json"));
   ensure(
     proof.gate_id === report.gate_id &&

@@ -17,6 +17,13 @@ import { profileCommands } from "./profile.mjs";
 import { batchCommands } from "./batch.mjs";
 import { composeCommands } from "./compose.mjs";
 import { appCommands } from "./app/main.mjs";
+import { verifierCommands } from "./verifier.mjs";
+import { challengeCommands } from "./challenge.mjs";
+import { shrinkCommands } from "./shrink.mjs";
+import { markdown, reportCommands } from "./report.mjs";
+import { canaryCommands } from "./canary.mjs";
+import { mutationCommands } from "./mutation.mjs";
+import { selftestCommands } from "./selftest.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
 import { ensure, version } from "./system.mjs";
@@ -41,6 +48,13 @@ const commands = {
   ...batchCommands,
   ...composeCommands,
   ...appCommands,
+  ...verifierCommands,
+  ...challengeCommands,
+  ...shrinkCommands,
+  ...reportCommands,
+  ...canaryCommands,
+  ...mutationCommands,
+  ...selftestCommands,
   doctor: ["", "Check Blood, Clang and optional source runtimes", {}, doctor],
 };
 
@@ -80,6 +94,73 @@ function quote(arg) {
 }
 
 export function render(report) {
+  if (report.languages && Array.isArray(report.checks)) {
+    const failures = report.checks.filter((item) => !item.passed);
+    return [
+      "selftest: " +
+        report.status +
+        "  " +
+        report.passed +
+        "/" +
+        report.total +
+        " checks  " +
+        report.languages.join(", "),
+      ...failures.map((row) =>
+        [row.language, row.scenario, row.error].filter(Boolean).join("  "),
+      ),
+    ].join("\n");
+  }
+  if (report.mode === "canary")
+    return (
+      "canary: " +
+      report.status +
+      "  " +
+      report.control_matches +
+      " control matches, " +
+      report.rejected +
+      "/" +
+      report.perturbed +
+      " altered answers rejected"
+    );
+  if (report.mode === "mutation") {
+    const { recorded, additional, survived, inconclusive } = report.counts;
+    return [
+      "mutate: " +
+        report.status +
+        "  " +
+        recorded +
+        " detected by recording, " +
+        additional +
+        " by additional cases, " +
+        survived +
+        " survived, " +
+        inconclusive +
+        " inconclusive",
+      ...report.trials.map(
+        (row) =>
+          "line " +
+          row.line +
+          "  " +
+          row.from +
+          " to " +
+          row.to +
+          "  " +
+          row.outcome,
+      ),
+      report.truncated ? "Reached variant limit. More edits remain." : null,
+      report.scope,
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }
+  if (report.status === "REPRODUCED")
+    return [
+      "Checked " +
+        report.trials +
+        " candidates" +
+        (report.budget_exhausted ? " (budget exhausted)" : ""),
+      JSON.stringify(report.best),
+    ].join("\n");
   if (report.stage)
     return [
       report.stage + "  " + report.directory,
@@ -142,6 +223,8 @@ export function render(report) {
     for (const note of report.warnings ?? []) lines.push("warning: " + note);
     return lines.join("\n");
   }
+  if (report.scope === "function" && report.comparisons)
+    return markdown(report).trimEnd();
   if (report.status === "ERROR") return "error: " + report.error;
   if (report.recommendation) {
     const r = report.recommendation;

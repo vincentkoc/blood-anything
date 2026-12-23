@@ -22,7 +22,10 @@ def trace(frame, event, value):
         if len(rows) >= 10000:
             raise ValueError("over 10000 calls; use a smaller workload")
         active[frame] = len(rows)
-        rows.append([frame.f_locals[p] for p in code.co_varnames[: code.co_argcount]])
+        row = [frame.f_locals[p] for p in code.co_varnames[: code.co_argcount]]
+        if any(type(item) not in (int, bool, str) for item in row):
+            raise ValueError("workload arguments must be exact portable scalar types")
+        rows.append(row)
         results.append(None)
     else:
         results[active.pop(frame)] = value
@@ -41,11 +44,14 @@ except SystemExit as exit:
         raise
 finally:
     if source:
+        intact = sys.getprofile() is trace
         sys.setprofile(None)
     else:
         profile.disable()
 elapsed = time.perf_counter() - t0
 if source:
+    if not intact:
+        raise ValueError("workload capture was interrupted")
     if not rows or active:
         raise ValueError("no complete calls to the requested function")
     if any(type(x) not in (int, bool, str) for x in results):

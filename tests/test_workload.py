@@ -43,6 +43,21 @@ class Workload(unittest.TestCase):
                 bridge.record_existing(self.dest, self.test)
             self.assertFalse((self.dest / "record.json").exists())
 
+    def test_lossy_arguments_and_interrupted_capture_never_count_as_complete(self):
+        self.source.write_text("def f(x: int) -> int: return 7")
+        for i, code in enumerate(
+            [
+                "from model import f\nclass Amount(int): pass\nf(Amount(5))",
+                "import sys\nfrom model import f\nf(1)\nsys.setprofile(None)\nf(2)",
+            ]
+        ):
+            dest = self.root / f"incomplete-{i}"
+            bridge.create(self.source, "f", dest)
+            self.test.write_text(code)
+            with self.subTest(code=code), self.assertRaises(ValueError):
+                bridge.record_existing(dest, self.test)
+            self.assertFalse((dest / "record.json").exists())
+
     def test_must_reproduce_results_outside_workload(self):
         self.source.write_text("n=1\ndef f(x: int) -> int: return x+n")
         dest = self.root / "second"
