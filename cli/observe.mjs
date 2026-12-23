@@ -9,13 +9,17 @@ import { inputs, results } from "./contract.mjs";
 import { js, languageFor } from "./syntax.mjs";
 
 const driver = (file) => join(root, "blood_anything", "drivers", file);
+const nodeDriver = [
+  "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
+  driver("node.mjs"),
+];
 const programs = {
   python: ["python3", ["-I", "-B", driver("observe.py")]],
   ruby: ["ruby", ["-EUTF-8", driver("observe.rb")]],
-  javascript: [process.execPath, [driver("node.mjs")]],
+  javascript: [process.execPath, nodeDriver],
   typescript: [
     process.execPath,
-    ["--disable-warning=ExperimentalWarning", driver("node.mjs")],
+    ["--disable-warning=ExperimentalWarning", ...nodeDriver],
   ],
 };
 

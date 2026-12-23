@@ -263,7 +263,12 @@ def observe(source: Path, name: str, cases: list[list], timeout: float = 10) -> 
             if source.suffix in {".ts", ".mts"}
             else []
         )
-        command = ["node", *flags, str(driver / "node.mjs")]
+        command = [
+            "node",
+            "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
+            *flags,
+            str(driver / "node.mjs"),
+        ]
     else:
         raise ValueError(f"unsupported source extension: {source.suffix}")
     try:
@@ -283,7 +288,8 @@ def observe(source: Path, name: str, cases: list[list], timeout: float = 10) -> 
         detail = child.stderr[-1000:].decode(errors="replace").strip()
         raise ValueError(f"observation failed (exit {child.returncode}): {detail}")
     if child.stderr:
-        raise ValueError("source must not write to stderr")
+        detail = child.stderr[:500].decode(errors="replace").strip()
+        raise ValueError(f"source must not write to stderr: {detail}")
     return _decode(child.stdout, token, len(cases))
 
 
