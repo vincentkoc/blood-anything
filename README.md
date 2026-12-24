@@ -29,6 +29,8 @@ blood-anything plan .
 
 `plan` reads source without running it or changing files. Planning needs no compiler, model or account. Look for `automatic` (a draft is available), `needs_types` (supply a signature or examples) and `manual` (write the port).
 
+If the npm release is behind GitHub, [install the verified release archive](docs/install.md#install-from-a-github-release).
+
 [Local install](docs/install.md#install-in-a-project) · [Homebrew](docs/install.md#install-with-homebrew) · [Agent setup](docs/agents.md) · [npx](docs/install.md#run-without-a-checkout) · [skills.sh](https://www.skills.sh/vincentkoc/blood-anything/blood-anything)
 
 ## From JavaScript to Blood
