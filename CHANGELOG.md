@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Document how to install the checksum-verified npm archive from GitHub when npm is behind.
 - Accept Blood 0.0.20 from PATH in the Node CLI and record the full compiler banner in new gate receipts.
 
 ## 0.1.2 — 2026-12-23

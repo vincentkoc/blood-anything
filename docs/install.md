@@ -13,6 +13,21 @@ To install a specific GitHub revision, choose a tag from the [release page](http
 
 `plan` reads source files without importing them. To try it without your own code, [prepare a demo](#run-without-a-checkout). For native comparisons, [set up the compiler](#install-a-compiler-for-the-node-cli) or [use Homebrew](#install-with-homebrew).
 
+## Install from a GitHub release
+
+When npm is behind [GitHub Releases](https://github.com/vincentkoc/blood-anything/releases), download the scoped npm archive named `vincentkoc-blood-anything-VERSION.tgz` and the matching `SHA256SUMS` from the same release. Replace `VERSION` below with the downloaded version. Compare the archive's digest with its entry in `SHA256SUMS` before installing.
+
+```sh
+shasum -a 256 ./vincentkoc-blood-anything-VERSION.tgz
+```
+
+```sh
+npm install -g --ignore-scripts ./vincentkoc-blood-anything-VERSION.tgz
+blood-anything --version
+```
+
+For project-local bindings, run the same install command without `-g` in your project.
+
 ## Install in a project
 
 For a project-local CLI or the Node bindings, install locally instead. Commit the lockfile. Import the bindings from `@vincentkoc/blood-anything`.
