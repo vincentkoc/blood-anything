@@ -5,6 +5,7 @@ import { observe } from "./observe.mjs";
 import { pricing } from "./demo-files.mjs";
 import { compilePort, replay } from "./native.mjs";
 import { compilerEnv } from "./toolchain/environment.mjs";
+import { supportsCompiler } from "./toolchain/release.mjs";
 import { run, version, scratch, ensure, root } from "./system.mjs";
 
 const tools = {
@@ -30,7 +31,7 @@ function check(name, flag, remedy) {
     const match = banner.match(/\b(?:go)?(\d+)\.(\d+)(?:\.(\d+))?/);
     const [major, minor] = match ? match.slice(1, 3).map(Number) : [0, 0];
     const valid = {
-      blood: /^blood 0\.0\.19(?:\s|$)/.test(banner),
+      blood: supportsCompiler(banner),
       clang: major >= 16,
       python3: major > 3 || (major === 3 && minor >= 11),
       ruby: major > 2 || (major === 2 && minor >= 6),

@@ -1,5 +1,6 @@
 import { testCount as verifiedCount } from "./toolchain/receipt.mjs";
 import { compilerEnv } from "./toolchain/environment.mjs";
+import { supportedVersions, supportsCompiler } from "./toolchain/release.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { ensure, digest, root, run } from "./system.mjs";
@@ -59,8 +60,8 @@ export function compilerVersion() {
     .toString()
     .trim();
   ensure(
-    /^blood 0\.0\.19(?:\s|$)/.test(version),
-    "expected Blood 0.0.19, found " + version,
+    supportsCompiler(version),
+    "expected Blood " + supportedVersions.join(" or ") + ", found " + version,
   );
   return version;
 }

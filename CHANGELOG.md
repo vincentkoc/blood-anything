@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Accept Blood 0.0.20 from PATH in the Node CLI and record the full compiler banner in new gate receipts.
+
 ## 0.1.2 — 2026-12-23
 
 - Point the stable Homebrew formula and public installation check at the checksum-verified v0.1.2 source release.
