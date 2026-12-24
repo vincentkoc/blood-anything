@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { release } from "../../cli/toolchain/release.mjs";
+import { release, supportsCompiler } from "../../cli/toolchain/release.mjs";
 
 test("all supported hosts select a specific Blood release with a fixed size and checksum", () => {
   const hashes = new Set();
@@ -24,4 +24,17 @@ test("all supported hosts select a specific Blood release with a fixed size and 
   assert.equal(hashes.size, 3);
   assert.throws(() => release("darwin", "x64"), /no pinned Blood/);
   assert.throws(() => release("win32", "x64"), /supported host/);
+});
+
+test("compiler admission accepts the supported release banners only", () => {
+  assert.equal(supportsCompiler("blood 0.0.19"), true);
+  assert.equal(supportsCompiler("blood 0.0.20 (#46d1449e)"), true);
+  for (const banner of [
+    "blood 0.0.18",
+    "blood 0.0.200",
+    "blood 0.0.21",
+    "blood 0.0.20-rc.1",
+    "not blood 0.0.20",
+  ])
+    assert.equal(supportsCompiler(banner), false);
 });

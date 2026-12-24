@@ -2,6 +2,12 @@ import { ensure } from "../system.mjs";
 
 // Names, exact byte counts and SHA-256 values from the v0.0.19 release assets.
 export const version = "0.0.19";
+export const supportedVersions = [version, "0.0.20"];
+
+export function supportsCompiler(banner) {
+  return supportedVersions.includes(/^blood (\S+)/.exec(banner)?.[1]);
+}
+
 const assets = {
   "darwin-arm64": [
     "macos-arm64",

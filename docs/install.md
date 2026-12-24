@@ -37,7 +37,7 @@ Already working in a checkout? Stay at its root. For changes to the CLI itself, 
 
 ## Install a compiler for the Node CLI
 
-Verification uses [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19), its matching `std-store` and Clang 16+. Install Python 3.11+, Ruby 2.6+, Go 1.19+ or `rustc` 1.63+ only to execute those originals. For Rust, check `rustc --version` first. The compiler must support the original syntax. For example, [Rust 1.65](https://blog.rust-lang.org/2022/11/03/Rust-1.65.0/) introduced `let ... else`. If rustup reports a missing manifest, select a working toolchain with `RUSTUP_TOOLCHAIN`.
+The Node CLI accepts Blood [0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19) and [0.0.20](https://github.com/anomalyco/blood/releases/tag/v0.0.20). Use the matching `std-store` and Clang 16+. The built-in installer and Homebrew provision 0.0.19. Install Python 3.11+, Ruby 2.6+, Go 1.19+ or `rustc` 1.63+ only to execute those originals. For Rust, check `rustc --version` first. The compiler must support the original syntax. For example, [Rust 1.65](https://blog.rust-lang.org/2022/11/03/Rust-1.65.0/) introduced `let ... else`. If rustup reports a missing manifest, select a working toolchain with `RUSTUP_TOOLCHAIN`.
 
 Homebrew includes Blood. Otherwise, if it’s not already available, the next commands download a verified compiler on Apple Silicon macOS or 64-bit ARM or x86 Linux and add it to the current shell. Use a new destination.
 
