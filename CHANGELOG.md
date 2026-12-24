@@ -2,6 +2,7 @@
 
 ## 0.1.3 — 2026-12-24
 
+- Point the stable Homebrew formula and public installation check at the checksum-verified v0.1.3 source release.
 - Verify public Homebrew tap access through anonymous Git without a separate REST API request.
 - Document how to install the checksum-verified npm archive from GitHub when npm is behind.
 - Accept Blood 0.0.20 from PATH in the Node CLI and record the full compiler banner in new gate receipts.

@@ -4,9 +4,9 @@
 class BloodAnything < Formula
   desc "Convert code to Blood and check native behavior against the original"
   homepage "https://github.com/vincentkoc/blood-anything"
-  url "https://github.com/vincentkoc/blood-anything/releases/download/v0.1.2/blood-anything-0.1.2-source.tar.gz"
-  version "0.1.2"
-  sha256 "22c5a5b4645c2a6df24d4d9fa4211860bd78cf6068cdde469bc2101b6661d5d8"
+  url "https://github.com/vincentkoc/blood-anything/releases/download/v0.1.3/blood-anything-0.1.3-source.tar.gz"
+  version "0.1.3"
+  sha256 "54c31c830d26eb3f51fefdbcad418c5b6653d1b5bdac3ac1e2e8408f0a8050ad"
   license "MIT"
   head "https://github.com/vincentkoc/blood-anything.git", branch: "main"
 
