@@ -37,8 +37,6 @@ jobs:
           test "$(uname -m)" = arm64
           test "${GITHUB_REPOSITORY}" = vincentkoc/blood-anything
           test "${GITHUB_REF}" = refs/heads/main
-          curl -q --fail --silent --show-error https://api.github.com/repos/vincentkoc/blood-anything \
-            | jq -e '.private == false and .default_branch == "main"'
           repository=https://github.com/vincentkoc/blood-anything.git
           formula=vincentkoc/blood-anything/blood-anything
           source_url="https://github.com/vincentkoc/blood-anything/releases/download/v${RELEASE_VERSION}/blood-anything-${RELEASE_VERSION}-source.tar.gz"
@@ -57,8 +55,9 @@ jobs:
             echo "Unexpected global Blood compiler"
             exit 1
           fi
-          remote_main=$(git -c credential.helper= -c http.extraHeader= ls-remote "$repository" refs/heads/main)
-          test "$(printf '%s\n' "$remote_main" | cut -f1)" = "$EXPECTED_TAP_SHA"
+          # Verify public access and the default branch the tap will clone.
+          remote_default=$(git -c credential.helper= -c http.extraHeader= ls-remote --symref "$repository" HEAD)
+          test "$remote_default" = "$(printf 'ref: refs/heads/main\tHEAD\n%s\tHEAD' "$EXPECTED_TAP_SHA")"
           release_tag=$(git -c credential.helper= -c http.extraHeader= ls-remote "$repository" "refs/tags/v${RELEASE_VERSION}^{}")
           test "$(printf '%s\n' "$release_tag" | cut -f1)" = "$RELEASE_COMMIT"
 
