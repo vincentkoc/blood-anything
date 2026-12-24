@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.3 — 2026-12-24
 
 - Verify public Homebrew tap access through anonymous Git without a separate REST API request.
 - Document how to install the checksum-verified npm archive from GitHub when npm is behind.
