@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.4 — 2026-12-25
 
 - Let another account run an exported app after a mode-preserving copy. Respect the caller’s umask and keep recordings and gate evidence private.
 - Accept Blood 0.0.21 and 0.0.22 on PATH. Show unsupported versions and the accepted alternatives in `doctor`. The installer and Homebrew still provide 0.0.19.
