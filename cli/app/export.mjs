@@ -56,9 +56,10 @@ export function exportApp(dir, output) {
       arch: process.arch,
       matched: gate.total,
     };
-    newDirectory(output);
-    write(join(output, "app"), bytes, 0o700);
-    save(join(output, "contract.json"), contract);
+    // Apply release modes at creation so a restrictive umask still wins.
+    newDirectory(output, 0o755);
+    write(join(output, "app"), bytes, 0o755);
+    save(join(output, "contract.json"), contract, 0o644);
     return { status: "EXPORTED", directory: output, ...contract };
   });
 }

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Let another account run an exported app after a mode-preserving copy. Respect the caller’s umask and keep recordings and gate evidence private.
 - Accept Blood 0.0.21 and 0.0.22 on PATH. Show unsupported versions and the accepted alternatives in `doctor`. The installer and Homebrew still provide 0.0.19.
 - Install the current scoped npm release when following the project skill, with npm lifecycle scripts disabled.
 

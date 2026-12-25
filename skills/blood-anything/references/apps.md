@@ -32,6 +32,8 @@ blood-anything app replay .ports/greeter --binary .ports/greeter/.blood/app --js
 
 After a passing package gate, use `blood-anything app export .ports/greeter NEW_DIR` and replay the exported `NEW_DIR/app`. A binary-only or port-only comparison cannot authorize package export.
 
+With `umask 022`, another account can read the exported contract and run the app after a copy to an accessible directory. Use `umask 077` for an owner-only export. Keep the recording and its workspace private.
+
 Use a self-contained package with `package.blood` and top-level `.blood` files. Start with `blood-anything toolchain guide` and `blood-anything toolchain guide effects`. Cover success, empty input, nonzero exits and stderr. Each case compares exit code and exact stdout and stderr bytes, including whitespace. Signals and timeouts block comparison. Inspect the first differing stream and byte offset. Reset mutable state yourself between checks.
 
 ## Loopback HTTP
