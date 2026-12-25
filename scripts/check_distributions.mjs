@@ -36,6 +36,15 @@ const lock = JSON.parse(
   readFileSync(new URL("../package-lock.json", import.meta.url)),
 );
 assert.equal(pkg.name, "@vincentkoc/blood-anything");
+const skill = readFileSync(
+  new URL("../skills/blood-anything/SKILL.md", import.meta.url),
+  "utf8",
+);
+assert.deepEqual(
+  skill.match(/^npm install\b.*$/gm),
+  [`npm install --ignore-scripts ${pkg.name}`],
+  "the skill must install the current scoped npm release locally without lifecycle scripts",
+);
 const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 assert.match(pkg.version, versionPattern);
 assert.equal(pkg.private, undefined);

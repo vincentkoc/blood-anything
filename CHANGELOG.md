@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Install the current scoped npm release when following the project skill, with npm lifecycle scripts disabled.
+
 ## 0.1.3 — 2026-12-24
 
 - Point the stable Homebrew formula and public installation check at the checksum-verified v0.1.3 source release.

@@ -23,16 +23,16 @@ Preserve the original as the behavioral reference. Deliver readable Blood source
 
 Use an existing trusted local CLI with Node 24+. Start with `blood-anything plan .` in the selected project and stop after the static assessment unless execution is in scope. If the CLI is missing, report that prerequisite. Do not install tools or change global configuration just because this skill was selected.
 
-When installation is authorized, install only in the selected project. Review the dependency and lockfile changes. This command pins the released CLI source and skips npm lifecycle scripts.
+When installation is authorized, install the current scoped npm release only in the selected project. Skip npm lifecycle scripts and review the dependency and lockfile changes.
 
 ```sh
-npm install --ignore-scripts github:vincentkoc/blood-anything#9bbf34370b029a48d453e1b8d23ea01a8e5e07ec
+npm install --ignore-scripts @vincentkoc/blood-anything
 ./node_modules/.bin/blood-anything plan .
 ```
 
-Use `./node_modules/.bin/blood-anything` for the commands below after a local installation. The package identity and SDK import are `@vincentkoc/blood-anything`. The scoped npm package is published and verified. Do not install the unrelated unscoped registry package. Keep each workspace on its original frontend. For an existing Python SDK workspace use `python3 -m blood_anything` with the `convert` extra.
+After a local installation, use `./node_modules/.bin/blood-anything` for the commands below. The SDK import is `@vincentkoc/blood-anything`. Do not install the unrelated unscoped registry package. Keep each workspace on its original frontend. For an existing Python SDK workspace use `python3 -m blood_anything` with the `convert` extra.
 
-For authorized native work, run `blood-anything doctor --build --language rust --json` with the actual source language. Check for Clang 16+ and Blood 0.0.19. Homebrew bundles Blood with this CLI. For npm, `toolchain info` identifies the matching archive. If compiler installation is authorized, `toolchain install NEW_DIR` checks and extracts it. Use `--archive FILE` for a local copy. When needed, scope the compiler directory to one subprocess, for example `PATH="/path/to/blood-0.0.19:$PATH" ./node_modules/.bin/blood-anything doctor --build --language rust --json`. Leave the shell profile and global PATH unchanged.
+For authorized native work, run `blood-anything doctor --build --language rust --json` with the actual source language. Check for Clang 16+ and Blood 0.0.19 or 0.0.20 with its matching `std-store`. Homebrew bundles Blood with this CLI. For npm, `toolchain info` identifies the pinned archive. If compiler installation is authorized, `toolchain install NEW_DIR` checks and extracts it. Use `--archive FILE` for a local copy. When needed, scope the compiler directory to one subprocess, for example `PATH="/path/to/blood-0.0.19:$PATH" ./node_modules/.bin/blood-anything doctor --build --language rust --json`. Leave the shell profile and global PATH unchanged.
 
 `plan` and `bridge` read source without loading it. Execute only trusted modules, scripts, tests, builds and binaries. The CLI has no sandbox. Keep recordings, gate details and real inputs in a private ignored directory. Never publish them as examples.
 
