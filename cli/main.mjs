@@ -648,9 +648,9 @@ export function render(report) {
           (info.ok
             ? "ok"
             : report.required.includes(name)
-              ? "missing"
+              ? (info.reason ?? "missing")
               : "optional"
-          ).padEnd(10) +
+          ).padEnd(13) +
           name.padEnd(10) +
           (info.version ?? "") +
           " " +
@@ -719,5 +719,9 @@ export async function main(argv) {
   if (json && argv[0] !== "mcp") console.log(JSON.stringify(report));
   else if (report.status === "ERROR") console.error(render(report));
   else console.log(render(report));
-  return { FAIL: 1, ERROR: 2, MISSING: 2, EXHAUSTED: 2 }[report.status] ?? 0;
+  return (
+    { FAIL: 1, ERROR: 2, MISSING: 2, UNSUPPORTED: 2, EXHAUSTED: 2 }[
+      report.status
+    ] ?? 0
+  );
 }

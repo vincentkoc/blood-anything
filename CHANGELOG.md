@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Accept Blood 0.0.21 and 0.0.22 on PATH. Show unsupported versions and the accepted alternatives in `doctor`. The installer and Homebrew still provide 0.0.19.
 - Install the current scoped npm release when following the project skill, with npm lifecycle scripts disabled.
 
 ## 0.1.3 — 2026-12-24

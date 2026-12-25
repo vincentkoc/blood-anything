@@ -47,6 +47,8 @@ test("doctor distinguishes native dependencies from optional runtimes", () => {
   assert.equal(result.status, 2);
   const doc = JSON.parse(result.stdout);
   assert.deepEqual(doc.missing, ["blood", "clang"]);
+  assert.deepEqual(doc.unsupported, []);
+  assert.equal(doc.status, "MISSING");
   assert.equal(doc.checks.node.ok, true);
   assert.equal(doc.checks.python3.ok, false);
   assert.equal(doc.runtimes.rust, "rustc");

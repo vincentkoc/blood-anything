@@ -32,7 +32,9 @@ npm install --ignore-scripts @vincentkoc/blood-anything
 
 After a local installation, use `./node_modules/.bin/blood-anything` for the commands below. The SDK import is `@vincentkoc/blood-anything`. Do not install the unrelated unscoped registry package. Keep each workspace on its original frontend. For an existing Python SDK workspace use `python3 -m blood_anything` with the `convert` extra.
 
-For authorized native work, run `blood-anything doctor --build --language rust --json` with the actual source language. Check for Clang 16+ and Blood 0.0.19 or 0.0.20 with its matching `std-store`. Homebrew bundles Blood with this CLI. For npm, `toolchain info` identifies the pinned archive. If compiler installation is authorized, `toolchain install NEW_DIR` checks and extracts it. Use `--archive FILE` for a local copy. When needed, scope the compiler directory to one subprocess, for example `PATH="/path/to/blood-0.0.19:$PATH" ./node_modules/.bin/blood-anything doctor --build --language rust --json`. Leave the shell profile and global PATH unchanged.
+For authorized native work, run `blood-anything doctor --build --language rust --json` with the actual source language. This CLI accepts Blood 0.0.19, 0.0.20, 0.0.21 or 0.0.22 with its matching `std-store` and Clang 16+. Check the installed CLI’s result before proceeding, as older releases support fewer versions.
+
+Homebrew bundles Blood. For npm, `toolchain info` identifies the pinned archive. If compiler installation is authorized, `toolchain install NEW_DIR` checks and extracts it. Use `--archive FILE` for a local copy. When needed, scope the compiler directory to one subprocess, for example `PATH="/path/to/blood-0.0.19:$PATH" ./node_modules/.bin/blood-anything doctor --build --language rust --json`. Leave the shell profile and global PATH unchanged.
 
 `plan` and `bridge` read source without loading it. Execute only trusted modules, scripts, tests, builds and binaries. The CLI has no sandbox. Keep recordings, gate details and real inputs in a private ignored directory. Never publish them as examples.
 

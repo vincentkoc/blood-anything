@@ -29,10 +29,16 @@ test("all supported hosts select a specific Blood release with a fixed size and 
 test("compiler admission accepts the supported release banners only", () => {
   assert.equal(supportsCompiler("blood 0.0.19"), true);
   assert.equal(supportsCompiler("blood 0.0.20 (#46d1449e)"), true);
+  assert.equal(supportsCompiler("blood 0.0.21"), true);
+  assert.equal(
+    supportsCompiler("blood 0.0.22 (#8172ba85, store vintage #97d9c993)"),
+    true,
+  );
   for (const banner of [
     "blood 0.0.18",
     "blood 0.0.200",
-    "blood 0.0.21",
+    "blood 0.0.23",
+    "blood 0.0.22-rc.1",
     "blood 0.0.20-rc.1",
     "not blood 0.0.20",
   ])

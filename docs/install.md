@@ -52,7 +52,9 @@ Already working in a checkout? Stay at its root. For changes to the CLI itself, 
 
 ## Install a compiler for the Node CLI
 
-The Node CLI accepts Blood [0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19) and [0.0.20](https://github.com/anomalyco/blood/releases/tag/v0.0.20). Use the matching `std-store` and Clang 16+. The built-in installer and Homebrew provision 0.0.19. Install Python 3.11+, Ruby 2.6+, Go 1.19+ or `rustc` 1.63+ only to execute those originals. For Rust, check `rustc --version` first. The compiler must support the original syntax. For example, [Rust 1.65](https://blog.rust-lang.org/2022/11/03/Rust-1.65.0/) introduced `let ... else`. If rustup reports a missing manifest, select a working toolchain with `RUSTUP_TOOLCHAIN`.
+The Node CLI accepts Blood [0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19), [0.0.20](https://github.com/anomalyco/blood/releases/tag/v0.0.20), [0.0.21](https://github.com/anomalyco/blood/releases/tag/v0.0.21) or [0.0.22](https://github.com/anomalyco/blood/releases/tag/v0.0.22) on `PATH`. Use the matching `std-store` and Clang 16+. The built-in installer and Homebrew provision 0.0.19. Each gate receipt records the full banner of the compiler that ran.
+
+Install Python 3.11+, Ruby 2.6+, Go 1.19+ or `rustc` 1.63+ only to execute those originals. For Rust, check `rustc --version` first. The compiler must support the original syntax. For example, [Rust 1.65](https://blog.rust-lang.org/2022/11/03/Rust-1.65.0/) introduced `let ... else`. If rustup reports a missing manifest, select a working toolchain with `RUSTUP_TOOLCHAIN`.
 
 Homebrew includes Blood. Otherwise, if it’s not already available, the next commands download a verified compiler on Apple Silicon macOS or 64-bit ARM or x86 Linux and add it to the current shell. Use a new destination.
 
@@ -160,10 +162,13 @@ The Python implementation remains available for Python applications, profiling a
 
 Run `blood-anything doctor --build --language javascript` using the invocation you chose above. For JavaScript look for both `ok` rows: `source` checks three calls and `native` verifies a build, a test and two calls. Other languages marked `optional` do not block this demo.
 
+In `doctor --json`, a required tool with an unsupported version appears in `unsupported` with the detected banner in `checks`. The command reports `UNSUPPORTED` and exits with 2. Check `missing` as well if more than one tool needs attention.
+
 | Symptom | Next step |
 | --- | --- |
 | `blood-anything` not found | For a global install, check `npm prefix -g` and ensure its `bin` directory is on your `PATH` on macOS or Linux. For a local install use the [project command](#install-in-a-project). |
 | Compiler or standard library missing | Keep `blood` beside `std-store`. Add the containing directory to the current shell’s `PATH` and check Clang 16+ with `clang --version`. |
+| `doctor` reports `unsupported` for Blood | Put one of the listed versions first on `PATH` and rerun `doctor --build`. The native probe stays blocked until both Blood and Clang pass. |
 | `source` fails for a particular language | Check that language’s [runtime and signature](first-port.md#source-languages), then run `doctor --build --language` with its name. |
 | Node reports that `NO_COLOR` is ignored because `FORCE_COLOR` is set | Unset `FORCE_COLOR` and keep only `NO_COLOR=1`, or unset both. The extra stderr warning is observable output and correctly blocks strict replay checks. |
 | Demo directory already exists | Choose a fresh name. A prepared directory contains instructions, not a completed build. Use the existing result for inspection rather than overwriting it. |
