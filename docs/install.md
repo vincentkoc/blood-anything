@@ -133,6 +133,8 @@ Shipping defaults to JavaScript. Choose `--language javascript`, `typescript`, `
 
 Browse the [blood-anything listing](https://www.skills.sh/vincentkoc/blood-anything/blood-anything). From the consumer project, install the skill from this repository. The skills command installs instructions and references. Install the CLI separately with npm or Homebrew.
 
+Install from this repository when the directory preview shows older instructions.
+
 ```sh
 npx skills add vincentkoc/blood-anything --skill blood-anything
 ```
@@ -183,6 +185,8 @@ On 2026-12-23, anonymous consumers installed [v0.1.0](https://github.com/vincent
 The [v0.1.1 developer preview](https://github.com/vincentkoc/blood-anything/releases/tag/v0.1.1) assets were downloaded anonymously and matched their published checksums. A fresh anonymous Git npx installation reported version 0.1.1 and prepared the shipping demo. The [v0.1.1 public Homebrew smoke](https://github.com/vincentkoc/blood-anything/actions/runs/51300322954) verified a fresh Apple Silicon macOS 15 installation, native checks and the exported client.
 
 The [scoped npm 0.1.1 package](https://www.npmjs.com/package/@vincentkoc/blood-anything/v/0.1.1) is published. Its registry integrity and downloaded tarball match the reviewed GitHub artifact. A fresh registry installation passed the native shipping demo. It matched all 103 original/native calls and all 103 exported-client calls, with one native test and two properties passing. The TypeScript 5.9.3 consumer also passed.
+
+The [v0.1.4 developer preview](https://github.com/vincentkoc/blood-anything/releases/tag/v0.1.4) assets were downloaded anonymously and matched their published checksums. A fresh install of its scoped npm archive passed the native shipping demo, the standalone client after the original source was removed, and a strict TypeScript 5.9.3 consumer. Follow the [GitHub release installation instructions](#install-from-a-github-release) when npm is behind.
 
 ## Verify an installation
 
