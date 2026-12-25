@@ -47,13 +47,14 @@ export function requireExecutable(path) {
   }
 }
 
-export function newDirectory(path) {
+export function newDirectory(path, mode = 0o700) {
+  // An export can live under a private workspace. Share only the requested leaf.
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
   ensure(
     !lstatSync(path, { throwIfNoEntry: false }),
     path + " already exists; choose a new directory",
   );
-  mkdirSync(path, { mode: 0o700 });
+  mkdirSync(path, { mode });
 }
 
 export function write(path, data, mode = 0o600) {
@@ -66,8 +67,8 @@ export function write(path, data, mode = 0o600) {
   }
 }
 
-export function save(path, doc) {
-  write(path, JSON.stringify(doc, null, 2) + "\n");
+export function save(path, doc, mode) {
+  write(path, JSON.stringify(doc, null, 2) + "\n", mode);
 }
 
 export function scratch(action) {

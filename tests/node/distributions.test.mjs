@@ -12,6 +12,7 @@ function checkCandidate(change) {
   return scratch((base) => {
     for (const file of [
       "scripts/check_distributions.mjs",
+      "skills/blood-anything/SKILL.md",
       "cli/toolchain/release.mjs",
       "cli/system.mjs",
       "Formula/blood-anything.rb",
@@ -53,8 +54,22 @@ test("candidate metadata can advance while the stable formula remains published"
   assert.equal(checked.status, 0, checked.stderr);
 });
 
-test("distribution checks reject inconsistent metadata and stable pins", async (t) => {
+test("distribution checks reject inconsistent metadata, skill installs and stable pins", async (t) => {
   for (const [name, file, transform] of [
+    [
+      "stale skill revision",
+      "skills/blood-anything/SKILL.md",
+      (text) =>
+        text.replace(
+          "npm install --ignore-scripts @vincentkoc/blood-anything",
+          "npm install --ignore-scripts github:vincentkoc/blood-anything#v0.1.1",
+        ),
+    ],
+    [
+      "skill enables lifecycle scripts",
+      "skills/blood-anything/SKILL.md",
+      (text) => text.replace("npm install --ignore-scripts", "npm install"),
+    ],
     [
       "lock version drift",
       "package-lock.json",

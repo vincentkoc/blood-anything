@@ -70,4 +70,6 @@ blood-anything app replay .ports/shop-app --binary .ports/shipping-release/app
 
 The application check rebuilds the workspace and compares all eight CLI fixtures with the original, including exact output bytes and exit status. Export copies only the passing host executable and its small contract. The executable runs without the sources, recordings, Node or the compiler. The tests in `scripts/smoke_node.mjs` remove the example sources and workspaces in a temporary project before verifying two final calls.
 
+To [share the command with another account](apps.md#share-an-exported-app), export with `umask 022` and copy just `shipping-release` to an accessible location. Keep `.ports` private. Use `umask 077` for an owner-only export.
+
 This checks observed behavior for those cases. No caller is switched and no application is deployed. For servers, see [HTTP contracts](apps.md#local-http).

@@ -2,7 +2,10 @@ import { ensure } from "../system.mjs";
 
 // Names, exact byte counts and SHA-256 values from the v0.0.19 release assets.
 export const version = "0.0.19";
-export const supportedVersions = [version, "0.0.20"];
+export const supportedVersions = [version, "0.0.20", "0.0.21", "0.0.22"];
+export const compilerRequirement =
+  "Blood " +
+  new Intl.ListFormat("en", { type: "disjunction" }).format(supportedVersions);
 
 export function supportsCompiler(banner) {
   return supportedVersions.includes(/^blood (\S+)/.exec(banner)?.[1]);

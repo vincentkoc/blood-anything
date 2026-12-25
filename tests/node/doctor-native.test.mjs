@@ -7,6 +7,44 @@ import { project } from "./fixture.mjs";
 import { root } from "../../cli/system.mjs";
 import { doctor } from "../../cli/doctor.mjs";
 
+test("doctor and convert distinguish an unsupported compiler from a missing one", (t) => {
+  const { base, src, dir } = project(t);
+  for (const [name, banner] of [
+    ["blood", "blood 0.0.23"],
+    ["clang", "clang version 18.0"],
+  ]) {
+    writeFileSync(join(base, name), `#!/bin/sh\necho '${banner}'\n`, {
+      mode: 0o755,
+    });
+  }
+  function rejected(...args) {
+    const result = spawnSync(
+      process.execPath,
+      [join(root, "bin/blood-anything.mjs"), ...args],
+      { cwd: base, env: { ...process.env, PATH: base }, encoding: "utf8" },
+    );
+    assert.equal(result.status, 2, result.stderr);
+    return result.stdout;
+  }
+  const args = ["doctor", "--build", "--language", "typescript"];
+  const doc = JSON.parse(rejected(...args, "--json"));
+  assert.equal(doc.status, "UNSUPPORTED");
+  assert.deepEqual(doc.unsupported, ["blood"]);
+  assert.deepEqual(doc.missing, []);
+  assert.equal(doc.checks.blood.version, "blood 0.0.23");
+  assert.equal(doc.checks.native.reason, "blocked");
+  const output = rejected(...args);
+  assert.match(output, /^unsupported\s+blood\s+blood 0\.0\.23/m);
+  assert.match(output, /^blocked\s+native/m);
+  const conversion = JSON.parse(rejected("convert", src, "fee", dir, "--json"));
+  assert.match(conversion.error, /found blood 0\.0\.23/);
+  for (const version of ["0.0.19", "0.0.20", "0.0.21", "0.0.22"]) {
+    assert.ok(doc.checks.blood.remedy.includes(version));
+    assert.ok(output.includes(version));
+    assert.ok(conversion.error.includes(version));
+  }
+});
+
 test("require only the chosen runtime and prove the native compiler, tests and runner actually work", () => {
   const report = doctor([], { build: true, language: "rust" });
   assert.equal(report.status, "OK", JSON.stringify(report.missing));

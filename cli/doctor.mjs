@@ -5,13 +5,17 @@ import { observe } from "./observe.mjs";
 import { pricing } from "./demo-files.mjs";
 import { compilePort, replay } from "./native.mjs";
 import { compilerEnv } from "./toolchain/environment.mjs";
-import { supportsCompiler } from "./toolchain/release.mjs";
+import {
+  compilerRequirement,
+  supportsCompiler,
+  version as pinnedVersion,
+} from "./toolchain/release.mjs";
 import { run, version, scratch, ensure, root } from "./system.mjs";
 
 const tools = {
   blood: [
     "--version",
-    "Install Blood 0.0.19 with blood-anything toolchain install NEW_DIR. Keep its std-store beside the executable.",
+    `Use ${compilerRequirement} on PATH. Install Blood ${pinnedVersion} with blood-anything toolchain install NEW_DIR. Keep its std-store beside the executable.`,
   ],
   clang: ["--version", "Install Clang 16 or later for the build host."],
   python3: ["--version", "Python sources need Python 3.11 or later."],
@@ -38,7 +42,9 @@ function check(name, flag, remedy) {
       rustc: major > 1 || (major === 1 && minor >= 63),
       go: major > 1 || (major === 1 && minor >= 19),
     }[name];
-    return { version: banner, ok: valid, ...(valid ? {} : { remedy }) };
+    return valid
+      ? { version: banner, ok: true }
+      : { version: banner, ok: false, reason: "unsupported", remedy };
   } catch {
     return { ok: false, remedy };
   }
@@ -149,14 +155,23 @@ export function doctor(_, flags = {}) {
         ? nativeProbe()
         : {
             ok: false,
+            reason: "blocked",
             remedy:
-              "Resolve the missing compiler or Clang before probing native execution.",
+              "Resolve the Blood and Clang checks before probing native execution.",
           };
   }
   const cpu = compilerEnv().BLOOD_CPU;
-  const missing = required.filter((name) => !checks[name].ok);
+  const failed = required.filter((name) => !checks[name].ok);
+  const unsupported = failed.filter(
+    (name) => checks[name].reason === "unsupported",
+  );
+  const missing = failed.filter((name) => !checks[name].reason);
   return {
-    status: missing.length ? "MISSING" : "OK",
+    status: unsupported.length
+      ? "UNSUPPORTED"
+      : failed.length
+        ? "MISSING"
+        : "OK",
     schema: 1,
     version,
     platform: process.platform,
@@ -164,6 +179,7 @@ export function doctor(_, flags = {}) {
     checks,
     required,
     missing,
+    unsupported,
     runtimes,
     cpu: cpu === "generic" ? "generic" : cpu ? "custom" : "default",
   };
