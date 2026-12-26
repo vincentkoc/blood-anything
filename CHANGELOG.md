@@ -2,6 +2,7 @@
 
 ## 0.1.4 — 2026-12-25
 
+- Published [scoped npm 0.1.4](https://www.npmjs.com/package/@vincentkoc/blood-anything/v/0.1.4) on 2026-12-26 and verified archive integrity, native and standalone clients, and strict TypeScript bindings.
 - Publish checksum-verified source and scoped npm archives on GitHub. Verify a fresh archive install with the native shipping demo, standalone client and strict TypeScript consumer.
 - Point the stable Homebrew formula and public installation check at the checksum-verified v0.1.4 source release.
 - Let another account run an exported app after a mode-preserving copy. Respect the caller’s umask and keep recordings and gate evidence private.
