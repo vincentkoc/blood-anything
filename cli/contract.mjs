@@ -8,9 +8,19 @@ export const maximum = 2147483647;
 const aliases = new Map();
 for (const [name, keys] of Object.entries({
   bool: ["bool", "boolean"],
-  i64: ["i64", "int", "int32", "int64", "number"],
-  f64: ["f64"],
-  str: ["str", "string"],
+  i64: [
+    "i64",
+    "int",
+    "int32",
+    "int64",
+    "number",
+    "int32_t",
+    "int64_t",
+    "long",
+    "long long",
+  ],
+  f64: ["f64", "double"],
+  str: ["str", "string", "const char *", "const char*"],
   "Vec<i64>": ["Vec<i64>", "list[int]", "[]int", "number[]"],
   "Vec<str>": ["Vec<str>", "list[str]", "[]string", "string[]"],
   "Vec<bool>": ["Vec<bool>", "list[bool]", "[]bool", "boolean[]"],

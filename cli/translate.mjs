@@ -47,6 +47,7 @@ const methods = {
     Contains: "contains",
     ReplaceAll: "replace",
   },
+  c: {},
 };
 
 function only(node) {
@@ -143,7 +144,10 @@ class Emitter {
             left.text,
             right.text,
           ]);
-        if (["rust", "go"].includes(this.lang) || (js(this.lang) && op === "%"))
+        if (
+          ["rust", "go", "c"].includes(this.lang) ||
+          (js(this.lang) && op === "%")
+        )
           return int(join(op));
         reject(node, "fractional division");
       }
@@ -153,7 +157,7 @@ class Emitter {
 
   length(node, receiver) {
     if (receiver.type !== "str") reject(node, "expected a string");
-    if (["go", "rust"].includes(this.lang))
+    if (["go", "rust", "c"].includes(this.lang))
       return int(receiver.text + ".len().to_i64()");
     return this.helper(js(this.lang) ? "utf16_units" : "code_points", [
       receiver.text,
@@ -305,9 +309,12 @@ class Emitter {
       kinds === "str"
     )
       return this.length(node, args[0]);
+    if (target === "strlen" && this.lang === "c" && kinds === "str")
+      return this.length(node, args[0]);
     if (
       this.lang === "python" ||
       this.lang === "go" ||
+      this.lang === "c" ||
       (js(this.lang) && fn?.type === "member_expression")
     ) {
       if (["min", "max"].includes(target) && kinds === "i64,i64")
@@ -363,6 +370,7 @@ class Emitter {
       }
       case "integer":
       case "number":
+      case "number_literal":
       case "integer_literal":
       case "int_literal":
         return int(String(numberValue(node)));
@@ -448,7 +456,7 @@ class Emitter {
       case "conditional":
       case "ternary_expression": {
         const [yes, test, no] =
-          node.type === "conditional_expression"
+          node.type === "conditional_expression" && this.lang === "python"
             ? kids(node)
             : ["consequence", "condition", "alternative"].map((k) =>
                 required(node, k),
@@ -487,6 +495,7 @@ class Emitter {
     if (
       [
         "block",
+        "compound_statement",
         "statement_list",
         "statement_block",
         "body_statement",
@@ -704,11 +713,11 @@ class Emitter {
         this.loopDepth--;
       }
     }
-    // JS/TS: for (let i = start; cond; update) { }
-    if (js(this.lang)) {
+    // JS/TS/C: for (init; cond; update) { }
+    if (js(this.lang) || this.lang === "c") {
       const init = field(stmt, "initializer");
       const condNode = field(stmt, "condition");
-      const update = field(stmt, "increment");
+      const update = field(stmt, "update") ?? field(stmt, "increment");
       const body = required(stmt, "body");
       if (!init || !condNode || !update)
         reject(stmt, "expected init, condition and update");
@@ -794,9 +803,12 @@ class Emitter {
           indent + "}",
         ];
       }
-    } else if (stmt.type === "lexical_declaration") {
-      const binding = only(stmt);
-      name = required(binding, "name");
+    } else if (
+      stmt.type === "lexical_declaration" ||
+      stmt.type === "declaration"
+    ) {
+      const binding = field(stmt, "declarator") ?? only(stmt);
+      name = field(binding, "declarator") ?? required(binding, "name");
       rhs = required(binding, "value");
     } else {
       name = required(stmt, "left");
@@ -831,6 +843,7 @@ class Emitter {
       if (
         [
           "lexical_declaration",
+          "declaration",
           "short_var_declaration",
           "assignment",
           "let_declaration",

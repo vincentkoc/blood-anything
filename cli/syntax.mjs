@@ -17,6 +17,7 @@ const extensions = new Map(
     ".rb": "ruby",
     ".go": "go",
     ".rs": "rust",
+    ".c": "c",
   }),
 );
 const ignore = new Set([
@@ -73,17 +74,18 @@ async function makeParser(language) {
     },
   );
   const { Parser, Language } = await loading;
-  if (!grammars.has(language)) {
+  const grammarName = language === "c" ? "cpp" : language;
+  if (!grammars.has(grammarName)) {
     grammars.set(
-      language,
+      grammarName,
       Language.load(
         require.resolve(
-          "@vscode/tree-sitter-wasm/wasm/tree-sitter-" + language + ".wasm",
+          "@vscode/tree-sitter-wasm/wasm/tree-sitter-" + grammarName + ".wasm",
         ),
       ),
     );
   }
-  const grammar = await grammars.get(language);
+  const grammar = await grammars.get(grammarName);
   const parser = new Parser();
   parser.setLanguage(grammar);
   return parser;
@@ -175,6 +177,21 @@ function argumentsOf(node) {
       case "parameter_declaration": {
         const names = p.childrenForFieldName("name");
         if (names.length) return names.map((n) => ({ name: n.text, type }));
+        const decl = field(p, "declarator");
+        if (decl?.type === "identifier" && type) {
+          return [{ name: decl.text, type }];
+        }
+        if (decl?.type === "pointer_declarator") {
+          const inner = field(decl, "declarator");
+          if (inner?.type === "identifier" && type) {
+            return [
+              {
+                name: inner.text,
+                type: p.text.slice(0, p.text.lastIndexOf(inner.text)).trim(),
+              },
+            ];
+          }
+        }
         break;
       }
     }
@@ -222,6 +239,19 @@ function* declarations(root, language, local) {
       const inner = field(node, "definition");
       if (inner?.type === "function_definition")
         yield [field(inner, "name"), inner, "decorated"];
+    } else if (language === "c" && node.type === "function_definition") {
+      let decl = field(node, "declarator");
+      while (decl?.type === "pointer_declarator")
+        decl = field(decl, "declarator");
+      if (decl?.type === "function_declarator") {
+        const nameNode = field(decl, "declarator");
+        if (nameNode?.type === "identifier")
+          yield [
+            nameNode,
+            node,
+            nameNode.text === "main" ? "entry point" : undefined,
+          ];
+      }
     } else if (
       ["function_declaration", "method", "function_definition"].includes(
         node.type,
@@ -269,7 +299,19 @@ function collect({ root, language }, local) {
   return Array.from(
     declarations(root, language, local),
     ([id, node, special]) => {
-      const params = argumentsOf(node);
+      const cDecl =
+        language === "c"
+          ? (() => {
+              let d = field(node, "declarator");
+              let ptr = false;
+              while (d?.type === "pointer_declarator") {
+                ptr = true;
+                d = field(d, "declarator");
+              }
+              return { fn: d, ptr };
+            })()
+          : null;
+      const params = argumentsOf(cDecl?.fn ?? node);
       const body = field(node, "body");
       const risks = [];
       if (special) risks.push(special);
@@ -322,9 +364,14 @@ function collect({ root, language }, local) {
         body,
         line: line(node),
         risks,
-        result: resultAnnotation(
-          field(node, "return_type") ?? field(node, "result"),
-        ),
+        result:
+          language === "c"
+            ? cDecl?.ptr
+              ? "const char *"
+              : field(node, "type")?.text?.trim()
+            : resultAnnotation(
+                field(node, "return_type") ?? field(node, "result"),
+              ),
       };
     },
   );
