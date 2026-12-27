@@ -1054,6 +1054,9 @@ class Emitter {
 }
 
 export function translate(parsed, fn, contract, options = {}) {
+  if (parsed.language === "bash") {
+    reject(fn.node, "Bash functions require a reviewed Blood port");
+  }
   const emitter = new Emitter(parsed, options);
   const symbol = options.symbolName ?? "port";
   const emitted = emitter.function(fn, contract, symbol);

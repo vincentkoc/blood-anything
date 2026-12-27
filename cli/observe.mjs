@@ -2,6 +2,7 @@ import { checkWorkload } from "./workload/runtime.mjs";
 import { nodeWorkload } from "./workload/node.mjs";
 import { rustDriver } from "./rust/driver.mjs";
 import { cDriver } from "./c/driver.mjs";
+import { bashDriver } from "./bash/driver.mjs";
 import { randomBytes } from "node:crypto";
 import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -33,7 +34,9 @@ export function runtimeVersion(lang) {
         ? "go"
         : lang === "c"
           ? "clang"
-          : programs[lang]?.[0];
+          : lang === "bash"
+            ? "bash"
+            : programs[lang]?.[0];
   ensure(cmd, "unsupported language");
   return run(cmd, [lang === "go" ? "version" : "--version"], { timeout: 10000 })
     .toString()
@@ -103,6 +106,7 @@ export function withObserver(source, name, shape, range, consume) {
     return scratch((dir) => use(rustDriver(path, name, shape, dir)));
   if (lang === "c")
     return scratch((dir) => use(cDriver(path, name, shape, dir)));
+  if (lang === "bash") return use(bashDriver(path, name, shape));
   if (lang === "go")
     return scratch((dir) => {
       const exe = goBinary(path, name, dir);

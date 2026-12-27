@@ -18,6 +18,8 @@ const extensions = new Map(
     ".go": "go",
     ".rs": "rust",
     ".c": "c",
+    ".sh": "bash",
+    ".bash": "bash",
   }),
 );
 const ignore = new Set([
@@ -311,8 +313,19 @@ function collect({ root, language }, local) {
               return { fn: d, ptr };
             })()
           : null;
-      const params = argumentsOf(cDecl?.fn ?? node);
       const body = field(node, "body");
+      let params = argumentsOf(cDecl?.fn ?? node);
+      if (language === "bash" && body) {
+        let maxArg = 0;
+        for (const m of body.text.matchAll(
+          /\$(?:\{([1-9][0-9]*)|([1-9][0-9]*))/g,
+        )) {
+          maxArg = Math.max(maxArg, Number(m[1] ?? m[2]));
+        }
+        params = Array.from({ length: maxArg }, (_, i) => ({
+          name: "$" + (i + 1),
+        }));
+      }
       const risks = [];
       if (special) risks.push(special);
       if (external) risks.push("Rust requires standalone source");
