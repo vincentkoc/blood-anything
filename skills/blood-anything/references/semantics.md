@@ -12,6 +12,8 @@
 | Ruby 2.6+ | Top-level method with required positional arguments | Implicit return, truthiness of zero and empty strings, floor division, mutable strings |
 | Go 1.19+ | Single self-contained file, named function, one scalar result | `len(s)` counts UTF-8 bytes. Signed division truncates toward zero. Preserve int32 overflow rules where relevant |
 | Rust 2021 | Standalone `pub fn` with `rustc` 1.63+ on the Node CLI | Check `.len()` in bytes, `.chars().count()` in Unicode scalars, truncating division, ordered patterns and overflow. No Cargo resolution |
+| C (C11) | Standalone function compiled with Clang 16+ | Check integer widths/overflow, signed division toward zero and pointer/array boundaries. No libc effects in pure ports |
+| Bash | Standalone function executed via `bash` | Quote expansions, watch exit status vs stdout, word splitting and locale-dependent behavior |
 
 For Rust, inspect private helpers as well as the public function. Inputs can use `i32`, `i64`, `bool`, `String` or `&str`. A result may also use `usize`. Keep integers in the signed 32-bit wire range. The observer enables overflow checks. Review the actual build profile. Exercise both endpoints and neighbors for each range arm, each literal alternative and the wildcard. A panic stops verification. Never suppress it to accept a port.
 
@@ -31,7 +33,23 @@ pub fn port(subtotal: i64, member: bool) -> i64 {
 }
 ```
 
-Use explicit booleans for conditions. Preserve short-circuit order. Blood arguments are borrowed by default. A branch that returns the incoming string can use `s.clone()`. Concatenate owned strings with `std.text.join([prefix.clone(), s.clone()], "")`. Use `$$` for a literal dollar in a Blood string. Test quotes, newlines, a combining mark and a supplementary character. For `"a🙂"` the expected length is 2 code points, 3 UTF-16 units or 5 bytes.
+Use explicit booleans for conditions. Preserve short-circuit order. Blood arguments are borrowed by default. A branch that returns the incoming string can use `s.clone()`. Append to a mutable owned string with `s.push(t)` (zero temporary `Vec`); use `std.text.join([a, b], "")` only in immutable expression position. Use `$$` for a literal dollar in a Blood string and `"${u.age}"` (not `"$u.age"`) for interpolated expressions. Test quotes, newlines, a combining mark and a supplementary character. For `"a🙂"` the expected length is 2 code points, 3 UTF-16 units or 5 bytes.
+
+When editing or reviewing Blood code, follow the upstream compiler idioms (`blood guide std`, `blood map --sig 'std.text.*'`, `blood show --docs SYM`):
+
+| Write | Not | Why |
+| --- | --- | --- |
+| `let x = 0`; `x += 1` | `let mut x = 0` | Bindings are mutable without `mut` |
+| `s.push(t)` | `std.text.join([s.clone(), t], "")` in loops, `s + t` | In-place append avoids per-iteration `Vec` + clone |
+| `s.len()`, `v.len()`, `m.len()` | `.len` field access | Length is a method (`s.len()` is UTF-8 bytes) |
+| `.Some(x)`, `.None`, `.Ok(x)`, `.Err(e)` | `Option.Some { value: x }` | Short variant literals; prefer `if x is .Some(v)` / `let .Some(v) = x else { return }` |
+| `get_view` / `get_cloned` | `v[i]` when index may be out of bounds | `[i]` traps; `get` fails |
+| `pub fn main() -> u8` | `std.os.exit(1)` | Exit status via return avoids `Libc`/FFI (in apps) |
+| `std.sys.Stdio.write_out(s)?` / `eprintln(s)` | `std.os.print` / `std.os.eprint` | Uses `Host` instead of `Libc` (in apps) |
+| `std.os.args()[0]` | `std.os.args()[1]` | Index `0` is the first CLI argument, not argv0 |
+| `//` and `///` comments | `/* ... */` | Block comments are refused by Blood |
+| `std.SecureMap` for untrusted keys | `Map` / `Set` / `OrderedMap` | Standard maps are unseeded (not HashDoS-safe) |
+| omit `dbg(...)` in pure ports | `dbg(expr)` | Writes stderr without `Stdio`; rejected by `checkCode` |
 
 Blood integer division truncates toward zero. For a Python or Ruby floor quotient with a known nonzero divisor, adjust a nonzero remainder whose sign differs from the divisor.
 
