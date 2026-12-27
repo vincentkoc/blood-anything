@@ -105,9 +105,18 @@ jobs:
           cd "$consumer"
           "$prefix/bin/blood-anything" doctor --build --language javascript --json > doctor.json
           jq -e '.status == "OK" and .checks.native.tests == 1 and .checks.native.matched == 2 and .checks.source.matched == 3' doctor.json
-          "$prefix/bin/blood-anything" demo shipping --json > demo.json
-          jq -e '.status == "PASS" and .matched == 103 and .consumer_matches == 103 and .tests == 1 and .properties == 2' demo.json
-          client_result=$("$(brew --prefix node)/bin/node" shipping/check.mjs)
-          printf '%s\n' "$client_result"
-          test "$client_result" = "Shipping boundary verified."
+          "$prefix/bin/blood-anything" convert \
+            "$prefix/libexec/examples/pricing.mjs" shipping work \
+            --cases "$prefix/libexec/examples/cases.json" \
+            --tests "$prefix/libexec/examples/port_tests.blood" \
+            --props "$prefix/libexec/examples/properties.json" \
+            --seed 42 --json > convert.json
+          jq -e '.status == "PASS" and .matched == 103 and .native_test_count == 1' convert.json
+          "$prefix/bin/blood-anything" app convert \
+            "$prefix/libexec/examples/shop/entry.mjs" shop-out \
+            --name checkout \
+            --cases "$prefix/libexec/examples/shop/commands.json" \
+            --json > shop.json
+          jq -e '.status == "PASS" and .matched == 8 and .total == 8' shop.json
+          test "$(shop-out/bin/checkout '🙂🙂🙂🙂')" = "0"
           test "$(git -C "$tap_path" rev-parse HEAD)" = "$EXPECTED_TAP_SHA"
