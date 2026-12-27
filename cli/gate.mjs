@@ -55,7 +55,7 @@ export async function planProbes(target, options) {
   );
   return includeRegressions(
     target,
-    probes(target.rows, options, info.hints, target.int_range),
+    probes(target.rows, options, info.hints, target.int_range, [], target),
   );
 }
 

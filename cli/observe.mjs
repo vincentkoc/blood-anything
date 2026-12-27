@@ -56,10 +56,14 @@ function goBinary(source, name, dir) {
   return join(dir, "observe");
 }
 
-function jsonBatch(path, name, lang, rows, goPath) {
+function jsonBatch(path, name, lang, rows, goPath, resultType = null) {
   const token = randomBytes(16).toString("hex");
   const [exe, args] = goPath ? [goPath, []] : programs[lang];
-  const payload = goPath ? { token, rows } : [path, name, rows, token];
+  const payload = goPath
+    ? { token, rows }
+    : js(lang)
+      ? [path, name, rows, token, resultType]
+      : [path, name, rows, token];
   const raw = run(exe, args, {
     cwd: dirname(path),
     input: JSON.stringify(payload),
@@ -96,7 +100,9 @@ export function withObserver(source, name, shape, range, consume) {
       return use((rows) => jsonBatch(path, name, lang, rows, exe));
     });
   ensure(programs[lang], "unsupported language");
-  return use((rows) => jsonBatch(path, name, lang, rows));
+  return use((rows) =>
+    jsonBatch(path, name, lang, rows, undefined, shape?.result),
+  );
 }
 
 export function observe(source, name, rows, shape, range) {

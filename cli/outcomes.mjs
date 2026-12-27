@@ -24,7 +24,16 @@ export function unpack(value, type) {
 function primitive(text, type) {
   if (type === "i64" && !/^-?(?:0|[1-9][0-9]*)$/.test(text))
     throw new TypeError("expected integral native output");
-  return JSON.parse(text);
+  const parsed = JSON.parse(text);
+  if (type === "f64") {
+    if (typeof parsed !== "number" || !Number.isFinite(parsed))
+      throw new TypeError("expected finite float native output");
+  }
+  const vec = /^Vec<(i64|bool|str)>$/.exec(type);
+  if (vec && !Array.isArray(parsed)) {
+    throw new TypeError("expected array native output for " + type);
+  }
+  return parsed;
 }
 
 // Parse the tag before the payload so duplicate keys and rounded integer literals cannot pass.

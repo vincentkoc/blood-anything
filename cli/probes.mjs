@@ -53,7 +53,7 @@ function shuffled(values, rnd) {
 }
 
 export function domainSize(types, range) {
-  if (types.includes("str")) return null;
+  if (types.some((t) => t !== "bool" && t !== "i64")) return null;
   const [lo, hi] = limits(range, types);
   let size = 1;
   for (const t of types) {
@@ -123,6 +123,19 @@ function* nearby(rows, types, hints, rnd, lo, hi, count) {
         } else if (types[j] === "i64") {
           if (value - d >= lo) yield row.with(j, value - d);
           if (value + d <= hi) yield row.with(j, value + d);
+        } else if (types[j] === "f64") {
+          yield row.with(j, value + d * 0.5);
+          yield row.with(j, value - d * 0.5);
+        } else if (types[j].startsWith("Vec<")) {
+          const elem = types[j].slice(4, -1);
+          const item =
+            elem === "bool"
+              ? Boolean(rnd(2))
+              : elem === "i64"
+                ? rnd(Math.min(100, hi - lo + 1)) + lo
+                : chars[rnd(chars.length)];
+          yield row.with(j, [...value, item]);
+          if (value.length) yield row.with(j, value.slice(0, -1));
         } else {
           const text = Array.from(value);
           const pos = rnd(text.length + 1);
@@ -163,7 +176,19 @@ function* fresh(types, rnd, lo, hi, count, size) {
   );
   const pools = types.map((t) =>
     shuffled(
-      t === "i64" ? integers : t === "bool" ? [false, true] : edges,
+      t === "i64"
+        ? integers
+        : t === "bool"
+          ? [false, true]
+          : t === "f64"
+            ? [0, 0.5, -0.5, 1, -1, 1.5, 2.25, 100.5]
+            : t === "Vec<i64>"
+              ? [[], [0], [1, -1], [1, 2, 3]]
+              : t === "Vec<str>"
+                ? [[], [""], ["a"], ["a", "🙂"]]
+                : t === "Vec<bool>"
+                  ? [[], [false], [true, false]]
+                  : edges,
       rnd,
     ),
   );
@@ -172,6 +197,13 @@ function* fresh(types, rnd, lo, hi, count, size) {
       if (n < pools[j].length) return pools[j][n];
       if (t === "bool") return Boolean(rnd(2));
       if (t === "i64") return rnd(hi - lo + 1) + lo;
+      if (t === "f64") return (rnd(2001) - 1000) / 4;
+      if (t === "Vec<i64>")
+        return Array.from({ length: rnd(6) }, () => rnd(201) - 100);
+      if (t === "Vec<bool>")
+        return Array.from({ length: rnd(6) }, () => Boolean(rnd(2)));
+      if (t === "Vec<str>")
+        return Array.from({ length: rnd(5) }, () => chars[rnd(chars.length)]);
       return Array.from(
         { length: 1 + rnd(24) },
         () => chars[rnd(chars.length)],
@@ -180,9 +212,16 @@ function* fresh(types, rnd, lo, hi, count, size) {
   }
 }
 
-export function probes(rows, options, hints = [], range = null, excluded = []) {
+export function probes(
+  rows,
+  options,
+  hints = [],
+  range = null,
+  excluded = [],
+  contract = null,
+) {
   const { seed, count } = settings(options);
-  const types = inputs(rows, null, range);
+  const types = inputs(rows, contract, range);
   const [lo, hi] = limits(range, types);
   const size = domainSize(types, range);
   const rnd = random(seed);

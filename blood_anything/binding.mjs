@@ -29,6 +29,14 @@ function validate(value, kind, range, input) {
       (!input || !value.includes("\0"))) return;
   if (kind === "i64" && Number.isInteger(value) && !Object.is(value, -0) &&
       value >= range[0] && value <= range[1]) return;
+  if (kind === "f64" && typeof value === "number" && Number.isFinite(value) &&
+      !Object.is(value, -0)) return;
+  const vec = /^Vec<(i64|bool|str)>$/.exec(kind);
+  if (vec && Array.isArray(value)) {
+    const elem = vec[1];
+    for (const item of value) validate(item, elem, range, input);
+    return;
+  }
   throw new TypeError("value outside the recorded " + kind + " contract");
 }
 

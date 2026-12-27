@@ -37,16 +37,25 @@ export const objectHash = (doc) => digest(JSON.stringify(doc));
 export const readUtf8 = (path) =>
   new TextDecoder("utf-8", { fatal: true }).decode(readFileSync(path));
 
-export function readRows(path) {
+export function readRows(path, contract = null) {
+  const allowFloats = Boolean(contract?.types?.some((t) => t === "f64"));
   const rows = JSON.parse(readUtf8(path), (_, value, ctx) => {
-    if (typeof value === "number")
-      ensure(
-        /^-?(?:0|[1-9][0-9]*)$/.test(ctx.source),
-        "case data requires decimal integers without fractions",
-      );
+    if (typeof value === "number") {
+      if (allowFloats) {
+        ensure(
+          Number.isFinite(value) && !Object.is(value, -0),
+          "case data requires finite numbers without negative zero",
+        );
+      } else {
+        ensure(
+          /^-?(?:0|[1-9][0-9]*)$/.test(ctx.source),
+          "case data requires decimal integers without fractions",
+        );
+      }
+    }
     return value;
   });
-  inputs(rows);
+  inputs(rows, contract);
   return rows;
 }
 
@@ -154,7 +163,7 @@ export async function prepare(
     snapshot.files[relative(dirname(source), source)] === read.sha256,
     "source changed while planning",
   );
-  let rows = flags.cases ? readRows(flags.cases) : null;
+  let rows = flags.cases ? readRows(flags.cases, read.shape) : null;
   let trace;
   if (flags["from-tests"]) {
     trace = await capture(flags["from-tests"], source, name);
@@ -288,7 +297,7 @@ export async function record(dir, trace) {
       bridgeHash = fileHash(bridge);
     if (typeof trace === "string")
       trace = await capture(trace, source, meta.function);
-    const rows = trace?.rows ?? readRows(file);
+    const rows = trace?.rows ?? readRows(file, meta);
     const runtime = runtimeVersion(meta.language);
     const expected = observe(source, meta.function, rows, meta, meta.int_range);
     if (trace)
@@ -324,7 +333,7 @@ export async function record(dir, trace) {
     );
     if (trace) save(file, rows);
     ensure(
-      isDeepStrictEqual(rows, readRows(file)),
+      isDeepStrictEqual(rows, readRows(file, meta)),
       "cases changed during recording",
     );
     storeRecording(dir, doc);
@@ -372,7 +381,7 @@ export function recording(dir) {
       isDeepStrictEqual(meta[key], value),
       "recording differs from bridge",
     );
-  const rows = readRows(join(dir, "cases.json"));
+  const rows = readRows(join(dir, "cases.json"), meta);
   inputs(rows, meta, meta.int_range);
   ensure(
     rows.length === baseline.recorded &&

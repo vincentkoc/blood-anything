@@ -9,7 +9,11 @@ const aliases = new Map();
 for (const [name, keys] of Object.entries({
   bool: ["bool", "boolean"],
   i64: ["i64", "int", "int32", "int64", "number"],
+  f64: ["f64"],
   str: ["str", "string"],
+  "Vec<i64>": ["Vec<i64>", "list[int]", "[]int", "number[]"],
+  "Vec<str>": ["Vec<str>", "list[str]", "[]string", "string[]"],
+  "Vec<bool>": ["Vec<bool>", "list[bool]", "[]bool", "boolean[]"],
 })) {
   for (const key of keys) aliases.set(key, name);
 }
@@ -146,6 +150,26 @@ export function scalar(value, input = true) {
   );
 }
 
+export function matchesType(value, type, input = true) {
+  if (type === "f64")
+    return (
+      typeof value === "number" &&
+      Number.isFinite(value) &&
+      !Object.is(value, -0)
+    );
+  const vec = /^Vec<(i64|bool|str)>$/.exec(type);
+  if (vec) {
+    if (!Array.isArray(value)) return false;
+    const elem = vec[1];
+    return value.every((item) => matchesType(item, elem, input));
+  }
+  try {
+    return scalar(value, input) === type;
+  } catch {
+    return false;
+  }
+}
+
 export function inputs(rows, contract, range) {
   ensure(
     Array.isArray(rows) && rows.length > 0,
@@ -162,10 +186,10 @@ export function inputs(rows, contract, range) {
     ensure(row.length === types.length, "case " + i + ": wrong arity");
     for (const [j, v] of row.entries()) {
       ensure(
-        scalar(v) === types[j],
+        matchesType(v, types[j], true),
         "case " + i + ", argument " + j + ": expected " + types[j],
       );
-      if (typeof v === "number")
+      if (types[j] === "i64")
         ensure(
           v >= lo && v <= hi,
           "input outside recorded integer range [" + lo + ", " + hi + "]",
@@ -186,7 +210,7 @@ export function results(values, size, expected) {
     const payload = unpack(value, kind);
     if (payload)
       ensure(
-        scalar(payload.value, false) === payload.type,
+        matchesType(payload.value, payload.type, false),
         "result type differs from " + kind,
       );
   }
@@ -209,6 +233,10 @@ export function samples({ types }, range) {
   const options = {
     bool: [false, true],
     str: ["", "a", "猫", "a b", "<&>", "a🙂", "e\u0301"],
+    f64: [0, 1, -1, 0.5, 1.25],
+    "Vec<i64>": [[], [0], [1, -1, 10]],
+    "Vec<str>": [[], [""], ["a", "a🙂"]],
+    "Vec<bool>": [[], [false], [true, false]],
     i64: [
       ...new Set(
         [0, 1, -1, 10, ...(range ? [lo, hi] : [])].filter(
