@@ -10,11 +10,81 @@ import {
 import { ensure } from "../system.mjs";
 
 class EntryEmitter {
-  constructor(parsed, imports, appName, compileUnit) {
+  constructor(parsed, { locals, builtins }, appName, compileUnit) {
     this.parsed = parsed;
-    this.imports = imports;
+    this.imports = locals;
+    this.builtins = builtins;
     this.appName = appName;
     this.compileUnit = compileUnit;
+    this.needs = new Set(["std.sys.Stdio"]);
+    this.fails = new Set(["std.sys.IoError"]);
+  }
+
+  emitEnv(name, fallback, nonEmpty = false) {
+    if (fallback.type !== "string")
+      reject(fallback, "expected a string fallback");
+    const value = literal(stringValue(fallback, this.parsed.language));
+    // JS || also falls back on the empty string, unlike ?? and Python.
+    const lookup = nonEmpty ? "var_non_empty" : "var";
+    this.needs.add("std.sys.Env");
+    return {
+      text: `(std.sys.Env.${lookup}(${literal(name)}) ?? ${value})`,
+      type: "str",
+    };
+  }
+
+  isFsCall(fn, method, env) {
+    const binding = fn.text === method ? method : "fs";
+    return (
+      (fn.text === method || fn.text === "fs." + method) &&
+      this.builtins.has(binding) &&
+      !env.has(binding)
+    );
+  }
+
+  pathlibPath(fn, method, env) {
+    const obj = field(fn, "object");
+    if (
+      field(fn, "attribute")?.text !== method ||
+      obj?.type !== "call" ||
+      field(obj, "function")?.text !== "Path" ||
+      !this.builtins.has("Path") ||
+      this.imports.has("Path") ||
+      env.has("Path")
+    )
+      return null;
+    const args = kids(field(obj, "arguments"));
+    if (args.length !== 1) reject(obj, "expected Path with one argument");
+    return args[0];
+  }
+
+  emitString(node, env, entryDeps, helperDeps) {
+    const value =
+      this.parsed.language === "python"
+        ? this.emitPythonExpr(node, env, this.imports, entryDeps, helperDeps)
+        : this.emitEntryExpr(node, env, this.imports, entryDeps, helperDeps);
+    if (value.type !== "str") reject(node, "expected a string expression");
+    return value.text;
+  }
+
+  emitParseInt(arg) {
+    this.fails.add("std.Malformed");
+    this.fails.add("std.Overflow");
+    return { text: `std.num.parse_i64(${arg.text})?`, type: "i64" };
+  }
+
+  emitRead(path, env, entryDeps, helperDeps) {
+    const text = this.emitString(path, env, entryDeps, helperDeps);
+    this.needs.add("std.sys.Fs");
+    this.fails.add("std.Malformed");
+    return { text: `std.sys.Fs.read_text(${text})?`, type: "str" };
+  }
+
+  emitWrite(path, content, env, entryDeps, helperDeps) {
+    const dest = this.emitString(path, env, entryDeps, helperDeps);
+    const text = this.emitString(content, env, entryDeps, helperDeps);
+    this.needs.add("std.sys.Fs");
+    return `std.sys.write_text(${dest}, ${text})?`;
   }
 
   emitEntryExpr(
@@ -69,8 +139,23 @@ class EntryEmitter {
         break;
       }
       case "binary_expression": {
+        const left = field(node, "left");
+        const op = field(node, "operator")?.text;
+        if (
+          ["??", "||"].includes(op) &&
+          field(left, "object")?.text === "process.env" &&
+          !env.has("process") &&
+          !imports.has("process")
+        ) {
+          const key = field(left, "property") ?? field(left, "index");
+          if (key?.type !== "property_identifier" && key?.type !== "string")
+            reject(left, "expected a literal environment variable name");
+          const name =
+            key.type === "string" ? stringValue(key, lang) : key.text;
+          return this.emitEnv(name, field(node, "right"), op === "||");
+        }
         const lhs = this.emitEntryExpr(
-          field(node, "left"),
+          left,
           env,
           imports,
           entryDeps,
@@ -83,7 +168,6 @@ class EntryEmitter {
           entryDeps,
           helperDeps,
         );
-        const op = field(node, "operator")?.text;
         if (op === "+" && lhs.type === "str" && rhs.type === "str") {
           return {
             text: `std.text.join([${lhs.text}, ${rhs.text}], "")`,
@@ -152,6 +236,15 @@ class EntryEmitter {
       case "call_expression": {
         const fnNode = field(node, "function");
         const argsNodes = kids(field(node, "arguments"));
+        if (this.isFsCall(fnNode, "readFileSync", env)) {
+          if (
+            argsNodes.length !== 2 ||
+            argsNodes[1].type !== "string" ||
+            !["utf8", "utf-8"].includes(stringValue(argsNodes[1], lang))
+          )
+            reject(node, "readFileSync expects a path and UTF-8 encoding");
+          return this.emitRead(argsNodes[0], env, entryDeps, helperDeps);
+        }
         if (
           (fnNode?.text === "String" || fnNode?.text === "str") &&
           argsNodes.length === 1
@@ -180,8 +273,7 @@ class EntryEmitter {
             lang,
           );
           if (arg.type === "i64") return arg;
-          if (arg.type === "str")
-            return { text: `std.num.parse_i64(${arg.text})?`, type: "i64" };
+          if (arg.type === "str") return this.emitParseInt(arg);
         }
         if (fnNode?.text === "len" && argsNodes.length === 1) {
           const arg = this.emitEntryExpr(
@@ -227,7 +319,7 @@ class EntryEmitter {
   emitStdinRead(state, indent) {
     const buf = "buf_" + state.idx++;
     const local = "stdin_" + state.idx++;
-    state.needsMalformed = true;
+    this.fails.add("std.Malformed");
     return {
       local,
       lines: [
@@ -236,15 +328,6 @@ class EntryEmitter {
         `${indent}let ${local}: str = ${buf}.to_str()?`,
       ],
     };
-  }
-
-  emitStderrWrite(stmt, arg, lang, indent) {
-    if (arg.type !== "string")
-      reject(stmt, "stderr.write requires a newline-terminated string literal");
-    const raw = stringValue(arg, lang);
-    if (!raw.endsWith("\n"))
-      reject(stmt, "stderr.write requires a trailing newline without .Ffi");
-    return `${indent}std.sys.Stdio.eprintln(${literal(raw.slice(0, -1))})`;
   }
 
   emitExitCode(stmt, code, state, indent) {
@@ -351,19 +434,19 @@ class EntryEmitter {
         reject(stmt, "unsupported entry declaration");
       }
       if (stmt.type === "call_expression") {
-        const fnText = field(stmt, "function")?.text;
+        const fn = field(stmt, "function");
+        const fnText = fn.text;
         const args = kids(field(stmt, "arguments"));
-        if (fnText === "process.stdout.write" && args.length === 1) {
-          const val = this.emitEntryExpr(
-            args[0],
-            env,
-            imports,
-            entryDeps,
-            helperDeps,
+        if (this.isFsCall(fn, "writeFileSync", env) && args.length === 2) {
+          out.push(
+            indent +
+              this.emitWrite(args[0], args[1], env, entryDeps, helperDeps),
           );
-          if (val.type !== "str")
-            reject(stmt, "process.stdout.write expects a string");
-          out.push(`${indent}std.sys.Stdio.write_out(${val.text})?`);
+          continue;
+        }
+        if (fnText === "process.stdout.write" && args.length === 1) {
+          const text = this.emitString(args[0], env, entryDeps, helperDeps);
+          out.push(`${indent}std.sys.Stdio.write_out(${text})?`);
           continue;
         }
         if (fnText === "console.log" && args.length === 1) {
@@ -395,7 +478,8 @@ class EntryEmitter {
           continue;
         }
         if (fnText === "process.stderr.write" && args.length === 1) {
-          out.push(this.emitStderrWrite(stmt, args[0], "javascript", indent));
+          const text = this.emitString(args[0], env, entryDeps, helperDeps);
+          out.push(`${indent}std.sys.Stdio.write_err_bytes(${text})?`);
           continue;
         }
         if (fnText === "process.exit" && args.length <= 1) {
@@ -460,6 +544,22 @@ class EntryEmitter {
     if (node.type === "call") {
       const fnNode = field(node, "function");
       const argsNodes = kids(field(node, "arguments"));
+      if (
+        ["os.environ.get", "os.getenv"].includes(fnNode.text) &&
+        this.builtins.has("os") &&
+        !env.has("os") &&
+        !imports.has("os")
+      ) {
+        if (argsNodes.length !== 2 || argsNodes[0].type !== "string")
+          reject(
+            node,
+            "expected a literal environment variable name and fallback",
+          );
+        return this.emitEnv(stringValue(argsNodes[0], "python"), argsNodes[1]);
+      }
+      const path = this.pathlibPath(fnNode, "read_text", env);
+      if (path && argsNodes.length === 0)
+        return this.emitRead(path, env, entryDeps, helperDeps);
       if (fnNode?.text === "str" && argsNodes.length === 1) {
         const arg = this.emitPythonExpr(
           argsNodes[0],
@@ -481,8 +581,7 @@ class EntryEmitter {
           helperDeps,
         );
         if (arg.type === "i64") return arg;
-        if (arg.type === "str")
-          return { text: `std.num.parse_i64(${arg.text})?`, type: "i64" };
+        if (arg.type === "str") return this.emitParseInt(arg);
       }
       if (fnNode?.text === "len" && argsNodes.length === 1) {
         const arg = this.emitPythonExpr(
@@ -631,8 +730,16 @@ class EntryEmitter {
         continue;
       }
       if (stmt.type === "call") {
-        const fnText = field(stmt, "function")?.text;
+        const fn = field(stmt, "function");
+        const fnText = fn.text;
         const args = kids(field(stmt, "arguments"));
+        const path = this.pathlibPath(fn, "write_text", env);
+        if (path && args.length === 1) {
+          out.push(
+            indent + this.emitWrite(path, args[0], env, entryDeps, helperDeps),
+          );
+          continue;
+        }
         if (fnText === "print" && args.length === 1) {
           const val = this.emitPythonExpr(
             args[0],
@@ -650,20 +757,13 @@ class EntryEmitter {
           continue;
         }
         if (fnText === "sys.stdout.write" && args.length === 1) {
-          const val = this.emitPythonExpr(
-            args[0],
-            env,
-            imports,
-            entryDeps,
-            helperDeps,
-          );
-          if (val.type !== "str")
-            reject(stmt, "sys.stdout.write expects a string");
-          out.push(`${indent}std.sys.Stdio.write_out(${val.text})?`);
+          const text = this.emitString(args[0], env, entryDeps, helperDeps);
+          out.push(`${indent}std.sys.Stdio.write_out(${text})?`);
           continue;
         }
         if (fnText === "sys.stderr.write" && args.length === 1) {
-          out.push(this.emitStderrWrite(stmt, args[0], "python", indent));
+          const text = this.emitString(args[0], env, entryDeps, helperDeps);
+          out.push(`${indent}std.sys.Stdio.write_err_bytes(${text})?`);
           continue;
         }
         if (fnText === "sys.exit" && args.length <= 1) {
@@ -729,7 +829,6 @@ class EntryEmitter {
     const state = {
       hasArgs: false,
       hasExit: false,
-      needsMalformed: false,
       idx: 0,
     };
     const body =
@@ -755,17 +854,13 @@ class EntryEmitter {
     if (state.hasExit && !body.at(-1)?.trimStart().startsWith("return ")) {
       body.push("    return 0");
     }
-    const needsParse = body.some((l) => l.includes("parse_i64("));
-    const needsList = ["std.sys.Stdio", "std.sys.Env"];
-    const failsList = ["std.sys.IoError"];
-    if (needsParse || state.needsMalformed) failsList.push("std.Malformed");
-    if (needsParse) failsList.push("std.Overflow");
+    if (state.hasArgs) this.needs.add("std.sys.Env");
     const ret = state.hasExit ? " -> u8" : "";
     const mainCode = [
       "namespace " + this.appName,
       "",
       ...(helperDeps.size ? [...helperDeps.values(), ""] : []),
-      `pub fn main()${ret} needs { ${needsList.join(", ")} } fails { ${failsList.join(", ")} } {`,
+      `pub fn main()${ret} needs { ${[...this.needs].join(", ")} } fails { ${[...this.fails].join(", ")} } {`,
       ...body,
       "}",
       "",

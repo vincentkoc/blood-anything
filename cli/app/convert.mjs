@@ -30,17 +30,29 @@ function packageName(name) {
 }
 
 function collectImports(parsed, filePath) {
-  const map = new Map();
+  const locals = new Map();
+  const builtins = new Set();
   if (parsed.language === "python") {
     for (const node of kids(parsed.root)) {
       if (node.type === "import_statement") {
-        if (node.text.trim() === "import sys") continue;
-        reject(node, "unsupported Python import: " + node.text.trim());
+        for (const item of node.childrenForFieldName("name")) {
+          if (!["sys", "os"].includes(item.text))
+            reject(node, "unsupported Python import: " + node.text.trim());
+          builtins.add(item.text);
+        }
+        continue;
       }
       if (node.type !== "import_from_statement") continue;
       const mod = field(node, "module_name")?.text;
       if (!mod) reject(node, "missing module name in import");
       const target = resolveLocal(filePath, { spec: mod, kind: "module" });
+      if (!target && mod === "pathlib") {
+        const names = node.childrenForFieldName("name");
+        if (names.length !== 1 || names[0].text !== "Path")
+          reject(node, "expected from pathlib import Path");
+        builtins.add("Path");
+        continue;
+      }
       if (!target)
         reject(
           node,
@@ -56,10 +68,10 @@ function collectImports(parsed, filePath) {
             ? field(item, "alias")?.text
             : item.text;
         if (!orig || !local) reject(item, "unsupported Python import item");
-        map.set(local, { file: target, name: orig });
+        locals.set(local, { file: target, name: orig });
       }
     }
-    return map;
+    return { locals, builtins };
   }
   for (const node of kids(parsed.root)) {
     if (node.type !== "import_statement") continue;
@@ -67,7 +79,22 @@ function collectImports(parsed, filePath) {
     const specNode = field(node, "source");
     if (!specNode) continue;
     const spec = stringValue(specNode, parsed.language);
-    if (spec === "node:fs" || spec === "fs") continue;
+    if (spec === "node:fs" || spec === "fs") {
+      const clause = kids(node).find((n) => n.type === "import_clause");
+      if (!clause) continue;
+      for (const binding of kids(clause)) {
+        if (binding.type === "named_imports") {
+          for (const item of kids(binding)) {
+            if (!["readFileSync", "writeFileSync"].includes(item.text))
+              reject(item, "unsupported fs import: " + item.text);
+            builtins.add(item.text);
+          }
+        } else if (binding.text === "fs" || binding.text === "* as fs") {
+          builtins.add("fs");
+        } else reject(binding, "expected fs import");
+      }
+      continue;
+    }
     const target = resolveLocal(filePath, { spec, kind: "esm" });
     if (!target)
       reject(
@@ -79,10 +106,10 @@ function collectImports(parsed, filePath) {
       const orig = field(item, "name")?.text;
       const local = (field(item, "alias") ?? field(item, "name"))?.text;
       if (!orig || !local) reject(item, "unsupported import specifier");
-      map.set(local, { file: target, name: orig });
+      locals.set(local, { file: target, name: orig });
     }
   }
-  return map;
+  return { locals, builtins };
 }
 
 class AppCompiler {
@@ -119,7 +146,7 @@ class AppCompiler {
           const refs = collectImports(parsed, next);
           this.parsedCache.set(next, parsed);
           this.importsCache.set(next, refs);
-          for (const ref of refs.values()) {
+          for (const ref of refs.locals.values()) {
             if (!visited.has(ref.file)) queue.push(ref.file);
           }
           return openNext();
@@ -141,7 +168,7 @@ class AppCompiler {
       "recursive cross-file call is unsupported: " + exportName,
     );
     const parsed = this.parsedCache.get(filePath);
-    const imports = this.importsCache.get(filePath);
+    const imports = this.importsCache.get(filePath).locals;
     const fn = select(parsed, exportName);
     const declared = signature(fn);
     if (declared) {
