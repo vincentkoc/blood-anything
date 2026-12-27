@@ -1,4 +1,10 @@
 import {
+  mutatedNames,
+  emitAssign,
+  emitForLoop,
+  emitUpdateLine,
+} from "./translate-loops.mjs";
+import {
   constructorValue,
   propagate,
   variantMethod,
@@ -78,29 +84,6 @@ function comparison(node, left, op, right, lang) {
   )
     reject(node, "unsupported comparison " + op);
   return bool("(" + left.text + " " + op + " " + right.text + ")");
-}
-
-function mutatedNames(node) {
-  const names = new Set();
-  for (const stmt of node.descendantsOfType([
-    "assignment",
-    "assignment_expression",
-    "assignment_statement",
-    "augmented_assignment",
-    "augmented_assignment_expression",
-    "compound_assignment_expr",
-    "update_expression",
-    "inc_statement",
-    "dec_statement",
-  ])) {
-    const lhs = field(stmt, "left") ?? field(stmt, "argument") ?? kids(stmt)[0];
-    if (lhs?.type === "identifier") names.add(lhs.text);
-    else if (lhs?.type === "expression_list" && kids(lhs).length === 1) {
-      const onlyId = kids(lhs)[0];
-      if (onlyId.type === "identifier") names.add(onlyId.text);
-    }
-  }
-  return names;
 }
 
 class Emitter {
@@ -512,264 +495,13 @@ class Emitter {
   }
 
   assign(stmt, env, indent, mode) {
-    let target, op, rhs;
-    if (mode === "update") {
-      target = field(stmt, "argument") ?? kids(stmt)[0];
-      const text = stmt.text.trim();
-      op = text.endsWith("++") || text.startsWith("++") ? "+=" : "-=";
-      if (stmt.type === "dec_statement") op = "-=";
-      else if (stmt.type === "inc_statement") op = "+=";
-      rhs = null;
-    } else {
-      target = required(stmt, "left");
-      if (target.type === "expression_list") target = only(target);
-      op = field(stmt, "operator")?.text ?? "=";
-      rhs = required(stmt, "right");
-    }
-    if (target.type !== "identifier")
-      reject(stmt, "expected one local variable");
-    const existing = env.get(target.text);
-    if (!existing) reject(stmt, "unknown local variable " + target.text);
-    if (mode === "update") {
-      if (existing.type !== "i64") reject(stmt, "update requires an integer");
-      return (
-        indent + existing.text + " = (" + existing.text + " " + op[0] + " 1)"
-      );
-    }
-    const value = this.expression(rhs, env);
-    if (value.type !== existing.type)
-      reject(stmt, "type mismatch assigning " + target.text);
-    if (op === "=") return indent + existing.text + " = " + value.text;
-    if (existing.type === "str" && op === "+=")
-      return (
-        indent +
-        existing.text +
-        " = std.text.join([" +
-        existing.text +
-        ".clone(), " +
-        value.text +
-        '], "")'
-      );
-    if (existing.type === "i64" && ["+=", "-=", "*="].includes(op))
-      return (
-        indent +
-        existing.text +
-        " = (" +
-        existing.text +
-        " " +
-        op[0] +
-        " " +
-        value.text +
-        ")"
-      );
-    reject(stmt, "unsupported assignment operator " + op);
+    return emitAssign(this, stmt, env, indent, mode);
   }
-
   forLoop(stmt, env, result, depth, indent) {
-    // Python: for i in range(stop) / range(start, stop)
-    if (this.lang === "python") {
-      const target = required(stmt, "left");
-      const iterable = required(stmt, "right");
-      const body = required(stmt, "body");
-      if (target.type !== "identifier")
-        reject(stmt, "expected one loop variable");
-      if (
-        iterable.type !== "call" ||
-        field(iterable, "function")?.text !== "range"
-      )
-        reject(stmt, "only range() loops are supported");
-      const args = kids(required(iterable, "arguments"));
-      if (args.length < 1 || args.length > 2)
-        reject(stmt, "range() needs 1 or 2 integer arguments");
-      const start =
-        args.length === 2 ? this.expression(args[0], env) : int("0");
-      const stop = this.expression(args.at(-1), env);
-      if (start.type !== "i64" || stop.type !== "i64")
-        reject(stmt, "range() requires integer bounds");
-      const iter = "i" + depth + "_" + this.bindingIndex++;
-      const inner = new Map(env);
-      inner.set(target.text, val(iter, "i64"));
-      this.loopDepth++;
-      try {
-        const { lines } = this.block(
-          body,
-          inner,
-          result,
-          depth + 1,
-          false,
-          false,
-        );
-        return [
-          indent +
-            "for " +
-            iter +
-            " in " +
-            start.text +
-            ".." +
-            stop.text +
-            " {",
-          ...lines,
-          indent + "}",
-        ];
-      } finally {
-        this.loopDepth--;
-      }
-    }
-    // Rust: for i in start..stop / start..=stop
-    if (this.lang === "rust") {
-      const target = required(stmt, "pattern");
-      const range = required(stmt, "value");
-      const body = required(stmt, "body");
-      if (target.type !== "identifier" || range.type !== "range_expression")
-        reject(stmt, "only integer range loops are supported");
-      const [lhs, rhs] = kids(range);
-      if (!lhs || !rhs) reject(stmt, "range needs start and end bounds");
-      const inclusive = range.text.includes("..=");
-      const start = this.expression(lhs, env);
-      const stop = this.expression(rhs, env);
-      if (start.type !== "i64" || stop.type !== "i64")
-        reject(stmt, "range requires integer bounds");
-      const iter = "i" + depth + "_" + this.bindingIndex++;
-      const inner = new Map(env);
-      inner.set(target.text, val(iter, "i64"));
-      this.loopDepth++;
-      try {
-        const { lines } = this.block(
-          body,
-          inner,
-          result,
-          depth + 1,
-          false,
-          false,
-        );
-        return [
-          indent +
-            "for " +
-            iter +
-            " in " +
-            start.text +
-            (inclusive ? "..=" : "..") +
-            stop.text +
-            " {",
-          ...lines,
-          indent + "}",
-        ];
-      } finally {
-        this.loopDepth--;
-      }
-    }
-    // Go: for cond { } or for init; cond; update { }
-    if (this.lang === "go") {
-      const body = required(stmt, "body");
-      const named = kids(stmt).filter((n) => n !== body);
-      const clause = named.find((n) => n.type === "for_clause");
-      if (!clause && named.length === 1) {
-        const cond = this.condition(named[0], env);
-        this.loopDepth++;
-        try {
-          const { lines } = this.block(
-            body,
-            cond.scope,
-            result,
-            depth + 1,
-            false,
-            false,
-          );
-          return [indent + "while " + cond.text + " {", ...lines, indent + "}"];
-        } finally {
-          this.loopDepth--;
-        }
-      }
-      if (!clause) reject(stmt, "unsupported Go loop form");
-      const init = field(clause, "initializer");
-      const condNode = field(clause, "condition");
-      const update = field(clause, "update");
-      if (!init || !condNode || !update)
-        reject(stmt, "expected init, condition and update");
-      const inner = new Map(env);
-      const prefix = this.bindLocal(init, inner, result, depth, indent);
-      const cond = this.condition(condNode, inner);
-      const step = this.updateLine(update, inner, indent + "    ");
-      this.loopDepth++;
-      this.cForDepth++;
-      try {
-        const { lines } = this.block(
-          body,
-          cond.scope,
-          result,
-          depth + 1,
-          false,
-          false,
-        );
-        return [
-          ...prefix,
-          indent + "while " + cond.text + " {",
-          ...lines,
-          step,
-          indent + "}",
-        ];
-      } finally {
-        this.cForDepth--;
-        this.loopDepth--;
-      }
-    }
-    // JS/TS/C: for (init; cond; update) { }
-    if (js(this.lang) || this.lang === "c") {
-      const init = field(stmt, "initializer");
-      const condNode = field(stmt, "condition");
-      const update = field(stmt, "update") ?? field(stmt, "increment");
-      const body = required(stmt, "body");
-      if (!init || !condNode || !update)
-        reject(stmt, "expected init, condition and update");
-      const inner = new Map(env);
-      const initStmt = init.type === "expression_statement" ? only(init) : init;
-      const prefix = this.bindLocal(initStmt, inner, result, depth, indent);
-      const condExpr =
-        condNode.type === "expression_statement" ? only(condNode) : condNode;
-      const cond = this.condition(condExpr, inner);
-      const step = this.updateLine(update, inner, indent + "    ");
-      this.loopDepth++;
-      this.cForDepth++;
-      try {
-        const { lines } = this.block(
-          body,
-          cond.scope,
-          result,
-          depth + 1,
-          false,
-          false,
-        );
-        return [
-          ...prefix,
-          indent + "while " + cond.text + " {",
-          ...lines,
-          step,
-          indent + "}",
-        ];
-      } finally {
-        this.cForDepth--;
-        this.loopDepth--;
-      }
-    }
-    reject(stmt, "unsupported loop");
+    return emitForLoop(this, stmt, env, result, depth, indent);
   }
-
   updateLine(node, env, indent) {
-    if (
-      ["update_expression", "inc_statement", "dec_statement"].includes(
-        node.type,
-      )
-    )
-      return this.assign(node, env, indent, "update");
-    if (
-      [
-        "assignment_expression",
-        "assignment_statement",
-        "augmented_assignment_expression",
-      ].includes(node.type)
-    )
-      return this.assign(node, env, indent, "assign");
-    reject(node, "unsupported loop update");
+    return emitUpdateLine(this, node, env, indent);
   }
 
   bindLocal(stmt, env, result, depth, indent) {
