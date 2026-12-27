@@ -56,36 +56,16 @@ export function emitAssign(emitter, stmt, env, indent, mode) {
   if (!existing) reject(stmt, "unknown local variable " + target.text);
   if (mode === "update") {
     if (existing.type !== "i64") reject(stmt, "update requires an integer");
-    return (
-      indent + existing.text + " = (" + existing.text + " " + op[0] + " 1)"
-    );
+    return indent + existing.text + " " + op + " 1";
   }
   const value = emitter.expression(rhs, env);
   if (value.type !== existing.type)
     reject(stmt, "type mismatch assigning " + target.text);
   if (op === "=") return indent + existing.text + " = " + value.text;
   if (existing.type === "str" && op === "+=")
-    return (
-      indent +
-      existing.text +
-      " = std.text.join([" +
-      existing.text +
-      ".clone(), " +
-      value.text +
-      '], "")'
-    );
+    return indent + existing.text + ".push(" + value.text + ")";
   if (existing.type === "i64" && ["+=", "-=", "*="].includes(op))
-    return (
-      indent +
-      existing.text +
-      " = (" +
-      existing.text +
-      " " +
-      op[0] +
-      " " +
-      value.text +
-      ")"
-    );
+    return indent + existing.text + " " + op + " " + value.text;
   reject(stmt, "unsupported assignment operator " + op);
 }
 

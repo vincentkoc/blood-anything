@@ -65,13 +65,13 @@ export function numberValue(node) {
 export const helpers = {
   code_points: `priv fn code_points(text: str) -> i64 {
     let count: i64 = 0
-    for cp in text.chars() { count = count + 1 }
+    for cp in text.chars() { count += 1 }
     count
 }`,
   utf16_units: `priv fn utf16_units(text: str) -> i64 {
     let count: i64 = 0
     for cp in text.chars() {
-        count = count + (if cp >= 65536 { 2 } else { 1 })
+        count += (if cp >= 65536 { 2 } else { 1 })
     }
     count
 }`,
