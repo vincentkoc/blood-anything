@@ -60,10 +60,6 @@ assert.equal(lock.version, pkg.version);
 assert.equal(lock.packages[""].name, pkg.name);
 assert.equal(lock.packages[""].version, pkg.version);
 assert.equal(lock.packages[""].license, pkg.license);
-assert.match(
-  readFileSync(new URL("../pyproject.toml", import.meta.url), "utf8"),
-  new RegExp('^version = "' + pkg.version.replaceAll(".", "\\.") + '"$', "m"),
-);
 assert.match(formula, /license "MIT"/);
 // The published stable archive stays pinned while the next candidate is prepared.
 for (const field of ["url", "version", "sha256"]) {

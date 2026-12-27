@@ -18,7 +18,6 @@ function checkCandidate(change) {
       "Formula/blood-anything.rb",
       "package.json",
       "package-lock.json",
-      "pyproject.toml",
       "LICENSE",
     ]) {
       const target = join(base, file);
@@ -43,11 +42,7 @@ function checkCandidate(change) {
 
 test("candidate metadata can advance while the stable formula remains published", () => {
   const checked = checkCandidate((edit) => {
-    for (const file of [
-      "package.json",
-      "package-lock.json",
-      "pyproject.toml",
-    ]) {
+    for (const file of ["package.json", "package-lock.json"]) {
       edit(file, (text) => text.replaceAll(`"${candidate}"`, '"99.99.99"'));
     }
   });

@@ -46,15 +46,6 @@ node scripts/smoke_node.mjs
 python3 scripts/check_skill.py
 ```
 
-For the Python SDK, use a dedicated environment with Python 3.11+ and the optional language grammars.
-
-```sh
-python3 -m pip install '.[convert]' ruff
-ruff check blood_anything tests examples scripts
-ruff format --check blood_anything tests examples scripts
-python3 scripts/verify.py
-```
-
 The isolated Homebrew harness needs Homebrew's optional `formula_test` gem group, which supplies `minitest`. Install it before running the harness on a fresh macOS development environment. Homebrew sanitizes PATH, so pass the directory containing Node 24+ and its executable npm sibling explicitly. The tools-only check validates those executables and loads the Homebrew assertion libraries before installation. CI performs this preflight on its disposable macOS runner before the native suites.
 
 ```sh
