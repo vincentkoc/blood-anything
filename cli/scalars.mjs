@@ -62,7 +62,33 @@ export function numberValue(node) {
   );
 }
 
+export const vectorElement = (type) => /^Vec<(i64|str|bool)>$/.exec(type)?.[1];
+
+export function floatLiteral(node) {
+  const raw = node.text.replace(/f64$/, "");
+  if (!/^-?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$/.test(raw))
+    reject(node, "expected a decimal float");
+  const value = Number(raw);
+  if (!Number.isFinite(value) || Object.is(value, -0))
+    reject(node, "expected a finite float other than -0");
+  const text = String(value);
+  return /[.e]/.test(text) ? text : text + ".0";
+}
+
 export const helpers = {
+  divide_f64: `priv fn divide_f64(n: f64, d: f64) -> f64 {
+    assert d != 0.0
+    return n / d
+}`,
+  checked_index: `priv fn checked_index(i: i64) -> u64 {
+    assert i >= 0
+    return i.to_u64()
+}`,
+  relative_index: `priv fn relative_index(i: i64, size: u64) -> u64 {
+    let offset = if i < 0 { size.to_i64() + i } else { i }
+    assert offset >= 0
+    return offset.to_u64()
+}`,
   code_points: `priv fn code_points(text: str) -> i64 {
     let count: i64 = 0
     for cp in text.chars() { count += 1 }

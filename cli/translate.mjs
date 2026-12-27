@@ -1,30 +1,73 @@
-import {
-  mutatedNames,
-  emitAssign,
-  emitForLoop,
-  emitUpdateLine,
-} from "./translate-loops.mjs";
+import { mutatedNames, emitAssign, emitForLoop } from "./translate-loops.mjs";
 import {
   constructorValue,
   propagate,
   variantMethod,
 } from "./rust/variants.mjs";
 import { variantMatch, bindVariant } from "./rust/variant-match.mjs";
+import { wireType } from "./rust/types.mjs";
 import { rustMatch } from "./rust/match.mjs";
 import { header, typeName, signature } from "./contract.mjs";
 import { field, js, kids, select } from "./syntax.mjs";
 import {
+  floatLiteral,
   helpers,
   literal,
   numberValue,
   reject,
   stringValue,
+  vectorElement,
 } from "./scalars.mjs";
 
 const val = (text, type) => ({ text, type });
 const str = (text) => val(text, "str");
 const int = (text) => val(text, "i64");
 const bool = (text) => val(text, "bool");
+const ownedText = (value) =>
+  value.binding === "borrowed" ? value.text + ".clone()" : value.text;
+const numeric = (type) => type === "i64" || type === "f64";
+
+function promote(value, expected) {
+  if (expected === "f64" && value.type === "i64" && /^-?\d+$/.test(value.text))
+    return val(value.text + ".0", "f64");
+  return value;
+}
+
+function floatCall(node, target, args) {
+  const arity = target === "abs" ? 1 : 2;
+  if (args.length !== arity || args.some((arg) => arg.type !== "f64"))
+    reject(node, "expected f64 arguments for " + target);
+  return val(
+    "std.f64." + target + "(" + args.map((a) => a.text).join(", ") + ")",
+    "f64",
+  );
+}
+
+// Private helpers do not cross the wire. Keep public signature validation in contract.mjs.
+function localType(language, type, result = false) {
+  if (language === "rust") {
+    if (type === "f64") return type;
+    const vec = /^Vec<(i64|i32|String|bool)>$/.exec(type);
+    if (vec) return "Vec<" + wireType(vec[1]) + ">";
+    return wireType(type, result);
+  }
+  if (
+    (language === "python" && type === "float") ||
+    (language === "go" && type === "float64")
+  )
+    return "f64";
+  return typeName(type);
+}
+
+function helperSignature(fn) {
+  if (!["rust", "go", "python"].includes(fn.language)) return signature(fn);
+  if (!fn.result || fn.params.some((p) => !p.type)) return null;
+  return {
+    types: fn.params.map((p) => localType(fn.language, p.type)),
+    result: localType(fn.language, fn.result, true),
+  };
+}
+
 const methods = {
   python: {
     startswith: "starts_with",
@@ -67,7 +110,10 @@ function required(node, name) {
 }
 
 function comparison(node, left, op, right, lang) {
-  if (left.type !== right.type) reject(node, "mixed comparison types");
+  left = promote(left, right.type);
+  right = promote(right, left.type);
+  if (left.type !== right.type || vectorElement(left.type))
+    reject(node, "unsupported comparison types");
   if (
     lang === "python" &&
     left.type === "str" &&
@@ -80,7 +126,7 @@ function comparison(node, left, op, right, lang) {
   if (js(lang) && ["===", "!=="].includes(op)) op = op.slice(0, 2);
   if (
     !["==", "!="].includes(op) &&
-    !(left.type === "i64" && ["<", ">", "<=", ">="].includes(op))
+    !(numeric(left.type) && ["<", ">", "<=", ">="].includes(op))
   )
     reject(node, "unsupported comparison " + op);
   return bool("(" + left.text + " " + op + " " + right.text + ")");
@@ -95,20 +141,21 @@ class Emitter {
     this.active = new Set();
     this.symbols = new Map();
     this.bindingIndex = 0;
-    this.loopDepth = 0;
-    this.cForDepth = 0;
+    this.loopSteps = [];
   }
 
-  helper(name, args) {
+  helper(name, args, type = "i64") {
     this.dependencies.set(name, helpers[name]);
-    return int(name + "(" + args.join(", ") + ")");
+    return val(name + "(" + args.join(", ") + ")", type);
   }
 
   binary(node, env) {
     const lhs = required(node, "left");
     const rhs = required(node, "right");
-    const left = this.expression(lhs, env);
-    const right = this.expression(rhs, env);
+    let left = this.expression(lhs, env);
+    let right = this.expression(rhs, env);
+    left = promote(left, right.type);
+    right = promote(right, left.type);
     const op = required(node, "operator").text;
     const join = (token) =>
       "(" + left.text + " " + token + " " + right.text + ")";
@@ -117,11 +164,18 @@ class Emitter {
       return str("std.text.join([" + left.text + ", " + right.text + '], "")');
     if (left.type === "bool" && ["and", "or", "&&", "||"].includes(op))
       return bool(join(["and", "&&"].includes(op) ? "&&" : "||"));
+    if (["%", "/", "//"].includes(op) && Number(right.text) === 0)
+      reject(node, "division needs a nonzero divisor");
+    if (left.type === "f64") {
+      if (["+", "-", "*"].includes(op)) return val(join(op), "f64");
+      if (op === "/")
+        return Number.isFinite(Number(right.text))
+          ? val(join(op), "f64")
+          : this.helper("divide_f64", [left.text, right.text], "f64");
+    }
     if (left.type === "i64") {
       if (["+", "-", "*"].includes(op)) return int(join(op));
       if (["%", "/", "//"].includes(op)) {
-        if (!/^-?[1-9][0-9]*$/.test(rhs.text))
-          reject(node, "division needs a nonzero literal divisor");
         if (this.lang === "ruby" || (this.lang === "python" && op !== "/"))
           return this.helper(op === "%" ? "floor_mod" : "floor_div", [
             left.text,
@@ -139,6 +193,8 @@ class Emitter {
   }
 
   length(node, receiver) {
+    if (vectorElement(receiver.type))
+      return int(receiver.text + ".len().to_i64()");
     if (receiver.type !== "str") reject(node, "expected a string");
     if (["go", "rust", "c"].includes(this.lang))
       return int(receiver.text + ".len().to_i64()");
@@ -162,7 +218,7 @@ class Emitter {
     if (this.lang === "ruby") {
       receiver = field(node, "receiver");
       method = required(node, "method").text;
-      if (!receiver) reject(node, "unsupported call " + method);
+      if (!receiver) target = method;
     } else if (js(this.lang) && node.type === "member_expression") {
       const raw = required(node, "object");
       if (required(node, "property").text !== "length") reject(node);
@@ -189,9 +245,16 @@ class Emitter {
     } else if (fn?.type === "identifier") {
       target = fn.text;
     } else if (this.lang === "go" && fn?.type === "selector_expression") {
-      if (required(fn, "operand").text !== "strings") reject(node);
-      receiver = nodes.shift();
+      const pkg = required(fn, "operand").text;
       method = required(fn, "field").text;
+      if (
+        pkg === "math" &&
+        !env.has(pkg) &&
+        ["Abs", "Min", "Max"].includes(method)
+      )
+        target = method.toLowerCase();
+      else if (pkg === "strings") receiver = nodes.shift();
+      else reject(node);
     } else if (fn && ["member_expression", "attribute"].includes(fn.type)) {
       receiver = required(fn, "object");
       method = (field(fn, "attribute") ?? required(fn, "property")).text;
@@ -201,12 +264,42 @@ class Emitter {
       }
     } else reject(node);
 
-    const args = nodes.map((n) => this.expression(n, env));
+    const definition =
+      target && (fn?.type === "identifier" || this.lang === "ruby")
+        ? select(this.parsed, target, true)
+        : null;
+    const shape = definition ? helperSignature(definition) : null;
+    const params =
+      definition?.name === this.current.name
+        ? this.current.types
+        : shape?.types;
+    const args = nodes.map((n, i) => this.expression(n, env, params?.[i]));
+    if (
+      !definition &&
+      ["min", "max"].includes(target) &&
+      args.some((a) => a.type === "f64")
+    )
+      for (const [i, arg] of args.entries()) args[i] = promote(arg, "f64");
     const types = args.map((v) => v.type);
     const values = args.map((v) => v.text);
     const kinds = types.join(",");
     if (receiver) {
       const value = this.expression(receiver, env);
+      if (
+        value.type === "f64" &&
+        (this.lang === "rust" || this.lang === "ruby") &&
+        (method === "abs" ||
+          (this.lang === "rust" && ["min", "max"].includes(method)))
+      )
+        return floatCall(node, method, [
+          value,
+          ...args.map((a) => promote(a, "f64")),
+        ]);
+      if (this.lang === "rust" && vectorElement(value.type) && !args.length) {
+        if (method === "len") return this.length(node, value);
+        if (method === "clone") return val(value.text + ".clone()", value.type);
+        if (method === "is_empty") return bool(value.text + ".is_empty()");
+      }
       if (this.lang === "rust") {
         const called = variantMethod(
           node,
@@ -254,16 +347,21 @@ class Emitter {
       const ext = this.options.resolveExternal(target, types);
       if (ext) return val(ext.call + "(" + values.join(", ") + ")", ext.type);
     }
-    const definition =
-      fn?.type === "identifier" &&
-      ["python", "rust", "go", "typescript", "javascript", "ruby"].includes(
-        this.lang,
-      )
-        ? select(this.parsed, target, true)
-        : null;
     if (definition) {
-      if (this.active.has(target)) reject(node, "recursive helper");
-      const shape = signature(definition);
+      if (this.active.has(target)) {
+        if (
+          this.current.name !== target ||
+          !this.returnType ||
+          (!definition.result && !this.current.hasBase)
+        )
+          reject(node, "cannot infer recursive helper signature");
+        if (this.current.types.join(",") !== kinds)
+          reject(node, "recursive helper argument types differ");
+        return val(
+          this.current.symbol + "(" + values.join(", ") + ")",
+          this.returnType,
+        );
+      }
       if (!shape && !["python", "javascript", "ruby"].includes(this.lang))
         reject(node, "local helper needs a scalar signature");
       if (shape && shape.types.join(",") !== kinds)
@@ -274,7 +372,9 @@ class Emitter {
         this.symbols.set(key, symbol);
         const declaredResult =
           shape?.result ??
-          (definition.result ? typeName(definition.result) : null);
+          (definition.result
+            ? localType(this.lang, definition.result, true)
+            : null);
         const emitted = this.function(
           definition,
           { types, result: declaredResult },
@@ -289,7 +389,7 @@ class Emitter {
     if (
       target === "len" &&
       ["python", "go"].includes(this.lang) &&
-      kinds === "str"
+      (kinds === "str" || vectorElement(kinds))
     )
       return this.length(node, args[0]);
     if (target === "strlen" && this.lang === "c" && kinds === "str")
@@ -300,6 +400,18 @@ class Emitter {
       this.lang === "c" ||
       (js(this.lang) && fn?.type === "member_expression")
     ) {
+      if (this.lang === "c" && ["fabs", "fmin", "fmax"].includes(target))
+        return floatCall(
+          node,
+          target.slice(1),
+          args.map((a) => promote(a, "f64")),
+        );
+      if (
+        this.lang !== "c" &&
+        ["abs", "min", "max"].includes(target) &&
+        types.includes("f64")
+      )
+        return floatCall(node, target, args);
       if (["min", "max"].includes(target) && kinds === "i64,i64")
         return int("std.num." + target + "(" + values.join(", ") + ")");
       if (target === "abs" && kinds === "i64" && this.lang !== "go")
@@ -324,7 +436,101 @@ class Emitter {
     return { text: value.text, scope: new Map(env) };
   }
 
-  expression(node, env, expected) {
+  vector(node, env, expected) {
+    let list = node;
+    if (node.type === "composite_literal") {
+      expected = typeName(required(node, "type").text);
+      list = required(node, "body");
+    }
+    if (node.type === "macro_invocation") {
+      if (required(node, "macro").text !== "vec") reject(node);
+      list = kids(node).at(-1);
+    }
+    const elements = [];
+    // Rust macro arguments are token trees. Only accept complete comma-separated values.
+    let needValue = true;
+    let negative = false;
+    for (const child of list.children.slice(1, -1)) {
+      if (["comment", "line_comment", "block_comment"].includes(child.type))
+        continue;
+      if (child.type === "," && !needValue) {
+        needValue = true;
+        continue;
+      }
+      if (
+        child.type === "-" &&
+        needValue &&
+        !negative &&
+        list.type === "token_tree"
+      ) {
+        negative = true;
+        continue;
+      }
+      if (!needValue || !child.isNamed)
+        reject(node, "expected a dense vector literal");
+      const value = this.expression(
+        child.type === "literal_element" ? only(child) : child,
+        env,
+      );
+      if (negative) {
+        if (value.type !== "i64" || Number(value.text) === 0)
+          reject(child, "unsupported negative vector element");
+        elements.push(int("-" + value.text));
+        negative = false;
+      } else elements.push(value);
+      needValue = false;
+    }
+    if (negative) reject(node);
+    const element = vectorElement(expected) ?? elements[0]?.type;
+    const type = "Vec<" + element + ">";
+    if (!vectorElement(type) || elements.some((v) => v.type !== element))
+      reject(node, "expected a typed homogeneous vector");
+    return val(
+      elements.length
+        ? "[" + elements.map((v) => v.text).join(", ") + "]"
+        : "Vec.new<" + element + ">()",
+      type,
+    );
+  }
+
+  index(node, env) {
+    const parts = kids(node);
+    if (parts.length !== 2 || field(node, "optional_chain"))
+      reject(node, "expected one index");
+    const xs = this.expression(parts[0], env);
+    const element = vectorElement(xs.type);
+    const index = this.expression(parts[1], env);
+    if (!element || index.type !== "i64")
+      reject(node, "expected a vector and an integer index");
+    let offset;
+    if (/^\d+$/.test(index.text)) offset = index.text + "u64";
+    else if (["python", "ruby"].includes(this.lang))
+      offset = this.helper(
+        "relative_index",
+        [index.text, xs.text + ".len()"],
+        "u64",
+      ).text;
+    else {
+      if (Number(index.text) < 0) reject(node, "negative vector index");
+      offset = this.helper("checked_index", [index.text], "u64").text;
+    }
+    return val(
+      xs.text + "[" + offset + "]" + (element === "str" ? ".clone()" : ""),
+      element,
+    );
+  }
+
+  push(node, target, arg, env, indent) {
+    const xs = env.get(target.text);
+    const element = vectorElement(xs?.type);
+    if (target.type !== "identifier" || !element || xs.binding !== "local")
+      reject(node, "push requires a mutable local vector");
+    const value = this.expression(arg, env, element);
+    if (value.type !== element) reject(node, "wrong vector element type");
+    return indent + xs.text + ".push(" + value.text + ")";
+  }
+
+  expression(node, env, expected, returning = false) {
     const emit = (child) => this.expression(child, env, expected);
     if (
       expected &&
@@ -341,22 +547,37 @@ class Emitter {
       if (value) return value;
     }
     switch (node.type) {
+      case "condition_clause":
       case "parenthesized_expression":
       case "parenthesized_statements":
       case "argument_list":
       case "expression_list":
-        return emit(only(node));
+        return this.expression(only(node), env, expected, returning);
+      case "array":
+      case "list":
+      case "array_expression":
+      case "macro_invocation":
+      case "composite_literal":
+        return this.vector(node, env, expected);
+      case "index_expression":
+      case "subscript":
+      case "subscript_expression":
+      case "element_reference":
+        return this.index(node, env);
       case "identifier": {
         const value = env.get(node.text);
         if (!value) reject(node, "nonlocal name " + node.text);
         return value.type === "str" ? str(value.text + ".clone()") : value;
       }
+      case "float":
+      case "float_literal":
       case "integer":
       case "number":
       case "number_literal":
       case "integer_literal":
       case "int_literal":
-        return int(String(numberValue(node)));
+        if (/[.eE]|f64$/.test(node.text)) return val(floatLiteral(node), "f64");
+        return promote(int(String(numberValue(node))), expected);
       case "boolean_literal":
         return bool(node.text);
       case "true":
@@ -378,11 +599,22 @@ class Emitter {
               : required(node, "operator").text;
         const child = only(node);
         if (op === "-" && child.text === "2147483648")
-          return int("-2147483648");
+          return promote(int("-2147483648"), expected);
         const value = emit(child);
         if (
+          op === "-" &&
+          numeric(value.type) &&
+          Number.isFinite(Number(value.text))
+        ) {
+          if (Number(value.text) === 0) reject(node, "negative zero");
+          return val(
+            value.text.startsWith("-") ? value.text.slice(1) : "-" + value.text,
+            value.type,
+          );
+        }
+        if (
           (op === "!" && value.type === "bool") ||
-          (op === "-" && value.type === "i64")
+          (op === "-" && numeric(value.type))
         )
           return val("(" + op + value.text + ")", value.type);
         reject(node, "unsupported unary operation");
@@ -450,21 +682,48 @@ class Emitter {
           ["block", "else_clause"].includes(n.type)
             ? branch(only(n), scope)
             : this.expression(n, scope, expected);
-        const a = branch(yes, condition.scope),
-          b = branch(no, env);
+        // An untyped recursive ternary can derive its result from the base arm.
+        const recursiveFirst =
+          returning &&
+          yes
+            .descendantsOfType(["call", "call_expression"])
+            .some(
+              (call) =>
+                (field(call, "function") ?? field(call, "method"))?.text ===
+                this.current.name,
+            );
+        const first = recursiveFirst
+          ? branch(no, env)
+          : branch(yes, condition.scope);
+        if (returning) {
+          this.returnType ??= first.type;
+          this.current.hasBase = true;
+        }
+        const a = recursiveFirst ? branch(yes, condition.scope) : first;
+        const b = recursiveFirst ? first : branch(no, env);
         if (a.type !== b.type) reject(node, "incompatible conditional");
         return val(
           "(if " +
             condition.text +
             " { " +
-            a.text +
+            ownedText(a) +
             " } else { " +
-            b.text +
+            ownedText(b) +
             " })",
           a.type,
         );
       }
       case "call_expression":
+        if (
+          this.lang === "rust" &&
+          field(node, "function")?.text === "Vec::new" &&
+          !kids(required(node, "arguments")).length
+        ) {
+          const element = vectorElement(expected);
+          if (!element) reject(node, "expected a typed empty vector");
+          return val("Vec.new<" + element + ">()", expected);
+        }
+        return this.call(node, env);
       case "call":
       case "member_expression":
         return this.call(node, env);
@@ -500,12 +759,30 @@ class Emitter {
   forLoop(stmt, env, result, depth, indent) {
     return emitForLoop(this, stmt, env, result, depth, indent);
   }
-  updateLine(node, env, indent) {
-    return emitUpdateLine(this, node, env, indent);
+  loopBody(body, env, result, depth, step = null) {
+    // Only the innermost loop owns a continue, even inside a lowered for.
+    this.loopSteps.push(step);
+    try {
+      const { lines, returned, stopped } = this.block(
+        body,
+        env,
+        result,
+        depth + 1,
+        false,
+        false,
+      );
+      if (step && !returned && !stopped)
+        lines.push("    ".repeat(depth + 1) + step);
+      return lines;
+    } finally {
+      this.loopSteps.pop();
+    }
   }
 
   bindLocal(stmt, env, result, depth, indent) {
-    let name, rhs;
+    let name,
+      rhs,
+      annotation = field(stmt, "type");
     if (stmt.type === "let_declaration") {
       name = required(stmt, "pattern");
       rhs = required(stmt, "value");
@@ -537,9 +814,12 @@ class Emitter {
       }
     } else if (
       stmt.type === "lexical_declaration" ||
+      stmt.type === "variable_declaration" ||
+      stmt.type === "var_declaration" ||
       stmt.type === "declaration"
     ) {
       const binding = field(stmt, "declarator") ?? only(stmt);
+      annotation ??= field(binding, "type");
       name = field(binding, "declarator") ?? required(binding, "name");
       rhs = required(binding, "value");
     } else {
@@ -551,9 +831,31 @@ class Emitter {
     if (stmt.type === "assignment" && env.has(name.text)) {
       return [this.assign(stmt, env, indent, "assign")];
     }
-    const value = this.expression(rhs, env);
+    let expected;
+    const declared = annotation?.text.replace(/^:\s*/, "");
+    if (
+      declared &&
+      (/^(?:Vec<|list\[|\[\]|.*\[\]$|f64$|double$|float64$)/.test(declared) ||
+        (this.lang === "python" && declared === "float"))
+    )
+      expected = localType(this.lang, declared);
+    if (
+      !expected &&
+      ((["array", "list"].includes(rhs.type) && !kids(rhs).length) ||
+        (rhs.type === "macro_invocation" && !kids(kids(rhs).at(-1)).length) ||
+        field(rhs, "function")?.text === "Vec::new")
+    ) {
+      const vectors = new Set(this.current.types.filter(vectorElement));
+      if (vectorElement(result)) expected = result;
+      else if (vectors.size === 1) expected = [...vectors][0];
+    }
+    const value = this.expression(rhs, env, expected);
+    if (declared && expected && value.type !== expected)
+      reject(stmt, "local type mismatch");
+    if (vectorElement(value.type) && value.binding)
+      reject(stmt, "unsupported vector alias");
     const local = "v" + depth + "_" + this.bindingIndex++;
-    env.set(name.text, val(local, value.type));
+    env.set(name.text, { ...val(local, value.type), binding: "local" });
     return [indent + "let " + local + ": " + value.type + " = " + value.text];
   }
 
@@ -575,6 +877,8 @@ class Emitter {
       if (
         [
           "lexical_declaration",
+          "variable_declaration",
+          "var_declaration",
           "declaration",
           "short_var_declaration",
           "assignment",
@@ -597,6 +901,38 @@ class Emitter {
         continue;
       }
       if (
+        ["call_expression", "call"].includes(stmt.type) &&
+        !(implicit && last)
+      ) {
+        const fn = field(stmt, "function");
+        const target = field(fn, "object") ?? field(fn, "value");
+        const method =
+          field(fn, "property") ?? field(fn, "attribute") ?? field(fn, "field");
+        const push =
+          js(this.lang) || this.lang === "rust"
+            ? "push"
+            : this.lang === "python"
+              ? "append"
+              : null;
+        if (
+          !target ||
+          method?.text !== push ||
+          field(stmt, "optional_chain") ||
+          field(fn, "optional_chain")
+        )
+          reject(stmt);
+        output.push(
+          this.push(
+            stmt,
+            target,
+            only(required(stmt, "arguments")),
+            env,
+            indent,
+          ),
+        );
+        continue;
+      }
+      if (
         ["update_expression", "inc_statement", "dec_statement"].includes(
           stmt.type,
         )
@@ -607,9 +943,9 @@ class Emitter {
       if (
         ["break_statement", "break_expression", "break"].includes(stmt.type)
       ) {
-        if (!this.loopDepth) reject(stmt, "break outside loop");
+        if (!this.loopSteps.length) reject(stmt, "break outside loop");
         output.push(indent + "break");
-        return { lines: output, returned: false };
+        return { lines: output, returned: false, stopped: true };
       }
       if (
         [
@@ -619,38 +955,30 @@ class Emitter {
           "next",
         ].includes(stmt.type)
       ) {
-        if (!this.loopDepth) reject(stmt, "continue outside loop");
-        if (this.cForDepth)
-          reject(stmt, "continue inside C-style for loop is unsupported");
+        if (!this.loopSteps.length || kids(stmt).length)
+          reject(stmt, "expected an unlabeled continue inside a loop");
+        const step = this.loopSteps.at(-1);
+        if (step) output.push(indent + step);
         output.push(indent + "continue");
-        return { lines: output, returned: false };
+        return { lines: output, returned: false, stopped: true };
       }
       if (
         ["while_statement", "while_expression", "while"].includes(stmt.type)
       ) {
         const cond = this.condition(required(stmt, "condition"), env);
         const body = required(stmt, "body");
-        this.loopDepth++;
-        try {
-          const { lines } = this.block(
-            body,
-            cond.scope,
-            result,
-            depth + 1,
-            false,
-            false,
-          );
-          output.push(
-            indent + "while " + cond.text + " {",
-            ...lines,
-            indent + "}",
-          );
-        } finally {
-          this.loopDepth--;
-        }
+        output.push(
+          indent + "while " + cond.text + " {",
+          ...this.loopBody(body, cond.scope, result, depth),
+          indent + "}",
+        );
         continue;
       }
-      if (["for_statement", "for_expression"].includes(stmt.type)) {
+      if (
+        ["for_statement", "for_expression", "for_in_statement"].includes(
+          stmt.type,
+        )
+      ) {
         output.push(...this.forLoop(stmt, env, result, depth, indent));
         continue;
       }
@@ -715,6 +1043,7 @@ class Emitter {
         returning ? only(stmt) : stmt,
         env,
         this.returnType ?? undefined,
+        true,
       );
       if (this.returnType === null) this.returnType = value.type;
       else if (value.type !== this.returnType)
@@ -722,7 +1051,8 @@ class Emitter {
           stmt,
           "return type " + value.type + " differs from " + this.returnType,
         );
-      output.push(indent + "return " + value.text);
+      this.current.hasBase = true;
+      output.push(indent + "return " + ownedText(value));
       return { lines: output, returned: true };
     }
     if (mustReturn) reject(rows.at(-1), "every path must return a value");
@@ -746,19 +1076,36 @@ class Emitter {
               type +
               " = a" +
               i +
-              (type === "str" ? ".clone()" : ""),
+              (type === "str" || vectorElement(type) ? ".clone()" : ""),
           );
-          return [param.name, val(local, type)];
+          return [param.name, { ...val(local, type), binding: "parameter" }];
         }
-        return [param.name, val("a" + i, type)];
+        return [
+          param.name,
+          {
+            ...val("a" + i, type),
+            binding: vectorElement(type) ? "borrowed" : "parameter",
+          },
+        ];
       }),
     );
     this.active.add(fn.name);
     const implicit =
       ["ruby", "rust"].includes(this.lang) ||
       (fn.node.type === "arrow_function" && fn.body.type !== "statement_block");
-    const previous = this.returnType;
-    this.returnType = contract.result;
+    const previous = {
+      returnType: this.returnType,
+      current: this.current,
+      loopSteps: this.loopSteps,
+    };
+    this.current = {
+      name: fn.name,
+      symbol: name,
+      types: contract.types,
+      hasBase: false,
+    };
+    this.loopSteps = [];
+    this.returnType = contract.result ?? null;
     try {
       const { lines } = this.block(
         fn.body,
@@ -779,7 +1126,7 @@ class Emitter {
         type: resolved,
       };
     } finally {
-      this.returnType = previous;
+      Object.assign(this, previous);
       this.active.delete(fn.name);
     }
   }
