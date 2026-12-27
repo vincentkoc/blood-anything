@@ -45,5 +45,5 @@ test("Rust narrowing casts stay manual while mutable locals draft automatically"
   );
   const plan = await inspectFile(mutable, "f");
   assert.equal(plan.decision, "automatic");
-  assert.match(plan.code, /v\d+_\d+ = \(v\d+_\d+ \+ 1\)/);
+  assert.match(plan.code, /v\d+_\d+ \+= 1/);
 });
