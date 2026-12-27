@@ -122,12 +122,6 @@ export function confidence(dir) {
 }
 
 export const confidenceCommands = {
-  coverage: [
-    "DIR",
-    "Inspect recorded arguments, duplicates and missing edges",
-    {},
-    ([dir]) => coverage(load(dir)),
-  ],
   confidence: [
     "DIR",
     "Compare observed and verified coverage under a current approval",

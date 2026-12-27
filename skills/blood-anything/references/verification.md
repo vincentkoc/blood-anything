@@ -5,7 +5,7 @@ Use these commands with a Node CLI workspace. Commands that replay code require 
 ## Calibrate
 
 - Run `blood-anything doctor --build` when setting up a new machine to verify the compiler and source runtime drivers.
-- Run `blood-anything verifier --json` to identify the installed checks and grammars. Recheck an approval if the verifier changes.
+- Gate receipts record the verifier fingerprint (`verifier_id`). Recheck an approval if the verifier changes.
 
 ## Monitor a revision
 

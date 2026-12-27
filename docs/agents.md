@@ -12,7 +12,7 @@ From a checkout with the [HTML example](../examples/escape), try this request:
 
 [Run the same check yourself](gate.md#freeze-properties) to compare results.
 
-If work stops, run `blood-anything brief DIR` with the workspace path. For several workspaces, use `blood-anything summary ROOT --view open` to find unfinished work and `blood-anything summary ROOT --view restricted` to see approvals with integer limits. Keep raw inputs and paths out of shared reports.
+If work stops, run `blood-anything brief DIR` with the workspace path or `blood-anything status ROOT` for several workspaces. Keep raw inputs and paths out of shared reports.
 
 ## Check an independent build
 
@@ -26,13 +26,7 @@ See [the two-job walkthrough](contracts.md) for how to create, transfer and veri
 
 `summary` returns a compact inventory with counts for the entire scope and one page of relative locations. `inspect` takes the opaque ID of a row and returns a proposed signature where available, risk flags, cycle size, a next step and current comparison totals when available.
 
-```sh
-blood-anything summary examples/shop --limit 5 --json
-blood-anything summary examples/shop --view issues --json
-blood-anything summary examples/shop --workspaces .ports/shop --view open --json
-blood-anything summary examples/shop --workspaces .ports/shop --view restricted --json
-blood-anything inspect examples/shop ID --workspaces .ports/shop --json
-```
+Use the `blood_summary` and `blood_inspect` MCP tools (via `blood-anything mcp ROOT [--workspaces DIR]`) for bounded read-only agent paging over candidate inventories and restricted approvals.
 
 Use `--workspaces` only with an existing trusted workspace or its parent. Omit it to inventory the source alone. Follow `next_offset` with `--offset` until it is null. The default page holds up to 12 rows and `--limit` accepts 1 through 50. The compact JSON payload is bounded to 16 KiB. Long identifiers may be abbreviated. Unmatched workspaces are counted without their paths. IDs derive from the relative path, source line and function name. Edits can move them. Start a new scan after changes.
 

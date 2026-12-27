@@ -17,7 +17,6 @@ import { batchCommands } from "./batch.mjs";
 import { composeCommands } from "./compose.mjs";
 import { renderInspection } from "./app/inspect.mjs";
 import { appCommands } from "./app/main.mjs";
-import { verifierCommands } from "./verifier.mjs";
 import { challengeCommands } from "./challenge.mjs";
 import { shrinkCommands } from "./shrink.mjs";
 import { markdown, reportCommands } from "./report.mjs";
@@ -25,8 +24,6 @@ import { mutationCommands } from "./mutation.mjs";
 import { routeCommands } from "./route.mjs";
 import { benchCommands } from "./bench.mjs";
 import { captureCommands } from "./capture.mjs";
-import { summaryCommands } from "./agent/summary.mjs";
-import { inspectCommands } from "./agent/inspect.mjs";
 import { mcpCommands } from "./agent/mcp.mjs";
 import { toolchainCommands } from "./toolchain/install.mjs";
 import { driftCommands } from "./drift.mjs";
@@ -53,7 +50,6 @@ const commands = {
   ...batchCommands,
   ...composeCommands,
   ...appCommands,
-  ...verifierCommands,
   ...challengeCommands,
   ...shrinkCommands,
   ...reportCommands,
@@ -61,8 +57,6 @@ const commands = {
   ...routeCommands,
   ...benchCommands,
   ...captureCommands,
-  ...summaryCommands,
-  ...inspectCommands,
   ...mcpCommands,
   ...toolchainCommands,
   ...driftCommands,

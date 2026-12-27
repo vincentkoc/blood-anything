@@ -2,15 +2,12 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { describe } from "../cli/main.mjs";
 
 const groups = [
-  ["Get started", "doctor toolchain verifier"],
-  [
-    "Choose a boundary",
-    "analyze plan project obligations summary inspect worth-it capture",
-  ],
+  ["Get started", "doctor toolchain"],
+  ["Choose a boundary", "analyze plan project obligations worth-it capture"],
   ["Translate and record", "convert bridge record props batch brief status"],
   [
     "Check behavior",
-    "build diff gate coverage confidence challenge fuzz shrink mutate drift report contract",
+    "build diff gate confidence challenge fuzz shrink mutate drift report contract",
   ],
   [
     "Deliver and maintain",

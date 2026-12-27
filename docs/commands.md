@@ -14,7 +14,6 @@ See [installation](install.md), [translation](conversion.md), [project migration
 | --- | --- | --- |
 | `doctor` | Check Blood, Clang and optional source runtimes | `--language VALUE`, `--build` |
 | `toolchain [ACTION] [TOPIC_OR_DEST]` | Compiler info, guide [TOPIC], fetch NEW_FILE or install NEW_DIR | `--archive VALUE` |
-| `verifier` | Identify the installed verifier, parsers and source drivers | — |
 
 ## Choose a boundary
 
@@ -24,8 +23,6 @@ See [installation](install.md), [translation](conversion.md), [project migration
 | `plan [ROOT]` | Classify automatic and manual ports without executing them | `--function VALUE`, `--types VALUE` |
 | `project [ROOT]` | Group local dependencies and cycles before migrating a project | — |
 | `obligations [ROOT]` | Inventory function coverage and exports still needing review | `--workspaces VALUE` |
-| `summary [ROOT]` | Page through compact migration status without running project code | `--workspaces VALUE`, `--view VALUE`, `--offset VALUE`, `--limit VALUE` |
-| `inspect ROOT ID` | Describe one candidate using its summary ID | `--workspaces VALUE` |
 | `worth-it ROOT SCRIPT` | Profile a trusted Python or ESM workload and estimate the benefit ceiling | `--limit VALUE`, `--min-calls VALUE` |
 | `capture SOURCE FUNCTION SCRIPT NEW_CASES` | Save verified input rows from a trusted Python or ESM workload | — |
 
@@ -48,7 +45,6 @@ See [installation](install.md), [translation](conversion.md), [project migration
 | `build DIR` | Check, lint and compile in a disposable Blood package | — |
 | `diff DIR` | Compare only the recorded rows without granting approval | — |
 | `gate DIR` | Compile, test, repeat and compare recorded, fresh and nearby inputs | `--seed VALUE`, `--count VALUE` |
-| `coverage DIR` | Inspect recorded arguments, duplicates and missing edges | — |
 | `confidence DIR` | Compare observed and verified coverage under a current approval | — |
 | `challenge DIR CASES` | Check additional inputs against an approved runner and retain failures | — |
 | `fuzz DIR` | Try distinct inputs beyond a passing gate and retain counterexamples | `--seed VALUE`, `--count VALUE` |

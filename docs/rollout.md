@@ -23,7 +23,7 @@ For ESM, use Node 24+ and a separate `.js`, `.mjs`, `.ts` or `.mts` script. A [s
 blood-anything worth-it examples examples/exercise.mjs --limit 5
 blood-anything capture examples/pricing.mjs shipping examples/exercise.mjs trace-cases.json
 blood-anything convert examples/pricing.mjs shipping .ports/traced --from-tests examples/exercise.mjs
-blood-anything coverage .ports/traced
+blood-anything confidence .ports/traced
 ```
 
 `capture` is an optional review step. It runs the workload, checks its answers against a fresh invocation, and writes only the argument arrays to a new private file. Use a private ignored path when working with real data. For direct conversion, `--from-tests` performs its own recording and pins local workload dependencies. Use `--cases` instead to freeze reviewed rows independently of the test script.

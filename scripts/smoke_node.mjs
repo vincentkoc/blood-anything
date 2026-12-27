@@ -173,14 +173,7 @@ try {
     !readFileSync(join(cwd, "result.md"), "utf8").includes("pricing.mjs"),
   );
   assert.equal(run(["brief", "fast"]).stage, "passed");
-  const scan = run(["summary", ".", "--workspaces", "fast"]);
-  const row = scan.rows.find(
-    (x) => x.name === "shipping" && x.path === "pricing.mjs",
-  );
-  assert.equal(row.stage, "passed");
-  const detail = run(["inspect", ".", row.id, "--workspaces", "fast"]);
-  assert.equal(detail.verification.matched, 103);
-  assert.ok(!JSON.stringify(detail).includes(cwd));
+  assert.equal(run(["confidence", "fast"]).checked.matched, 103);
   const timing = run([
     "bench",
     "fast",

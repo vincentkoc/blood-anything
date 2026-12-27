@@ -7,13 +7,10 @@ The most useful takeaway from [Mojo Anything's review of Rust Anything](https://
 Start from the [JavaScript port](first-port.md#convert-the-javascript-version).
 
 ```sh
-blood-anything verifier --json
 blood-anything mutate .ports/shipping --limit 8 --json
 blood-anything challenge .ports/shipping examples/cases.json --json
 blood-anything report .ports/shipping --markdown shipping.md --junit shipping.xml
 ```
-
-- `verifier` fingerprints the CLI modules, standalone client and outcome decoder, source drivers, harness, installed grammar bytes, Node version, OS and architecture. A different verifier requires a fresh gate. The compiler and original runtime versions also appear in local evidence.
 - `mutate` changes one supported comparison, boolean operator or boolean constant at a time in a temporary copy. Each variant faces the exact approved input sequence. Only mismatching answers count as detection. Invalid builds and execution errors are inconclusive. A survivor may have the same semantics. `--strict` exits 1 for survivors, inconclusive trials or no detections. The variant limit bounds the run, and the report says when the list was truncated.
 - `challenge` accepts another file of argument arrays. It checks the baseline again, then compares the original and the approved binary, including frozen properties. A passing challenge leaves the earlier approval intact. A failed or interrupted challenge prevents reuse. The first new counterexample joins the regression history without replacing `cases.json` or the recorded answers.
 - `shrink DIR` runs after a mismatch, before editing. It tries smaller integers in range, false booleans and shorter strings. It rechecks a candidate in isolation. `--budget` bounds the search. It never rewrites a gate or its cases.
