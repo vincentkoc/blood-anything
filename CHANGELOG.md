@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.1 — 2026-12-27
+
+- Accept Blood `0.0.25` on `PATH` across `convert`, `app convert`, and `doctor --build` (prereleases and unlisted versions remain rejected). The installer and Homebrew still ship `0.0.19`. (#80, closes #81)
+- Emit idiomatic `s.push(value)` for `str +=` and native `+=`/`-=`/`*=` for integer compound assignments and updates in `cli/translate-loops.mjs` and `cli/scalars.mjs`, removing per-iteration `Vec` allocations and clones. (#82)
+- Linearize `--serve` newline buffering in `blood_anything/drivers/runner.blood.in` (clearing capacity in place when chunks end on `\n`, dropping redundant suffixes) and emit two-write stdout for string `console.log`/`print` in `cli/app/convert-entry.mjs`. (#83)
+- Reject bare `dbg(...)` calls in pure ports (`cli/native.mjs`) because Blood `dbg` writes to stderr without requiring `Stdio` and passes `blood check` and `blood lint`. (#84)
+- Sync `skills/blood-anything/SKILL.md` and `skills/blood-anything/references/semantics.md` with modern Blood idioms/pitfalls and all eight supported languages (including C and Bash). (#85)
+- Fix `scripts/smoke_node.mjs` to import `renameSync` and assert `confidence.gate.matched` and `confidence.checked.recorded`. (#80)
+
 ## 0.2.0 — 2026-12-27
 
 - **Breaking:** Removed ceremony CLI commands (`demo`, `go`, `canary`, `selftest`, `setup`, `projects`, `next`, `exercise`, `guide`, `summary`, `inspect`, `coverage`, `verifier`) and the duplicated Python SDK (`blood_anything/*.py`, `pyproject.toml`, `scripts/verify.py`, `scripts/smoke.py`). Retained `blood_anything/drivers/*`, `blood_anything/binding.mjs`, and MCP `blood_summary`/`blood_inspect`.
