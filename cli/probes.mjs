@@ -1,5 +1,12 @@
 import { randomBytes } from "node:crypto";
-import { limits, minimum, maximum, inputs } from "./contract.mjs";
+import {
+  limits,
+  minimum,
+  maximum,
+  inputs,
+  mapElement,
+  mapSamples,
+} from "./contract.mjs";
 import { ensure } from "./system.mjs";
 
 export function integer(text, name, lo, hi) {
@@ -97,6 +104,32 @@ export function lengthEdges(n) {
   return [...out];
 }
 
+function mapItem(elem, rnd, lo, hi) {
+  if (elem === "bool") return Boolean(rnd(2));
+  if (elem === "i64") return rnd(hi - lo + 1) + lo;
+  if (elem === "f64") return (rnd(2001) - 1000) / 4;
+  return chars[rnd(chars.length)];
+}
+
+function* nearbyMaps(value, elem, rnd, lo, hi, d) {
+  const keys = Object.keys(value);
+  if (keys.length) {
+    const key = keys[(d - 1) % keys.length];
+    const { [key]: old, ...rest } = value;
+    let next;
+    if (elem === "bool") next = !old;
+    else if (elem === "str") next = old + chars[rnd(chars.length)];
+    else if (elem === "i64")
+      next = old + d <= hi ? old + d : Math.max(lo, old - d);
+    else next = old + d * 0.5 === old ? old / 2 : old + d * 0.5;
+    yield { ...value, [key]: next };
+    yield rest;
+  }
+  let added = "k" + d;
+  while (Object.hasOwn(value, added)) added += "_";
+  yield { ...value, [added]: mapItem(elem, rnd, lo, hi) };
+}
+
 function* nearby(rows, types, hints, rnd, lo, hi, count) {
   // Hints stay on one argument so another input cannot hide a boundary.
   for (const [j, value] of hints) {
@@ -110,9 +143,10 @@ function* nearby(rows, types, hints, rnd, lo, hi, count) {
       for (const row of rows.slice(0, 16)) yield row.with(j, v);
   }
   const order = shuffled(rows, rnd);
-  const maxDistance = types.includes("str")
-    ? count * 4 + 1
-    : Math.min(count * 4 + 1, Math.max(1, hi - lo));
+  const maxDistance =
+    types.includes("str") || types.some(mapElement)
+      ? count * 4 + 1
+      : Math.min(count * 4 + 1, Math.max(1, hi - lo));
   let columns = types.map((_, i) => i);
   for (let d = 1; d <= maxDistance && columns.length; d++) {
     for (const row of order) {
@@ -126,6 +160,10 @@ function* nearby(rows, types, hints, rnd, lo, hi, count) {
         } else if (types[j] === "f64") {
           yield row.with(j, value + d * 0.5);
           yield row.with(j, value - d * 0.5);
+        } else if (types[j].startsWith("Map<")) {
+          const elem = mapElement(types[j]);
+          for (const change of nearbyMaps(value, elem, rnd, lo, hi, d))
+            yield row.with(j, change);
         } else if (types[j].startsWith("Vec<")) {
           const elem = types[j].slice(4, -1);
           const item =
@@ -174,8 +212,18 @@ function* fresh(types, rnd, lo, hi, count, size) {
       ),
     ),
   );
-  const pools = types.map((t) =>
-    shuffled(
+  const pools = types.map((t) => {
+    const elem = mapElement(t);
+    if (elem) {
+      const maps = mapSamples(elem, lo, hi);
+      if (elem === "f64")
+        maps.push(
+          { low: -Number.MAX_VALUE, high: Number.MAX_VALUE },
+          { tiny: Number.MIN_VALUE, fraction: 0.5 },
+        );
+      return shuffled(maps, rnd);
+    }
+    return shuffled(
       t === "i64"
         ? integers
         : t === "bool"
@@ -190,14 +238,22 @@ function* fresh(types, rnd, lo, hi, count, size) {
                   ? [[], [false], [true, false]]
                   : edges,
       rnd,
-    ),
-  );
+    );
+  });
   for (let n = 0; n < 24 + count * 4; n++) {
     yield types.map((t, j) => {
       if (n < pools[j].length) return pools[j][n];
       if (t === "bool") return Boolean(rnd(2));
       if (t === "i64") return rnd(hi - lo + 1) + lo;
       if (t === "f64") return (rnd(2001) - 1000) / 4;
+      const elem = mapElement(t);
+      if (elem)
+        return Object.fromEntries(
+          Array.from({ length: 1 + rnd(4) }, (_, i) => [
+            chars[rnd(chars.length)] + n + "_" + i,
+            mapItem(elem, rnd, lo, hi),
+          ]),
+        );
       if (t === "Vec<i64>")
         return Array.from({ length: rnd(6) }, () => rnd(201) - 100);
       if (t === "Vec<bool>")

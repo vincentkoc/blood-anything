@@ -1,6 +1,7 @@
 import { outcome, unpack } from "./outcomes.mjs";
 import { rustSignature } from "./rust/types.mjs";
 import { ensure, digest } from "./system.mjs";
+import { isProxy } from "node:util/types";
 
 export const minimum = -2147483648;
 export const maximum = 2147483647;
@@ -24,15 +25,52 @@ for (const [name, keys] of Object.entries({
   "Vec<i64>": ["Vec<i64>", "list[int]", "[]int", "number[]"],
   "Vec<str>": ["Vec<str>", "list[str]", "[]string", "string[]"],
   "Vec<bool>": ["Vec<bool>", "list[bool]", "[]bool", "boolean[]"],
+  "Map<str, i64>": [
+    "Map<str, i64>",
+    "dict[str, int]",
+    "map[string]int",
+    "Record<string, number>",
+  ],
+  "Map<str, str>": [
+    "Map<str, str>",
+    "dict[str, str]",
+    "map[string]string",
+    "Record<string, string>",
+  ],
+  "Map<str, bool>": [
+    "Map<str, bool>",
+    "dict[str, bool]",
+    "map[string]bool",
+    "Record<string, boolean>",
+  ],
+  "Map<str, f64>": ["Map<str, f64>", "dict[str, float]", "map[string]float64"],
 })) {
   for (const key of keys) aliases.set(key, name);
 }
 
 export function typeName(annotation) {
-  const text = annotation?.trim().replace(/^(['"])(.*)\1$/, "$2");
+  const text = annotation
+    ?.trim()
+    .replace(/^(['"])(.*)\1$/, "$2")
+    .replace(/\s*,\s*/g, ", ");
   const type = aliases.get(text);
   ensure(type, "unsupported scalar annotation: " + annotation?.trim());
   return type;
+}
+
+function parameters(text) {
+  const fields = [];
+  let start = 0,
+    depth = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === "<" || text[i] === "[") depth++;
+    if (text[i] === ">" || text[i] === "]") depth--;
+    if (text[i] === "," && depth === 0) {
+      fields.push(text.slice(start, i));
+      start = i + 1;
+    }
+  }
+  return [...fields, text.slice(start)];
 }
 
 // Keep the two accepted spellings distinct. A source type must match its
@@ -49,7 +87,7 @@ export function signature(fn, explicit) {
   if (explicit !== undefined) {
     const parts = explicit.split("->");
     ensure(parts.length === 2, "use --types 'i64,bool->i64'");
-    const fields = parts[0].split(",");
+    const fields = parameters(parts[0]);
     ensure(
       fields.length === fn.params.length,
       "signature arity differs from source",
@@ -127,7 +165,7 @@ export function limits(range, types) {
     "expected an inclusive signed 32-bit integer range",
   );
   ensure(
-    !types || types.includes("i64"),
+    !types || types.includes("i64") || types.includes("Map<str, i64>"),
     "--int-range requires an integer input",
   );
   return range;
@@ -160,6 +198,22 @@ export function scalar(value, input = true) {
   );
 }
 
+export function mapElement(type) {
+  return /^Map<str, (i64|str|bool|f64)>$/.exec(type)?.[1];
+}
+
+function plainRecord(value) {
+  if (
+    !value ||
+    typeof value !== "object" ||
+    isProxy(value) ||
+    Array.isArray(value)
+  )
+    return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
 export function matchesType(value, type, input = true) {
   if (type === "f64")
     return (
@@ -173,11 +227,39 @@ export function matchesType(value, type, input = true) {
     const elem = vec[1];
     return value.every((item) => matchesType(item, elem, input));
   }
+  const elem = mapElement(type);
+  if (elem) {
+    if (!plainRecord(value)) return false;
+    return Reflect.ownKeys(value).every((key) => {
+      if (key === "__proto__" || !matchesType(key, "str")) return false;
+      const field = Object.getOwnPropertyDescriptor(value, key);
+      return field.enumerable && matchesType(field.value, elem, input);
+    });
+  }
   try {
     return scalar(value, input) === type;
   } catch {
     return false;
   }
+}
+
+function infer(values, input) {
+  if (!plainRecord(values[0])) return scalar(values[0], input);
+  // Empty maps carry no type information. A lone ok/err tag needs an explicit contract.
+  const informative = values.some((value) => {
+    if (!plainRecord(value)) return false;
+    const keys = Object.keys(value);
+    return (
+      keys.length > 1 || (keys.length === 1 && !["ok", "err"].includes(keys[0]))
+    );
+  });
+  if (informative) {
+    for (const elem of ["i64", "bool", "str", "f64"]) {
+      const type = "Map<str, " + elem + ">";
+      if (values.every((v) => matchesType(v, type, input))) return type;
+    }
+  }
+  throw new Error("expected a homogeneous map or an explicit map type");
 }
 
 export function inputs(rows, contract, range) {
@@ -192,20 +274,31 @@ export function inputs(rows, contract, range) {
       Array.isArray(row) && row.length > 0,
       "case " + i + ": expected a nonempty argument array",
     );
-    types ??= row.map((v) => scalar(v));
+    types ??= row.map((v, j) =>
+      plainRecord(v)
+        ? infer(
+            rows.map((r) => r?.[j]),
+            true,
+          )
+        : scalar(v),
+    );
     ensure(row.length === types.length, "case " + i + ": wrong arity");
     for (const [j, v] of row.entries()) {
       const actual =
-        types[j] === "f64" || types[j].startsWith("Vec<")
+        types[j] === "f64" ||
+        types[j].startsWith("Vec<") ||
+        mapElement(types[j])
           ? matchesType(v, types[j], true)
           : scalar(v) === types[j];
       ensure(
         actual,
         "case " + i + ", argument " + j + ": expected " + types[j],
       );
-      if (types[j] === "i64")
+      if (range && (types[j] === "i64" || types[j] === "Map<str, i64>"))
         ensure(
-          v >= lo && v <= hi,
+          types[j] === "i64"
+            ? v >= lo && v <= hi
+            : Object.values(v).every((n) => n >= lo && n <= hi),
           "input outside recorded integer range [" + lo + ", " + hi + "]",
         );
     }
@@ -219,7 +312,7 @@ export function results(values, size, expected) {
     Array.isArray(values) && size > 0 && values.length === size,
     "expected one result per call",
   );
-  const kind = expected ?? scalar(values[0], false);
+  const kind = expected ?? infer(values, false);
   for (const value of values) {
     const payload = unpack(value, kind);
     if (payload)
@@ -242,6 +335,17 @@ function encoded(value) {
 
 export const inputDigest = (rows) => digest(encoded(rows));
 
+export function mapSamples(elem, lo, hi) {
+  const [one, low, high] = {
+    i64: [Math.max(lo, Math.min(hi, 0)), lo, hi],
+    str: ["", "a", "🙂"],
+    bool: [false, true, false],
+    // Starter cases must survive the workspace's integer-only JSON reader.
+    f64: [0, -1, 1],
+  }[elem];
+  return [{}, { a: one }, { "": low, 猫: high }];
+}
+
 export function samples({ types }, range) {
   const [lo, hi] = limits(range, types);
   const options = {
@@ -259,7 +363,9 @@ export function samples({ types }, range) {
       ),
     ],
   };
-  const pools = types.map((t) => options[t]);
+  const pools = types.map(
+    (t) => options[t] ?? mapSamples(mapElement(t), lo, hi),
+  );
   const rows = new Map();
   function add(row) {
     rows.set(JSON.stringify(row), row);

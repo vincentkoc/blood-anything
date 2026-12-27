@@ -6,8 +6,9 @@ import { bashDriver } from "./bash/driver.mjs";
 import { randomBytes } from "node:crypto";
 import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { root, run, ensure, scratch, readJson, digest } from "./system.mjs";
-import { inputs, results } from "./contract.mjs";
+import { inputs, results, mapElement } from "./contract.mjs";
 import { js, languageFor } from "./syntax.mjs";
 
 const driver = (file) => join(root, "blood_anything", "drivers", file);
@@ -66,6 +67,25 @@ function goBinary(source, name, dir) {
   return join(dir, "observe");
 }
 
+// Run map results in a child so validation sees the original properties and
+// numbers before JSON.stringify can discard keys or turn negative zero into zero.
+if (import.meta.main) {
+  const [source, name, rows, token, result] = JSON.parse(
+    readFileSync(0, "utf8"),
+  );
+  const fn = (await import(pathToFileURL(source).href))[name];
+  ensure(typeof fn === "function", "expected a named function export");
+  const signature = Function.prototype.toString.call(fn).split(/=>|\)/, 1)[0];
+  ensure(
+    !/\.\.\.|=/.test(signature) &&
+      rows.every((args) => args.length === fn.length),
+    "wrong arity or unsupported signature",
+  );
+  const values = rows.map((args) => fn(...args));
+  results(values, rows.length, result);
+  process.stdout.write(token + JSON.stringify(values) + token);
+}
+
 function jsonBatch(path, name, lang, rows, goPath, resultType = null) {
   const token = randomBytes(16).toString("hex");
   const [exe, args] = goPath ? [goPath, []] : programs[lang];
@@ -74,7 +94,14 @@ function jsonBatch(path, name, lang, rows, goPath, resultType = null) {
     : js(lang)
       ? [path, name, rows, token, resultType]
       : [path, name, rows, token];
-  const raw = run(exe, args, {
+  const mapResult =
+    js(lang) &&
+    (mapElement(resultType) ||
+      (resultType === null &&
+        rows[0].some(
+          (v) => v !== null && typeof v === "object" && !Array.isArray(v),
+        )));
+  const raw = run(exe, mapResult ? args.with(-1, import.meta.filename) : args, {
     cwd: dirname(path),
     input: JSON.stringify(payload),
     timeout: 15000,

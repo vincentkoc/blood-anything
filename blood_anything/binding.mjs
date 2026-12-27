@@ -3,20 +3,27 @@ import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { isProxy } from "node:util/types";
 
 const runner = fileURLToPath(new URL("./runner", import.meta.url));
-const contract = JSON.parse(readFileSync(new URL("./contract.json", import.meta.url), "utf8"));
+const contract = JSON.parse(
+  readFileSync(new URL("./contract.json", import.meta.url), "utf8"),
+);
 const fullRange = [-2147483648, 2147483647];
 let verifiedFingerprint = null;
 // Scalar bundles remain self-contained. Outcome bundles ship the same decoder as the gate.
 const outputs = contract.schema === 2 ? await import("./outcomes.mjs") : null;
-if (outputs && !outputs.outcome(contract.result)) throw new TypeError("unknown output contract");
+if (outputs && !outputs.outcome(contract.result))
+  throw new TypeError("unknown output contract");
 
 function verifyRunner() {
   const info = statSync(runner);
   const fingerprint = `${info.dev}:${info.ino}:${info.size}:${info.mtimeMs}:${info.ctimeMs}`;
   if (fingerprint === verifiedFingerprint) return;
-  if (createHash("sha256").update(readFileSync(runner)).digest("hex") !== contract.binary_sha256) {
+  if (
+    createHash("sha256").update(readFileSync(runner)).digest("hex") !==
+    contract.binary_sha256
+  ) {
     verifiedFingerprint = null;
     throw new Error("native runner changed");
   }
@@ -25,17 +32,53 @@ function verifyRunner() {
 
 function validate(value, kind, range, input) {
   if (kind === "bool" && typeof value === "boolean") return;
-  if (kind === "str" && typeof value === "string" && value.isWellFormed() &&
-      (!input || !value.includes("\0"))) return;
-  if (kind === "i64" && Number.isInteger(value) && !Object.is(value, -0) &&
-      value >= range[0] && value <= range[1]) return;
-  if (kind === "f64" && typeof value === "number" && Number.isFinite(value) &&
-      !Object.is(value, -0)) return;
+  if (
+    kind === "str" &&
+    typeof value === "string" &&
+    value.isWellFormed() &&
+    (!input || !value.includes("\0"))
+  )
+    return;
+  if (
+    kind === "i64" &&
+    Number.isInteger(value) &&
+    !Object.is(value, -0) &&
+    value >= range[0] &&
+    value <= range[1]
+  )
+    return;
+  if (
+    kind === "f64" &&
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    !Object.is(value, -0)
+  )
+    return;
   const vec = /^Vec<(i64|bool|str)>$/.exec(kind);
   if (vec && Array.isArray(value)) {
     const elem = vec[1];
     for (const item of value) validate(item, elem, range, input);
     return;
+  }
+  const map = /^Map<str, (i64|str|bool|f64)>$/.exec(kind);
+  if (
+    map &&
+    value &&
+    typeof value === "object" &&
+    !isProxy(value) &&
+    !Array.isArray(value)
+  ) {
+    const proto = Object.getPrototypeOf(value);
+    if (proto === Object.prototype || proto === null) {
+      for (const key of Reflect.ownKeys(value)) {
+        const field = Object.getOwnPropertyDescriptor(value, key);
+        if (key === "__proto__" || !field.enumerable)
+          throw new TypeError("invalid key in " + kind);
+        validate(key, "str", fullRange, true);
+        validate(field.value, map[1], range, input);
+      }
+      return;
+    }
   }
   throw new TypeError("value outside the recorded " + kind + " contract");
 }
@@ -55,7 +98,10 @@ export function batch(rows) {
   if (child.error) throw child.error;
   if (child.stderr.length) throw new Error("unexpected native stderr");
   if (child.status !== 0) throw new Error("Blood runner failed");
-  const output = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(child.stdout);
+  const output = new TextDecoder("utf-8", {
+    fatal: true,
+    ignoreBOM: true,
+  }).decode(child.stdout);
   if (!output.endsWith("\n")) throw new Error("incomplete native output");
   const lines = output.slice(0, -1).split("\n");
   if (lines.length !== rows.length) throw new Error("wrong result count");
