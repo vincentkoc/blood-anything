@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 — 2026-12-28
+
+- **Automatic `f64` and `Vec<T>` translation:** lower float literals (rejecting `-0`, `NaN`, `Infinity`), float arithmetic/comparisons/compound assignments/`abs`/`min`/`max`, `Vec<i64|str|bool>` literals, indexing, `.len()`, `.push`/`.append`, `for x in xs` loops, dynamic integer division (preserving zero-divisor traps), self-recursive typed helpers, and `continue` in C-style `for` loops. (#96)
+- **`Map<str, T>` wire types end to end:** add `Map<str, i64|str|bool|f64>` contracts, aliases (`dict[...]`, `map[string]...`, `Record<string, ...>`), depth-aware `--types` parsing, strict prototype/proxy/getter/NUL/`-0` validation, fresh/nearby probes, pre-JSON observer checks, `readRows` float support, and native Blood round-trips + persistent `--serve` sessions. (#94, #98)
+- **Bash-to-Blood automatic translation:** add `cli/bash/translate.mjs` and wire it into `cli/translate.mjs` for pure scalar Bash functions (positional args, `local`, `if/elif/else`, `[`/`[[`, `$(( ... ))`, `${#var}`, `echo`/`printf '%s'`, `return 0/1`, `while` loops), keeping piped/impure functions `manual`. (#95, #98)
+- **Wider `app convert` + HTTP/native CLI converters:**
+  - JS/TS and Python `app convert` now support env vars (`Env.var` for `??`/Python, `Env.var_non_empty` for JS `||`), UTF-8 file I/O (`std.sys.Fs.read_text`/`std.sys.write_text`), dynamic stderr (`std.sys.Stdio.write_err_bytes` without `Libc`), and exact `needs`/`fails` tracking. (#93)
+  - Add `app convert-http` (`cli/app/convert-http.mjs`) for JS/TS/Python HTTP servers and route `.go`/`.rs`/`.c` CLI apps through `convertNativeCli()` (`cli/app/convert-native.mjs`). (#97, #98)
+- **Oracle-guided repair loop:** add `blood-anything repair DIR --cmd COMMAND [--max-rounds N] [--seed N] [--count N]` to feed structured gate diagnostics (`BLOOD_REPAIR_PACKET`, `BLOOD_REPAIR_PORT`) to any repair agent/script until parity passes. (#99)
+- **Distribution & docs fixes:** require `examples/shop/entry.mjs` and `examples/shop/commands.json` in `check_distributions.mjs`, verify installed shop examples via `app convert` in `smoke_node.mjs`, and remove stale Python SDK setup instructions from docs and skill. (#91, #92; closes #89, #90)
+
 ## 0.2.1 — 2026-12-27
 
 - Accept Blood `0.0.25` on `PATH` across `convert`, `app convert`, and `doctor --build` (prereleases and unlisted versions remain rejected). The installer and Homebrew still ship `0.0.19`. (#80, closes #81)
