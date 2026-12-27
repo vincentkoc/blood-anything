@@ -7,14 +7,52 @@ priv struct Row {
 @FIELDS@
 }
 
-pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+priv fn handle_row(row: Row) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let result: @RESULT@ = @ENTRY@(@ARGS@)
+    @WRITE@
+    std.sys.Stdio.write_out("\n")?
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let args = std.os.args()
+    if args.len() > 0 && args[0] == "--serve" {
+        let pending = std.bytes.Bytes.new()
+        let chunk = std.bytes.Bytes.new()
+        while true {
+            chunk.clear()
+            let n = std.sys.Stdio.read_in(mut chunk)?
+            if n == 0 { break }
+            pending.push_bytes(chunk.view_of())
+            while true {
+                let raw = pending.view_of()
+                let total = raw.len()
+                let found = false
+                let pos: u64 = 0
+                while pos < total {
+                    if raw[pos] == 10u8 {
+                        found = true
+                        break
+                    }
+                    pos = pos + 1u64
+                }
+                if !found { break }
+                let line = std.text.from_utf8_slice(raw[0..pos])?
+                let row: Row = std.json.decode(line)?
+                handle_row(row)?
+                let tail = std.bytes.Bytes.new()
+                if pos + 1u64 < total {
+                    tail.push_bytes(raw[(pos + 1u64)..total])
+                }
+                pending = tail
+            }
+        }
+        return
+    }
     let buf = std.bytes.Bytes.new()
     while std.sys.Stdio.read_in(mut buf)? > 0 {}
     let text = buf.to_str()?
     let rows: Vec<Row> = std.json.decode(text)?
     for row in rows {
-        let result: @RESULT@ = @ENTRY@(@ARGS@)
-        @WRITE@
-        std.sys.Stdio.write_out("\n")?
+        handle_row(row)?
     }
 }
