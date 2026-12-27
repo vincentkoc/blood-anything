@@ -2,7 +2,7 @@
 
 **Port your code to [Blood](https://blood-lang.org/), one function at a time.**
 
-Blood Anything translates supported functions from **Python, JavaScript, TypeScript, Ruby, Go and Rust** into editable `.blood` files. It compiles the port and runs both versions on the same inputs. If they disagree, you see the input and both results before you change a caller.
+Blood Anything translates supported functions and small CLI apps from **Python, JavaScript, TypeScript, Ruby, Go, Rust, C and Bash** into editable `.blood` files. It compiles the port and runs both versions on the same inputs. If they disagree, you see the input and both results before you change a caller.
 
 [Blood](https://github.com/anomalyco/blood/tree/v0.0.19) is a pre-alpha systems language with Rust-like syntax. It checks ownership at compile time and builds native binaries without a garbage collector.
 

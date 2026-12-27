@@ -8,6 +8,9 @@
 - Widened `cli/contract.mjs`, `cli/outcomes.mjs`, `cli/probes.mjs`, `cli/workspace.mjs`, `cli/observe.mjs`, and `blood_anything/binding.mjs` with explicit `f64`, `Vec<i64>`, `Vec<str>`, and `Vec<bool>` wire types (keeping untyped floats/arrays and `NaN`/`Infinity`/`-0` rejected).
 - Added stat-fingerprint SHA-256 caching and persistent `--serve` worker mode (`openSession()`) to `blood_anything/binding.mjs` and `blood_anything/drivers/runner.blood.in`.
 - Recognized `.cjs` and `.cts` extensions in `cli/syntax.mjs` and `cli/dependencies.mjs`.
+- Added C (`.c`) language support via bundled `tree-sitter-cpp.wasm` and a standalone Clang C11 observer driver (`cli/c/driver.mjs`).
+- Added Bash/Shell (`.sh`, `.bash`) discovery and observation via bundled `tree-sitter-bash.wasm` and `cli/bash/driver.mjs`.
+- Split entry emitters into `cli/app/convert-entry.mjs` and loop/assignment emitters into `cli/translate-loops.mjs`.
 
 ## 0.1.4 — 2026-12-25
 
