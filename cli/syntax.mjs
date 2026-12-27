@@ -9,8 +9,10 @@ const extensions = new Map(
   Object.entries({
     ".ts": "typescript",
     ".mts": "typescript",
+    ".cts": "typescript",
     ".js": "javascript",
     ".mjs": "javascript",
+    ".cjs": "javascript",
     ".py": "python",
     ".rb": "ruby",
     ".go": "go",

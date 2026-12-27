@@ -404,6 +404,52 @@ class AppCompiler {
     }
   }
 
+  emitStdinRead(state, indent) {
+    const buf = "buf_" + state.idx++;
+    const local = "stdin_" + state.idx++;
+    state.needsMalformed = true;
+    return {
+      local,
+      lines: [
+        `${indent}let ${buf} = std.bytes.Bytes.new()`,
+        `${indent}while std.sys.Stdio.read_in(mut ${buf})? > 0 {}`,
+        `${indent}let ${local}: str = ${buf}.to_str()?`,
+      ],
+    };
+  }
+
+  emitStderrWrite(stmt, arg, lang, indent) {
+    if (arg.type !== "string")
+      reject(stmt, "stderr.write requires a newline-terminated string literal");
+    const raw = stringValue(arg, lang);
+    if (!raw.endsWith("\n"))
+      reject(stmt, "stderr.write requires a trailing newline without .Ffi");
+    return `${indent}std.sys.Stdio.eprintln(${literal(raw.slice(0, -1))})`;
+  }
+
+  emitExitCode(stmt, code, state, indent) {
+    state.hasExit = true;
+    if (code.type !== "i64") reject(stmt, "exit expects an integer code");
+    const tmp = "exit_" + state.idx++;
+    return [
+      `${indent}let ${tmp}: i64 = ${code.text}`,
+      `${indent}return ${tmp}.to_u8()`,
+    ];
+  }
+
+  emitArgvRead(state, index, fallback, indent) {
+    const lines = [];
+    if (!state.hasArgs) {
+      lines.push(indent + "let args = std.os.args()");
+      state.hasArgs = true;
+    }
+    const local = "arg_" + state.idx++;
+    lines.push(
+      `${indent}let ${local}: str = if args.len() > ${index} { args[${index}].clone() } else { ${fallback} }`,
+    );
+    return { local, lines };
+  }
+
   emitEntryBlock(stmts, env, imports, entryDeps, helperDeps, state, indent) {
     const out = [];
     for (const raw of stmts) {
@@ -448,18 +494,16 @@ class AppCompiler {
               rhs.text.trim(),
             );
           if (argvMatch) {
-            if (!state.hasArgs) {
-              out.push(indent + "let args = std.os.args()");
-              state.hasArgs = true;
-            }
             const index = Number(argvMatch[1]) - 2;
             ensure(index >= 0, "expected process.argv index >= 2");
-            const fallback = literal(argvMatch[2].slice(1, -1));
-            const local = "arg_" + state.idx++;
-            out.push(
-              `${indent}let ${local}: str = if args.len() > ${index} { args[${index}].clone() } else { ${fallback} }`,
+            const read = this.emitArgvRead(
+              state,
+              index,
+              literal(argvMatch[2].slice(1, -1)),
+              indent,
             );
-            env.set(lhs.text, { text: local, type: "str" });
+            out.push(...read.lines);
+            env.set(lhs.text, { text: read.local, type: "str" });
             continue;
           }
           const stdinMatch =
@@ -467,15 +511,9 @@ class AppCompiler {
               rhs.text.trim(),
             );
           if (stdinMatch) {
-            const buf = "buf_" + state.idx++;
-            const local = "stdin_" + state.idx++;
-            state.needsMalformed = true;
-            out.push(
-              `${indent}let ${buf} = std.bytes.Bytes.new()`,
-              `${indent}while std.sys.Stdio.read_in(mut ${buf})? > 0 {}`,
-              `${indent}let ${local}: str = ${buf}.to_str()?`,
-            );
-            env.set(lhs.text, { text: local, type: "str" });
+            const read = this.emitStdinRead(state, indent);
+            out.push(...read.lines);
+            env.set(lhs.text, { text: read.local, type: "str" });
             continue;
           }
           const val = this.emitEntryExpr(
@@ -536,34 +574,14 @@ class AppCompiler {
           continue;
         }
         if (fnText === "process.stderr.write" && args.length === 1) {
-          if (args[0].type !== "string")
-            reject(
-              stmt,
-              "process.stderr.write requires a newline-terminated string literal",
-            );
-          const raw = stringValue(args[0], "javascript");
-          if (!raw.endsWith("\n"))
-            reject(
-              stmt,
-              "process.stderr.write requires a trailing newline without .Ffi",
-            );
-          out.push(
-            `${indent}std.sys.Stdio.eprintln(${literal(raw.slice(0, -1))})`,
-          );
+          out.push(this.emitStderrWrite(stmt, args[0], "javascript", indent));
           continue;
         }
         if (fnText === "process.exit" && args.length <= 1) {
-          state.hasExit = true;
           const code = args.length
             ? this.emitEntryExpr(args[0], env, imports, entryDeps, helperDeps)
             : { text: "0", type: "i64" };
-          if (code.type !== "i64")
-            reject(stmt, "process.exit expects an integer code");
-          const tmp = "exit_" + state.idx++;
-          out.push(
-            `${indent}let ${tmp}: i64 = ${code.text}`,
-            `${indent}return ${tmp}.to_u8()`,
-          );
+          out.push(...this.emitExitCode(stmt, code, state, indent));
           continue;
         }
         reject(stmt, "unsupported entry call: " + fnText);
@@ -760,15 +778,9 @@ class AppCompiler {
           reject(stmt, "expected single identifier in Python assignment");
         const rhsText = rhs.text.replace(/\s+/g, " ").trim();
         if (rhsText === "sys.stdin.read()") {
-          const buf = "buf_" + state.idx++;
-          const local = "stdin_" + state.idx++;
-          state.needsMalformed = true;
-          out.push(
-            `${indent}let ${buf} = std.bytes.Bytes.new()`,
-            `${indent}while std.sys.Stdio.read_in(mut ${buf})? > 0 {}`,
-            `${indent}let ${local}: str = ${buf}.to_str()?`,
-          );
-          env.set(lhs.text, { text: local, type: "str" });
+          const read = this.emitStdinRead(state, indent);
+          out.push(...read.lines);
+          env.set(lhs.text, { text: read.local, type: "str" });
           continue;
         }
         const argvCond =
@@ -777,18 +789,12 @@ class AppCompiler {
           );
         const argvDirect = /^sys\.argv\[(\d+)\]$/.exec(rhsText);
         if (argvCond || argvDirect) {
-          if (!state.hasArgs) {
-            out.push(indent + "let args = std.os.args()");
-            state.hasArgs = true;
-          }
           const idx = Number((argvCond ?? argvDirect)[1]) - 1;
           ensure(idx >= 0, "expected sys.argv index >= 1");
           const fallback = argvCond ? literal(argvCond[3].slice(1, -1)) : '""';
-          const local = "arg_" + state.idx++;
-          out.push(
-            `${indent}let ${local}: str = if args.len() > ${idx} { args[${idx}].clone() } else { ${fallback} }`,
-          );
-          env.set(lhs.text, { text: local, type: "str" });
+          const read = this.emitArgvRead(state, idx, fallback, indent);
+          out.push(...read.lines);
+          env.set(lhs.text, { text: read.local, type: "str" });
           continue;
         }
         const val = this.emitPythonExpr(
@@ -835,34 +841,14 @@ class AppCompiler {
           continue;
         }
         if (fnText === "sys.stderr.write" && args.length === 1) {
-          if (args[0].type !== "string")
-            reject(
-              stmt,
-              "sys.stderr.write requires a newline-terminated string literal",
-            );
-          const raw = stringValue(args[0], "python");
-          if (!raw.endsWith("\n"))
-            reject(
-              stmt,
-              "sys.stderr.write requires a trailing newline without .Ffi",
-            );
-          out.push(
-            `${indent}std.sys.Stdio.eprintln(${literal(raw.slice(0, -1))})`,
-          );
+          out.push(this.emitStderrWrite(stmt, args[0], "python", indent));
           continue;
         }
         if (fnText === "sys.exit" && args.length <= 1) {
-          state.hasExit = true;
           const code = args.length
             ? this.emitPythonExpr(args[0], env, imports, entryDeps, helperDeps)
             : { text: "0", type: "i64" };
-          if (code.type !== "i64")
-            reject(stmt, "sys.exit expects an integer code");
-          const tmp = "exit_" + state.idx++;
-          out.push(
-            `${indent}let ${tmp}: i64 = ${code.text}`,
-            `${indent}return ${tmp}.to_u8()`,
-          );
+          out.push(...this.emitExitCode(stmt, code, state, indent));
           continue;
         }
         reject(stmt, "unsupported Python entry call: " + fnText);

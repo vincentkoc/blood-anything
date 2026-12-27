@@ -85,7 +85,7 @@ export function resolveLocal(path, ref) {
     const target = fileURLToPath(new URL(ref.spec, pathToFileURL(path)));
     paths = [
       target,
-      ...[".js", ".mjs", ".ts", ".mts"].flatMap((ext) => [
+      ...[".js", ".mjs", ".cjs", ".ts", ".mts", ".cts"].flatMap((ext) => [
         target + ext,
         join(target, "index" + ext),
       ]),
