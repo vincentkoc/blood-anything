@@ -195,8 +195,12 @@ export function inputs(rows, contract, range) {
     types ??= row.map((v) => scalar(v));
     ensure(row.length === types.length, "case " + i + ": wrong arity");
     for (const [j, v] of row.entries()) {
+      const actual =
+        types[j] === "f64" || types[j].startsWith("Vec<")
+          ? matchesType(v, types[j], true)
+          : scalar(v) === types[j];
       ensure(
-        matchesType(v, types[j], true),
+        actual,
         "case " + i + ", argument " + j + ": expected " + types[j],
       );
       if (types[j] === "i64")

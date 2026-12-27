@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 — unreleased
+## 0.2.0 — 2026-12-27
 
 - **Breaking:** Removed ceremony CLI commands (`demo`, `go`, `canary`, `selftest`, `setup`, `projects`, `next`, `exercise`, `guide`, `summary`, `inspect`, `coverage`, `verifier`) and the duplicated Python SDK (`blood_anything/*.py`, `pyproject.toml`, `scripts/verify.py`, `scripts/smoke.py`). Retained `blood_anything/drivers/*`, `blood_anything/binding.mjs`, and MCP `blood_summary`/`blood_inspect`.
 - Added `blood-anything app convert ENTRY NEW_DIR [--name NAME] [--cases MANIFEST]` to translate multi-file JS/TS and Python CLI apps (including `argv`, `stdin`, `stderr`, exit codes, loops, mutable locals, and cross-file dependencies) directly into compiled Blood workspaces.
