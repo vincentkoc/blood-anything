@@ -27,6 +27,7 @@ import { captureCommands } from "./capture.mjs";
 import { mcpCommands } from "./agent/mcp.mjs";
 import { toolchainCommands } from "./toolchain/install.mjs";
 import { driftCommands } from "./drift.mjs";
+import { repairCommands } from "./repair.mjs";
 import { contractCommands, renderContract } from "./portable.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
@@ -60,6 +61,7 @@ const commands = {
   ...mcpCommands,
   ...toolchainCommands,
   ...driftCommands,
+  ...repairCommands,
   ...contractCommands,
   doctor: [
     "",

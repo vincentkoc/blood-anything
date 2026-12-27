@@ -34,6 +34,7 @@ See [installation](install.md), [translation](conversion.md), [project migration
 | `bridge SOURCE FUNCTION NEW_DIR` | Create a reviewable workspace without loading the original | `--types VALUE`, `--cases VALUE`, `--int-range LOW HIGH`, `--draft`, `--port VALUE` |
 | `record DIR [FUNCTION] [CASES] [NEW_DIR]` | Capture and pin trusted source behavior | `--from-tests VALUE`, `--draft` |
 | `props DIR RULES` | Validate and freeze scalar properties against the original | — |
+| `repair DIR` | Run gate and invoke --cmd with failure diagnostics until parity passes | `--cmd VALUE`, `--max-rounds VALUE`, `--seed VALUE`, `--count VALUE` |
 | `batch MANIFEST [NEW_DIR]` | Convert only the trusted units named in a manifest | `--resume`, `--dry-run` |
 | `brief DIR` | Resume a port with a suggested command and baseline requirements | — |
 | `status [ROOT]` | Summarize workspaces without loading or building sources | — |

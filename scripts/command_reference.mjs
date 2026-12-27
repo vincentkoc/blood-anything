@@ -4,7 +4,10 @@ import { describe } from "../cli/main.mjs";
 const groups = [
   ["Get started", "doctor toolchain"],
   ["Choose a boundary", "analyze plan project obligations worth-it capture"],
-  ["Translate and record", "convert bridge record props batch brief status"],
+  [
+    "Translate and record",
+    "convert bridge record props repair batch brief status",
+  ],
   [
     "Check behavior",
     "build diff gate confidence challenge fuzz shrink mutate drift report contract",
