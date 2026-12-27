@@ -68,7 +68,7 @@ test("refuse unsupported syntax rather than selecting a plausible subtree", asyn
     ["mjs", "export function f(n){ {const n=2;} return n}"],
     ["mts", "export const f=(n:number)=>n??0"],
     ["go", "package p\nfunc f(n int) int {if v:=n;v>1{return 1};return 0}"],
-    ["py", "def f(n): return 2 // n"],
+    ["py", "def f(n): return 2 // 0"],
     ["py", "def f(n): return n if n else 0"],
     ["rb", "def f(n)\nputs n\nn\nend"],
   ]) {
