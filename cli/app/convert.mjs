@@ -36,12 +36,43 @@ function packageName(name) {
 
 function collectImports(parsed, filePath) {
   const map = new Map();
+  if (parsed.language === "python") {
+    for (const node of kids(parsed.root)) {
+      if (node.type === "import_statement") {
+        if (node.text.trim() === "import sys") continue;
+        reject(node, "unsupported Python import: " + node.text.trim());
+      }
+      if (node.type !== "import_from_statement") continue;
+      const mod = field(node, "module_name")?.text;
+      if (!mod) reject(node, "missing module name in import");
+      const target = resolveLocal(filePath, { spec: mod, kind: "module" });
+      if (!target)
+        reject(
+          node,
+          "cannot resolve local import " + mod + " for app conversion",
+        );
+      for (const item of node.childrenForFieldName("name")) {
+        const orig =
+          item.type === "aliased_import"
+            ? field(item, "name")?.text
+            : item.text;
+        const local =
+          item.type === "aliased_import"
+            ? field(item, "alias")?.text
+            : item.text;
+        if (!orig || !local) reject(item, "unsupported Python import item");
+        map.set(local, { file: target, name: orig });
+      }
+    }
+    return map;
+  }
   for (const node of kids(parsed.root)) {
     if (node.type !== "import_statement") continue;
     if (node.children.some((c) => c.type === "type")) continue;
     const specNode = field(node, "source");
     if (!specNode) continue;
     const spec = stringValue(specNode, parsed.language);
+    if (spec === "node:fs" || spec === "fs") continue;
     const target = resolveLocal(filePath, { spec, kind: "esm" });
     if (!target)
       reject(
@@ -86,8 +117,8 @@ class AppCompiler {
         );
         return parseFile(next, async (parsed) => {
           ensure(
-            js(parsed.language),
-            "app convert currently supports JavaScript/TypeScript entry graphs: " +
+            js(parsed.language) || parsed.language === "python",
+            "app convert supports JavaScript, TypeScript, and Python entry graphs: " +
               relative(this.rootDir, next),
           );
           const refs = collectImports(parsed, next);
@@ -166,7 +197,14 @@ class AppCompiler {
     }
   }
 
-  emitEntryExpr(node, env, imports, entryDeps, helperDeps) {
+  emitEntryExpr(
+    node,
+    env,
+    imports,
+    entryDeps,
+    helperDeps,
+    lang = "javascript",
+  ) {
     switch (node.type) {
       case "parenthesized_expression":
         return this.emitEntryExpr(
@@ -175,6 +213,7 @@ class AppCompiler {
           imports,
           entryDeps,
           helperDeps,
+          lang,
         );
       case "identifier": {
         const bound = env.get(node.text);
@@ -184,12 +223,13 @@ class AppCompiler {
           : bound;
       }
       case "string":
-        return { text: literal(stringValue(node, "javascript")), type: "str" };
+        return { text: literal(stringValue(node, lang)), type: "str" };
       case "number":
+      case "integer":
         return { text: String(numberValue(node)), type: "i64" };
       case "true":
       case "false":
-        return { text: node.type, type: "bool" };
+        return { text: node.type.toLowerCase(), type: "bool" };
       case "member_expression": {
         const obj = field(node, "object");
         const prop = field(node, "property");
@@ -292,28 +332,49 @@ class AppCompiler {
       case "call_expression": {
         const fnNode = field(node, "function");
         const argsNodes = kids(field(node, "arguments"));
-        if (fnNode?.text === "String" && argsNodes.length === 1) {
+        if (
+          (fnNode?.text === "String" || fnNode?.text === "str") &&
+          argsNodes.length === 1
+        ) {
           const arg = this.emitEntryExpr(
             argsNodes[0],
             env,
             imports,
             entryDeps,
             helperDeps,
+            lang,
           );
           if (arg.type === "str") return arg;
           return { text: `"\${${arg.text}}"`, type: "str" };
         }
-        if (fnNode?.text === "Number" && argsNodes.length === 1) {
+        if (
+          (fnNode?.text === "Number" || fnNode?.text === "int") &&
+          argsNodes.length === 1
+        ) {
           const arg = this.emitEntryExpr(
             argsNodes[0],
             env,
             imports,
             entryDeps,
             helperDeps,
+            lang,
           );
           if (arg.type === "i64") return arg;
           if (arg.type === "str")
             return { text: `std.num.parse_i64(${arg.text})?`, type: "i64" };
+        }
+        if (fnNode?.text === "len" && argsNodes.length === 1) {
+          const arg = this.emitEntryExpr(
+            argsNodes[0],
+            env,
+            imports,
+            entryDeps,
+            helperDeps,
+            lang,
+          );
+          if (arg.type !== "str") reject(node, "len() expects a string");
+          helperDeps.set("code_points", helpers.code_points);
+          return { text: `code_points(${arg.text})`, type: "i64" };
         }
         const ref =
           fnNode?.type === "identifier" ? imports.get(fnNode.text) : null;
@@ -401,6 +462,22 @@ class AppCompiler {
             env.set(lhs.text, { text: local, type: "str" });
             continue;
           }
+          const stdinMatch =
+            /^(?:fs\.)?readFileSync\(\s*0\s*,\s*["']utf-?8["']\s*\)$/.test(
+              rhs.text.trim(),
+            );
+          if (stdinMatch) {
+            const buf = "buf_" + state.idx++;
+            const local = "stdin_" + state.idx++;
+            state.needsMalformed = true;
+            out.push(
+              `${indent}let ${buf} = std.bytes.Bytes.new()`,
+              `${indent}while std.sys.Stdio.read_in(mut ${buf})? > 0 {}`,
+              `${indent}let ${local}: str = ${buf}.to_str()?`,
+            );
+            env.set(lhs.text, { text: local, type: "str" });
+            continue;
+          }
           const val = this.emitEntryExpr(
             rhs,
             env,
@@ -444,6 +521,49 @@ class AppCompiler {
               ? `std.text.join([${val.text}, "\\n"], "")`
               : `"\${${val.text}}\\n"`;
           out.push(`${indent}std.sys.Stdio.write_out(${text})?`);
+          continue;
+        }
+        if (fnText === "console.error" && args.length === 1) {
+          const val = this.emitEntryExpr(
+            args[0],
+            env,
+            imports,
+            entryDeps,
+            helperDeps,
+          );
+          const text = val.type === "str" ? val.text : `"\${${val.text}}"`;
+          out.push(`${indent}std.sys.Stdio.eprintln(${text})`);
+          continue;
+        }
+        if (fnText === "process.stderr.write" && args.length === 1) {
+          if (args[0].type !== "string")
+            reject(
+              stmt,
+              "process.stderr.write requires a newline-terminated string literal",
+            );
+          const raw = stringValue(args[0], "javascript");
+          if (!raw.endsWith("\n"))
+            reject(
+              stmt,
+              "process.stderr.write requires a trailing newline without .Ffi",
+            );
+          out.push(
+            `${indent}std.sys.Stdio.eprintln(${literal(raw.slice(0, -1))})`,
+          );
+          continue;
+        }
+        if (fnText === "process.exit" && args.length <= 1) {
+          state.hasExit = true;
+          const code = args.length
+            ? this.emitEntryExpr(args[0], env, imports, entryDeps, helperDeps)
+            : { text: "0", type: "i64" };
+          if (code.type !== "i64")
+            reject(stmt, "process.exit expects an integer code");
+          const tmp = "exit_" + state.idx++;
+          out.push(
+            `${indent}let ${tmp}: i64 = ${code.text}`,
+            `${indent}return ${tmp}.to_u8()`,
+          );
           continue;
         }
         reject(stmt, "unsupported entry call: " + fnText);
@@ -497,30 +617,347 @@ class AppCompiler {
     return out;
   }
 
+  emitPythonExpr(node, env, imports, entryDeps, helperDeps) {
+    if (node.type === "call") {
+      const fnNode = field(node, "function");
+      const argsNodes = kids(field(node, "arguments"));
+      if (fnNode?.text === "str" && argsNodes.length === 1) {
+        const arg = this.emitPythonExpr(
+          argsNodes[0],
+          env,
+          imports,
+          entryDeps,
+          helperDeps,
+        );
+        return arg.type === "str"
+          ? arg
+          : { text: `"\${${arg.text}}"`, type: "str" };
+      }
+      if (fnNode?.text === "int" && argsNodes.length === 1) {
+        const arg = this.emitPythonExpr(
+          argsNodes[0],
+          env,
+          imports,
+          entryDeps,
+          helperDeps,
+        );
+        if (arg.type === "i64") return arg;
+        if (arg.type === "str")
+          return { text: `std.num.parse_i64(${arg.text})?`, type: "i64" };
+      }
+      if (fnNode?.text === "len" && argsNodes.length === 1) {
+        const arg = this.emitPythonExpr(
+          argsNodes[0],
+          env,
+          imports,
+          entryDeps,
+          helperDeps,
+        );
+        if (arg.type !== "str") reject(node, "len() expects a string");
+        helperDeps.set("code_points", helpers.code_points);
+        return { text: `code_points(${arg.text})`, type: "i64" };
+      }
+      const ref =
+        fnNode?.type === "identifier" ? imports.get(fnNode.text) : null;
+      if (ref) {
+        const args = argsNodes.map((a) =>
+          this.emitPythonExpr(a, env, imports, entryDeps, helperDeps),
+        );
+        const compiled = this.compileUnit(
+          ref.file,
+          ref.name,
+          args.map((a) => a.type),
+        );
+        entryDeps.add(compiled.pkg);
+        return {
+          text: `${compiled.pkg}.port(${args.map((a) => a.text).join(", ")})`,
+          type: compiled.type,
+        };
+      }
+      reject(
+        node,
+        "unsupported Python entry call: " + (fnNode?.text ?? node.type),
+      );
+    }
+    if (node.type === "comparison_operator") {
+      const terms = kids(node).map((n) =>
+        this.emitPythonExpr(n, env, imports, entryDeps, helperDeps),
+      );
+      const ops = node.childrenForFieldName("operators");
+      if (terms.length !== 2 || ops.length !== 1)
+        reject(node, "unsupported Python comparison");
+      return {
+        text: `(${terms[0].text} ${ops[0].text} ${terms[1].text})`,
+        type: "bool",
+      };
+    }
+    if (node.type === "binary_operator") {
+      const lhs = this.emitPythonExpr(
+        field(node, "left"),
+        env,
+        imports,
+        entryDeps,
+        helperDeps,
+      );
+      const rhs = this.emitPythonExpr(
+        field(node, "right"),
+        env,
+        imports,
+        entryDeps,
+        helperDeps,
+      );
+      const op = field(node, "operator")?.text;
+      if (op === "+" && lhs.type === "str" && rhs.type === "str")
+        return {
+          text: `std.text.join([${lhs.text}, ${rhs.text}], "")`,
+          type: "str",
+        };
+      if (
+        lhs.type === "i64" &&
+        rhs.type === "i64" &&
+        ["+", "-", "*"].includes(op)
+      )
+        return { text: `(${lhs.text} ${op} ${rhs.text})`, type: "i64" };
+      reject(node, "unsupported Python binary op: " + op);
+    }
+    if (node.type === "string")
+      return { text: literal(stringValue(node, "python")), type: "str" };
+    if (node.type === "integer")
+      return { text: String(numberValue(node)), type: "i64" };
+    if (node.type === "true" || node.type === "false")
+      return { text: node.type.toLowerCase(), type: "bool" };
+    if (node.type === "identifier") {
+      const bound = env.get(node.text);
+      if (!bound) reject(node, "unknown name in entry: " + node.text);
+      return bound.type === "str"
+        ? { text: bound.text + ".clone()", type: "str" }
+        : bound;
+    }
+    if (node.type === "parenthesized_expression")
+      return this.emitPythonExpr(
+        kids(node)[0],
+        env,
+        imports,
+        entryDeps,
+        helperDeps,
+      );
+    reject(node, "unsupported Python entry expression: " + node.type);
+  }
+
+  emitPythonBlock(stmts, env, imports, entryDeps, helperDeps, state, indent) {
+    const out = [];
+    for (const raw of stmts) {
+      if (
+        raw.type === "import_statement" ||
+        raw.type === "import_from_statement"
+      )
+        continue;
+      const stmt = raw.type === "expression_statement" ? kids(raw)[0] : raw;
+      if (stmt.type === "assignment") {
+        const lhs = field(stmt, "left");
+        const rhs = field(stmt, "right");
+        if (lhs.type !== "identifier")
+          reject(stmt, "expected single identifier in Python assignment");
+        const rhsText = rhs.text.replace(/\s+/g, " ").trim();
+        if (rhsText === "sys.stdin.read()") {
+          const buf = "buf_" + state.idx++;
+          const local = "stdin_" + state.idx++;
+          state.needsMalformed = true;
+          out.push(
+            `${indent}let ${buf} = std.bytes.Bytes.new()`,
+            `${indent}while std.sys.Stdio.read_in(mut ${buf})? > 0 {}`,
+            `${indent}let ${local}: str = ${buf}.to_str()?`,
+          );
+          env.set(lhs.text, { text: local, type: "str" });
+          continue;
+        }
+        const argvCond =
+          /^sys\.argv\[(\d+)\]\s+if\s+len\(sys\.argv\)\s*>\s*(\d+)\s+else\s+(["'][^"']*["'])$/.exec(
+            rhsText,
+          );
+        const argvDirect = /^sys\.argv\[(\d+)\]$/.exec(rhsText);
+        if (argvCond || argvDirect) {
+          if (!state.hasArgs) {
+            out.push(indent + "let args = std.os.args()");
+            state.hasArgs = true;
+          }
+          const idx = Number((argvCond ?? argvDirect)[1]) - 1;
+          ensure(idx >= 0, "expected sys.argv index >= 1");
+          const fallback = argvCond ? literal(argvCond[3].slice(1, -1)) : '""';
+          const local = "arg_" + state.idx++;
+          out.push(
+            `${indent}let ${local}: str = if args.len() > ${idx} { args[${idx}].clone() } else { ${fallback} }`,
+          );
+          env.set(lhs.text, { text: local, type: "str" });
+          continue;
+        }
+        const val = this.emitPythonExpr(
+          rhs,
+          env,
+          imports,
+          entryDeps,
+          helperDeps,
+        );
+        const local = "local_" + state.idx++;
+        out.push(`${indent}let ${local}: ${val.type} = ${val.text}`);
+        env.set(lhs.text, { text: local, type: val.type });
+        continue;
+      }
+      if (stmt.type === "call") {
+        const fnText = field(stmt, "function")?.text;
+        const args = kids(field(stmt, "arguments"));
+        if (fnText === "print" && args.length === 1) {
+          const val = this.emitPythonExpr(
+            args[0],
+            env,
+            imports,
+            entryDeps,
+            helperDeps,
+          );
+          const text =
+            val.type === "str"
+              ? `std.text.join([${val.text}, "\\n"], "")`
+              : `"\${${val.text}}\\n"`;
+          out.push(`${indent}std.sys.Stdio.write_out(${text})?`);
+          continue;
+        }
+        if (fnText === "sys.stdout.write" && args.length === 1) {
+          const val = this.emitPythonExpr(
+            args[0],
+            env,
+            imports,
+            entryDeps,
+            helperDeps,
+          );
+          if (val.type !== "str")
+            reject(stmt, "sys.stdout.write expects a string");
+          out.push(`${indent}std.sys.Stdio.write_out(${val.text})?`);
+          continue;
+        }
+        if (fnText === "sys.stderr.write" && args.length === 1) {
+          if (args[0].type !== "string")
+            reject(
+              stmt,
+              "sys.stderr.write requires a newline-terminated string literal",
+            );
+          const raw = stringValue(args[0], "python");
+          if (!raw.endsWith("\n"))
+            reject(
+              stmt,
+              "sys.stderr.write requires a trailing newline without .Ffi",
+            );
+          out.push(
+            `${indent}std.sys.Stdio.eprintln(${literal(raw.slice(0, -1))})`,
+          );
+          continue;
+        }
+        if (fnText === "sys.exit" && args.length <= 1) {
+          state.hasExit = true;
+          const code = args.length
+            ? this.emitPythonExpr(args[0], env, imports, entryDeps, helperDeps)
+            : { text: "0", type: "i64" };
+          if (code.type !== "i64")
+            reject(stmt, "sys.exit expects an integer code");
+          const tmp = "exit_" + state.idx++;
+          out.push(
+            `${indent}let ${tmp}: i64 = ${code.text}`,
+            `${indent}return ${tmp}.to_u8()`,
+          );
+          continue;
+        }
+        reject(stmt, "unsupported Python entry call: " + fnText);
+      }
+      if (stmt.type === "if_statement") {
+        const cond = this.emitPythonExpr(
+          field(stmt, "condition"),
+          env,
+          imports,
+          entryDeps,
+          helperDeps,
+        );
+        if (cond.type !== "bool") reject(stmt, "if condition must be boolean");
+        const yes = field(stmt, "consequence");
+        out.push(
+          indent + "if " + cond.text + " {",
+          ...this.emitPythonBlock(
+            kids(yes),
+            new Map(env),
+            imports,
+            entryDeps,
+            helperDeps,
+            state,
+            indent + "    ",
+          ),
+        );
+        const no = field(stmt, "alternative");
+        if (no) {
+          const noBody = field(no, "body") ?? no;
+          out.push(
+            indent + "} else {",
+            ...this.emitPythonBlock(
+              kids(noBody),
+              new Map(env),
+              imports,
+              entryDeps,
+              helperDeps,
+              state,
+              indent + "    ",
+            ),
+          );
+        }
+        out.push(indent + "}");
+        continue;
+      }
+      reject(stmt, "unsupported Python entry statement: " + stmt.type);
+    }
+    return out;
+  }
+
   buildMain() {
     const parsed = this.parsedCache.get(this.entryPath);
     const imports = this.importsCache.get(this.entryPath);
     const entryDeps = new Set();
     const helperDeps = new Map();
-    const state = { hasArgs: false, idx: 0 };
-    const body = this.emitEntryBlock(
-      kids(parsed.root),
-      new Map(),
-      imports,
-      entryDeps,
-      helperDeps,
-      state,
-      "    ",
-    );
+    const state = {
+      hasArgs: false,
+      hasExit: false,
+      needsMalformed: false,
+      idx: 0,
+    };
+    const body =
+      parsed.language === "python"
+        ? this.emitPythonBlock(
+            kids(parsed.root),
+            new Map(),
+            imports,
+            entryDeps,
+            helperDeps,
+            state,
+            "    ",
+          )
+        : this.emitEntryBlock(
+            kids(parsed.root),
+            new Map(),
+            imports,
+            entryDeps,
+            helperDeps,
+            state,
+            "    ",
+          );
+    if (state.hasExit && !body.at(-1)?.trimStart().startsWith("return ")) {
+      body.push("    return 0");
+    }
     const needsParse = body.some((l) => l.includes("parse_i64("));
-    const fails = needsParse
-      ? "{ std.sys.IoError, std.Malformed, std.Overflow }"
-      : "{ std.sys.IoError }";
+    const needsList = ["std.sys.Stdio", "std.sys.Env"];
+    const failsList = ["std.sys.IoError"];
+    if (needsParse || state.needsMalformed) failsList.push("std.Malformed");
+    if (needsParse) failsList.push("std.Overflow");
+    const ret = state.hasExit ? " -> u8" : "";
     const mainCode = [
       "namespace " + this.appName,
       "",
       ...(helperDeps.size ? [...helperDeps.values(), ""] : []),
-      `pub fn main() needs { std.sys.Stdio, std.sys.Env } fails ${fails} {`,
+      `pub fn main()${ret} needs { ${needsList.join(", ")} } fails { ${failsList.join(", ")} } {`,
       ...body,
       "}",
       "",

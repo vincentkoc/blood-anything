@@ -103,3 +103,71 @@ test("app convert rejects recursive cross-file imports loudly", async (t) => {
     /recursive cross-file call/,
   );
 });
+
+test("app convert handles JS stdin, stderr, and exit status byte-for-byte", async (t) => {
+  const { base } = project(t);
+  writeFileSync(
+    join(base, "entry.mjs"),
+    `import { readFileSync } from "node:fs";
+const input = readFileSync(0, "utf8");
+if (input === "") {
+  process.stderr.write("empty\\n");
+  process.exit(3);
+}
+console.log(input);
+`,
+  );
+  const manifest = join(base, "cases.json");
+  save(manifest, {
+    kind: "cli",
+    command: [process.execPath, "entry.mjs"],
+    cases: [{ stdin: "" }, { stdin: "hello" }],
+  });
+  const result = await convertApp(join(base, "entry.mjs"), join(base, "out"), {
+    name: "echoer",
+    cases: manifest,
+  });
+  assert.equal(result.status, "PASS", JSON.stringify(result));
+  assert.equal(result.matched, 2);
+});
+
+test("app convert translates a multi-file Python CLI app with argv, stdin, stderr, and exit", async (t) => {
+  const { base } = project(t);
+  writeFileSync(
+    join(base, "rules.py"),
+    `def score(text: str, bonus: int) -> int:
+    total = bonus
+    for i in range(0, len(text)):
+        total += 1
+    return total
+`,
+  );
+  writeFileSync(
+    join(base, "entry.py"),
+    `import sys
+from rules import score
+raw = sys.argv[1] if len(sys.argv) > 1 else "0"
+data = sys.stdin.read()
+if data == "":
+    sys.stderr.write("missing\\n")
+    sys.exit(2)
+print(score(data, int(raw)))
+`,
+  );
+  const manifest = join(base, "cases.json");
+  save(manifest, {
+    kind: "cli",
+    command: ["python3", "entry.py"],
+    cases: [
+      { args: ["5"], stdin: "" },
+      { args: ["5"], stdin: "abc" },
+      { args: ["0"], stdin: "🙂🙂" },
+    ],
+  });
+  const result = await convertApp(join(base, "entry.py"), join(base, "out"), {
+    name: "pyapp",
+    cases: manifest,
+  });
+  assert.equal(result.status, "PASS", JSON.stringify(result));
+  assert.equal(result.matched, 3);
+});
