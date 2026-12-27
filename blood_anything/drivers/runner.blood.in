@@ -23,26 +23,24 @@ pub fn main() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError, std.
             let n = std.sys.Stdio.read_in(mut chunk)?
             if n == 0 { break }
             pending.push_bytes(chunk.view_of())
-            while true {
-                let raw = pending.view_of()
-                let total = raw.len()
-                let found = false
-                let pos: u64 = 0
-                while pos < total {
-                    if raw[pos] == 10u8 {
-                        found = true
-                        break
-                    }
-                    pos = pos + 1u64
+            let raw = pending.view_of()
+            let total = raw.len()
+            let start: u64 = 0
+            let pos: u64 = 0
+            while pos < total {
+                if raw[pos] == 10 {
+                    let line = std.text.from_utf8_slice(raw[start..pos])?
+                    let row: Row = std.json.decode(line)?
+                    handle_row(row)?
+                    start = pos + 1
                 }
-                if !found { break }
-                let line = std.text.from_utf8_slice(raw[0..pos])?
-                let row: Row = std.json.decode(line)?
-                handle_row(row)?
+                pos += 1
+            }
+            if start == total {
+                pending.clear()
+            } else if start > 0 {
                 let tail = std.bytes.Bytes.new()
-                if pos + 1u64 < total {
-                    tail.push_bytes(raw[(pos + 1u64)..total])
-                }
+                tail.push_bytes(raw[start..total])
                 pending = tail
             }
         }

@@ -374,11 +374,12 @@ class EntryEmitter {
             entryDeps,
             helperDeps,
           );
-          const text =
-            val.type === "str"
-              ? `std.text.join([${val.text}, "\\n"], "")`
-              : `"\${${val.text}}\\n"`;
-          out.push(`${indent}std.sys.Stdio.write_out(${text})?`);
+          if (val.type === "str") {
+            out.push(`${indent}std.sys.Stdio.write_out(${val.text})?`);
+            out.push(`${indent}std.sys.Stdio.write_out("\\n")?`);
+          } else {
+            out.push(`${indent}std.sys.Stdio.write_out("\${${val.text}}\\n")?`);
+          }
           continue;
         }
         if (fnText === "console.error" && args.length === 1) {
@@ -640,11 +641,12 @@ class EntryEmitter {
             entryDeps,
             helperDeps,
           );
-          const text =
-            val.type === "str"
-              ? `std.text.join([${val.text}, "\\n"], "")`
-              : `"\${${val.text}}\\n"`;
-          out.push(`${indent}std.sys.Stdio.write_out(${text})?`);
+          if (val.type === "str") {
+            out.push(`${indent}std.sys.Stdio.write_out(${val.text})?`);
+            out.push(`${indent}std.sys.Stdio.write_out("\\n")?`);
+          } else {
+            out.push(`${indent}std.sys.Stdio.write_out("\${${val.text}}\\n")?`);
+          }
           continue;
         }
         if (fnText === "sys.stdout.write" && args.length === 1) {
