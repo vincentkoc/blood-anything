@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0 — unreleased
+
+- **Breaking:** Removed ceremony CLI commands (`demo`, `go`, `canary`, `selftest`, `setup`, `projects`, `next`, `exercise`, `guide`, `summary`, `inspect`, `coverage`, `verifier`) and the duplicated Python SDK (`blood_anything/*.py`, `pyproject.toml`, `scripts/verify.py`, `scripts/smoke.py`). Retained `blood_anything/drivers/*`, `blood_anything/binding.mjs`, and MCP `blood_summary`/`blood_inspect`.
+- Added `blood-anything app convert ENTRY NEW_DIR [--name NAME] [--cases MANIFEST]` to translate multi-file JS/TS and Python CLI apps (including `argv`, `stdin`, `stderr`, exit codes, loops, mutable locals, and cross-file dependencies) directly into compiled Blood workspaces.
+- Widened `cli/translate.mjs` with mutable locals, parameter mutation copies, compound assignments (`+=`, `-=`, `*=`, `++`, `--`), `str +=`, `while` loops, `for` range loops, `break`/`continue`, unannotated JS/Ruby/Python local helpers, and `resolveExternal` for cross-file calls.
+- Widened `cli/contract.mjs`, `cli/outcomes.mjs`, `cli/probes.mjs`, `cli/workspace.mjs`, `cli/observe.mjs`, and `blood_anything/binding.mjs` with explicit `f64`, `Vec<i64>`, `Vec<str>`, and `Vec<bool>` wire types (keeping untyped floats/arrays and `NaN`/`Infinity`/`-0` rejected).
+- Added stat-fingerprint SHA-256 caching and persistent `--serve` worker mode (`openSession()`) to `blood_anything/binding.mjs` and `blood_anything/drivers/runner.blood.in`.
+- Recognized `.cjs` and `.cts` extensions in `cli/syntax.mjs` and `cli/dependencies.mjs`.
+
 ## 0.1.4 — 2026-12-25
 
 - Published [scoped npm 0.1.4](https://www.npmjs.com/package/@vincentkoc/blood-anything/v/0.1.4) on 2026-12-26 and verified archive integrity, native and standalone clients, and strict TypeScript bindings.
