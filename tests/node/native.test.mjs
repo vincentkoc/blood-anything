@@ -26,7 +26,14 @@ test("invalid framing, truncated data and wrong numeric types cannot pass", () =
   assert.deepEqual(decode(Buffer.from('"猫"\n'), 1, "str"), ["猫"]);
   assert.throws(() => checkCode("// comment\nTODO_PORT"), /implement/);
   assert.throws(() => checkCode("std.sys.Stdio"), /effects/);
-  assert.doesNotThrow(() => checkCode('"std.sys.Stdio TODO_PORT"'));
+  assert.throws(
+    () => checkCode("pub fn port(x: i64) -> i64 { dbg(x) }"),
+    /dbg/,
+  );
+  assert.doesNotThrow(() => checkCode('"std.sys.Stdio TODO_PORT dbg(x)"'));
+  assert.doesNotThrow(() =>
+    checkCode("pub fn port(x: i64) -> i64 { x.dbg() }"),
+  );
   assert.ok(
     harness('"@ARGS@"', { types: ["bool"], result: "bool" }).includes(
       '"@ARGS@"',

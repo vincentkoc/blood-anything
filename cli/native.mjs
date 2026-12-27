@@ -53,6 +53,7 @@ export function checkCode(code) {
     ),
     "pure ports cannot request effects, FFI or another namespace",
   );
+  ensure(!/(?<!\.)\bdbg\s*\(/.test(body), "pure ports cannot call dbg()");
 }
 
 export function compilerVersion() {
