@@ -1,6 +1,7 @@
 import { inspectApp, inspectionFlags } from "./inspect.mjs";
 import { exportApp } from "./export.mjs";
 import { convertApp } from "./convert.mjs";
+import { convertHttpApp } from "./convert-http.mjs";
 import { verifier } from "../verifier.mjs";
 import { randomUUID } from "node:crypto";
 import { lstatSync, mkdirSync, realpathSync } from "node:fs";
@@ -159,16 +160,20 @@ export async function app([operation, path, output], flags = {}) {
       recheck(path, "app", () => compareOriginal(loadApp(path))),
     );
   }
-  if (operation === "convert") {
+  if (operation === "convert" || operation === "convert-http") {
     ensure(
       output && !flags.package && !flags.binary && flags.port === undefined,
-      "use app convert ENTRY NEW_DIR [--name NAME] [--cases MANIFEST]",
+      "use app " +
+        operation +
+        " ENTRY NEW_DIR [--name NAME] [--cases MANIFEST]",
     );
-    return convertApp(path, output, { name: flags.name, cases: flags.cases });
+    const runConvert =
+      operation === "convert-http" ? convertHttpApp : convertApp;
+    return runConvert(path, output, { name: flags.name, cases: flags.cases });
   }
   ensure(
     flags.name === undefined && flags.cases === undefined,
-    "--name and --cases require app convert",
+    "--name and --cases require app convert or app convert-http",
   );
   if (operation === "record" || operation === "export") {
     ensure(

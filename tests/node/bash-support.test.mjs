@@ -6,7 +6,7 @@ import { project } from "./fixture.mjs";
 import { inspectFile } from "../../cli/plan.mjs";
 import { convert } from "../../cli/convert.mjs";
 
-test("Bash planning discovers functions without running them and classifies as manual", async (t) => {
+test("Bash planning discovers pure functions as automatic and piped functions as manual", async (t) => {
   const { base, src } = project(
     t,
     `#!/usr/bin/env bash
@@ -18,6 +18,9 @@ shipping() {
     echo 795
   fi
 }
+piped() {
+  echo "$1" | cat
+}
 `,
     "shipping.sh",
   );
@@ -26,8 +29,11 @@ shipping() {
   assert.equal(untyped.arity, 2);
   assert.equal(untyped.decision, "needs_types");
   const typed = await inspectFile(src, "shipping", "i64,bool->i64");
-  assert.equal(typed.decision, "manual");
-  assert.match(typed.reason, /Bash/);
+  assert.equal(typed.decision, "automatic");
+  assert.match(typed.code, /pub fn port\(/);
+  const manual = await inspectFile(src, "piped", "str->str");
+  assert.equal(manual.decision, "manual");
+  assert.match(manual.reason, /Bash/);
 });
 
 test("Bash integer, bool exit-code, and Unicode string ports verify against Blood", async (t) => {

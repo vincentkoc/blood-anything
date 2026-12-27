@@ -7,6 +7,7 @@ import {
 import { variantMatch, bindVariant } from "./rust/variant-match.mjs";
 import { wireType } from "./rust/types.mjs";
 import { rustMatch } from "./rust/match.mjs";
+import { translateBash } from "./bash/translate.mjs";
 import { header, typeName, signature } from "./contract.mjs";
 import { field, js, kids, select } from "./syntax.mjs";
 import {
@@ -1134,7 +1135,7 @@ class Emitter {
 
 export function translate(parsed, fn, contract, options = {}) {
   if (parsed.language === "bash") {
-    reject(fn.node, "Bash functions require a reviewed Blood port");
+    return translateBash(parsed, fn, contract, options);
   }
   const emitter = new Emitter(parsed, options);
   const symbol = options.symbolName ?? "port";

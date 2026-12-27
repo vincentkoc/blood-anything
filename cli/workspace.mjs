@@ -38,7 +38,9 @@ export const readUtf8 = (path) =>
   new TextDecoder("utf-8", { fatal: true }).decode(readFileSync(path));
 
 export function readRows(path, contract = null) {
-  const allowFloats = Boolean(contract?.types?.some((t) => t === "f64"));
+  const allowFloats = Boolean(
+    contract?.types?.some((t) => t === "f64" || t === "Map<str, f64>"),
+  );
   const rows = JSON.parse(readUtf8(path), (_, value, ctx) => {
     if (typeof value === "number") {
       if (allowFloats) {

@@ -6,6 +6,7 @@ import { resolveLocal } from "../dependencies.mjs";
 import { translate } from "../translate.mjs";
 import { signature, typeName } from "../contract.mjs";
 import { buildMain } from "./convert-entry.mjs";
+import { convertNativeCli } from "./convert-native.mjs";
 import { reject, stringValue } from "../scalars.mjs";
 import { dependency } from "../library.mjs";
 import { compile } from "../native.mjs";
@@ -237,6 +238,9 @@ function outputFiles(root, files) {
 }
 
 export async function convertApp(entry, dest, { name = "app", cases } = {}) {
+  if (/\.(?:go|rs|c)$/i.test(entry)) {
+    return convertNativeCli(entry, dest, { name, cases });
+  }
   packageName(name);
   ensure(
     !lstatSync(dest, { throwIfNoEntry: false }),
