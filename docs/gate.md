@@ -16,6 +16,8 @@ For a restricted function, read the bounds beside the local verdict. The CLI sho
 6. Pass the inputs to the compiled executable on stdin. Require one typed answer per call. Compare exact values, report the first mismatch and account for every comparison group. The Node CLI also repeats the native run in a different order. Evaluate frozen properties on the original and, if those pass, the port.
 7. Recheck the source, recording, cases, port, native tests and compiled binary for drift. Publish the passing executable under `.blood/runner` and the verdict in `gate.json`.
 
+After sampling the edge values, the fresh group can spend one remaining slot on a pair of zeros. For example, a check that requires two counts to match and be positive can miss a port that accepts two zeros. Starting from `[1, 1, 0, 0]`, changing either count alone leaves them unequal. The sampler tries `[0, 0, 0, 0]` by setting the first repeated nonzero integer and its earlier occurrence in the same row to zero. It skips this step when zero is outside the range or the small domain is already enumerated. Recorded and excluded calls stay out of the fresh group. Include critical inputs in your cases even when the sampler could find them.
+
 `coverage DIR` describes recorded argument and result diversity. `confidence DIR` verifies the latest pass against the current files, calls out missing evidence. `status ROOT` checks one port or all immediate function workspaces. It exits 1 if any need work. Use a fresh gate in CI. A status check does not execute the original again.
 
 ## What the Node CLI pins

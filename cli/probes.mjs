@@ -190,7 +190,25 @@ function* nearby(rows, types, hints, rnd, lo, hi, count) {
   }
 }
 
-function* fresh(types, rnd, lo, hi, count, size) {
+// Try one joint boundary without enumerating pairs or changing nearby calls.
+function* pairedZero(rows, types) {
+  const columns = types.flatMap((t, i) => (t === "i64" ? [i] : []));
+  if (columns.length < 2) return;
+  for (const row of rows) {
+    const seen = new Map();
+    for (const j of columns) {
+      const value = row[j];
+      if (value === 0) continue;
+      if (seen.has(value)) {
+        yield row.with(seen.get(value), 0).with(j, 0);
+        return;
+      }
+      seen.set(value, j);
+    }
+  }
+}
+
+function* fresh(rows, types, rnd, lo, hi, count, size) {
   if (size !== null && size <= 10000) {
     for (let k of shuffled(
       Array.from({ length: size }, (_, i) => i),
@@ -240,7 +258,9 @@ function* fresh(types, rnd, lo, hi, count, size) {
       rnd,
     );
   });
+  const edgeCount = pools.reduce((max, pool) => Math.max(max, pool.length), 0);
   for (let n = 0; n < 24 + count * 4; n++) {
+    if (n === edgeCount && lo <= 0 && hi >= 0) yield* pairedZero(rows, types);
     yield types.map((t, j) => {
       if (n < pools[j].length) return pools[j][n];
       if (t === "bool") return Boolean(rnd(2));
@@ -300,7 +320,7 @@ export function probes(
     return group;
   }
   const near = take(nearby(rows, types, hints, rnd, lo, hi, search));
-  const generated = take(fresh(types, rnd, lo, hi, search, size));
+  const generated = take(fresh(rows, types, rnd, lo, hi, search, size));
   ensure(
     near.length + generated.length > 0 || seen.size === size,
     "could not generate held-out inputs",

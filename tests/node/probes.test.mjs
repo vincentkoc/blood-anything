@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { isDeepStrictEqual } from "node:util";
 import { test } from "node:test";
 import { inputs } from "../../cli/contract.mjs";
 import {
@@ -54,4 +55,25 @@ test("numeric flags cannot coerce empty strings, zero budgets or unbounded count
     assert.throws(() => rangeFlag(value));
   assert.deepEqual(rangeFlag("-3..100"), [-3, 100]);
   assert.deepEqual(settings({ seed: 0, count: 1 }), { seed: 0, count: 1 });
+});
+
+test("a paired zero stays within the fresh budget and respects exclusions", () => {
+  const rows = [[7, "same", 7, true]];
+  const pair = [0, "same", 0, true];
+  const isPair = (row) => isDeepStrictEqual(row, pair);
+  const opts = { seed: 42, count: 50 };
+  const plan = probes(rows, opts);
+  assert.deepEqual(plan, probes(rows, opts));
+  assert.deepEqual(plan.groups, { recorded: 1, fresh: 50, near: 50 });
+  assert.equal(plan.distinct, 101);
+  assert.ok(plan.calls.slice(1, 51).some(isPair));
+  for (const row of plan.calls.slice(51))
+    assert.equal(row.filter((v, i) => v !== rows[0][i]).length, 1);
+  const excluded = probes(rows, opts, [], null, [pair]);
+  assert.ok(!excluded.calls.some(isPair));
+  const bounded = probes(rows, opts, [], [1, 100]);
+  assert.ok(bounded.calls.every((r) => r[0] >= 1 && r[2] >= 1));
+  const tiny = probes(rows, { seed: 42, count: 1 });
+  assert.deepEqual(tiny.groups, { recorded: 1, fresh: 1, near: 1 });
+  assert.ok(!tiny.calls.some(isPair));
 });

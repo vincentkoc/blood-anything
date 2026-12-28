@@ -139,3 +139,30 @@ test("a native trap fails the comparison with its input and the completed counts
   assert.equal(summarize(dir).status, "FAIL");
   assert.throws(() => approved(dir), /not passed/);
 });
+
+test("a port that accepts an empty run fails on a fresh pair of zeros", async (t) => {
+  const { base, src, dir } = project(
+    t,
+    "def complete(planned: int, calls: int, skipped: int, failed: int) -> bool:\n    return planned > 0 and calls == planned and skipped == 0 and failed == 0\n",
+    "verdict.py",
+  );
+  const cases = join(base, "cases.json");
+  save(cases, [
+    [1, 1, 0, 0],
+    [4, 3, 0, 0],
+    [4, 4, 0, 0],
+  ]);
+  await prepare([src, "complete", dir], { cases, draft: true });
+  await record(dir);
+  const path = join(dir, "port.blood");
+  const right = readFileSync(path, "utf8");
+  const opts = { seed: 42, count: 50 };
+  assert.equal((await gate(dir, opts)).status, "PASS");
+  writeFileSync(path, right.replace("> 0", ">= 0"));
+  const report = await gate(dir, opts);
+  assert.equal(report.status, "FAIL");
+  assert.equal(report.matched, 102);
+  assert.equal(report.first_mismatch.group, "fresh");
+  assert.deepEqual(report.first_mismatch.args, [0, 0, 0, 0]);
+  assert.throws(() => approved(dir), /not passed/);
+});
