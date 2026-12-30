@@ -1,7 +1,7 @@
 import { lstatSync } from "node:fs";
 import { scan } from "./analyze.mjs";
 import { signature, header } from "./contract.mjs";
-import { select, parseFile } from "./syntax.mjs";
+import { select, parseFile, classMethods } from "./syntax.mjs";
 import { translate } from "./translate.mjs";
 import { ensure, digest } from "./system.mjs";
 import { boundaries } from "./scalars.mjs";
@@ -52,6 +52,7 @@ export async function plan([path = "."], flags = {}, visit) {
     !flags.types || (flags.function && lstatSync(path).isFile()),
     "--types requires a file and --function",
   );
+  const methods = [];
   const result = await scan(
     path,
     (row, fn, parsed) => {
@@ -69,10 +70,27 @@ export async function plan([path = "."], flags = {}, visit) {
         return { ...row, decision: "outside_contract", reason: e.message };
       }
     },
-    typeof visit === "function" ? visit : undefined,
+    (name, parsed, generated) => {
+      if (!generated)
+        for (const m of classMethods(parsed))
+          methods.push({ path: name, ...m });
+      if (typeof visit === "function") visit(name, parsed, generated);
+    },
     flags.maxFiles,
   );
   const entries = result.entries.filter(Boolean);
+  for (const m of methods) {
+    if (flags.function && m.name !== flags.function) continue;
+    entries.push({
+      ...m,
+      params: [],
+      risks: ["class method"],
+      decision: "outside_contract",
+      reason: "class method: plan classifies top-level functions only",
+      signature: null,
+      probes: 0,
+    });
+  }
   ensure(!flags.function || entries.length, "no matching top-level export");
   const counts = {};
   for (const row of entries)

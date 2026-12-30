@@ -408,6 +408,40 @@ function index(parsed, local = false) {
 }
 export const functions = (parsed) => index(parsed).all;
 
+// Class methods sit outside the top-level contract, but they are part of a
+// file's surface: plan lists them instead of omitting them silently.
+// Python only for now; other languages' methods are not yet enumerated.
+export function classMethods({ root, language }) {
+  if (language !== "python") return [];
+  const out = [];
+  for (const node of kids(root)) {
+    const cls =
+      node.type === "class_definition"
+        ? node
+        : node.type === "decorated_definition" &&
+            field(node, "definition")?.type === "class_definition"
+          ? field(node, "definition")
+          : null;
+    const body = cls && field(cls, "body");
+    if (!body) continue;
+    for (const member of kids(body)) {
+      const fn =
+        member.type === "function_definition"
+          ? member
+          : member.type === "decorated_definition"
+            ? field(member, "definition")
+            : null;
+      if (fn?.type !== "function_definition") continue;
+      out.push({
+        name: field(cls, "name").text + "." + field(fn, "name").text,
+        language,
+        line: line(fn),
+      });
+    }
+  }
+  return out;
+}
+
 export function select(parsed, name, local = false) {
   const matches = index(parsed, local).names.get(name) ?? [];
   if (local && !matches.length) return null;

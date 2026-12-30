@@ -45,6 +45,41 @@ export async function later(n:number):Promise<number> {return n;}
   assert.equal(existsSync(join(dir, "side-effect")), false);
 });
 
+test("plan lists Python class methods as outside the contract", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "blood-plan-methods-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const src = join(dir, "module.py");
+  writeFileSync(
+    src,
+    `def helper(n: int) -> int:
+    return n + 1
+
+class Census:
+    def total(self, rows):
+        return len(rows)
+
+    @property
+    def label(self):
+        return "census"
+`,
+  );
+  const info = await plan([src]);
+  const methods = info.entries.filter((e) => e.risks?.includes("class method"));
+  assert.deepEqual(
+    methods.map((e) => [e.name, e.decision]),
+    [
+      ["Census.total", "outside_contract"],
+      ["Census.label", "outside_contract"],
+    ],
+  );
+  assert.match(methods[0].reason, /class method/);
+  assert.equal(info.counts.outside_contract, 2);
+  assert.equal(
+    info.entries.some((e) => e.name === "helper"),
+    true,
+  );
+});
+
 test("TypeScript string literal union results accept the string wire signature", async (t) => {
   const { src, dir } = project(
     t,
