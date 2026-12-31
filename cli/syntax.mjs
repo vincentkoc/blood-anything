@@ -414,30 +414,42 @@ export const functions = (parsed) => index(parsed).all;
 export function classMethods({ root, language }) {
   if (language !== "python") return [];
   const out = [];
-  for (const node of kids(root)) {
-    const cls =
-      node.type === "class_definition"
-        ? node
-        : node.type === "decorated_definition" &&
-            field(node, "definition")?.type === "class_definition"
-          ? field(node, "definition")
-          : null;
-    const body = cls && field(cls, "body");
-    if (!body) continue;
-    for (const member of kids(body)) {
-      const fn =
-        member.type === "function_definition"
-          ? member
-          : member.type === "decorated_definition"
-            ? field(member, "definition")
-            : null;
-      if (fn?.type !== "function_definition") continue;
-      out.push({
-        name: field(cls, "name").text + "." + field(fn, "name").text,
-        language,
-        line: line(fn),
-      });
+  // Module-level classes may also sit inside control flow such as if or try.
+  const classes = [];
+  const findClasses = (node) => {
+    for (const child of kids(node)) {
+      const def =
+        child.type === "decorated_definition"
+          ? field(child, "definition")
+          : child;
+      if (def?.type === "class_definition") classes.push(def);
+      else if (def?.type !== "function_definition") findClasses(child);
     }
+  };
+  findClasses(root);
+  for (const cls of classes) {
+    const body = field(cls, "body");
+    if (!body) continue;
+    // Methods may sit inside class-body control flow such as if or try.
+    // Nested classes and function bodies are separate scopes.
+    const visit = (node) => {
+      for (const member of kids(node)) {
+        const fn =
+          member.type === "function_definition"
+            ? member
+            : member.type === "decorated_definition"
+              ? field(member, "definition")
+              : null;
+        if (fn?.type === "function_definition") {
+          out.push({
+            name: field(cls, "name").text + "." + field(fn, "name").text,
+            language,
+            line: line(fn),
+          });
+        } else if (!fn && member.type !== "class_definition") visit(member);
+      }
+    };
+    visit(body);
   }
   return out;
 }

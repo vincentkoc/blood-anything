@@ -80,6 +80,56 @@ class Census:
   );
 });
 
+test("plan lists Python methods defined in class-body control flow", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "blood-plan-methods-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const src = join(dir, "module.py");
+  writeFileSync(
+    src,
+    `import sys
+
+try:
+    class Optional:
+        def load(self):
+            return 1
+except ImportError:
+    pass
+
+def factory():
+    class Hidden:
+        def run(self):
+            return 1
+    return Hidden
+
+class Native:
+    if sys.platform == "win32":
+        def path(self):
+            return "C:/"
+    try:
+        @staticmethod
+        def ready():
+            return True
+    except ImportError:
+        pass
+
+    class Inner:
+        pass
+
+    def outer(self):
+        def local():
+            return 1
+        return local()
+`,
+  );
+  const info = await plan([src]);
+  assert.deepEqual(
+    info.entries
+      .filter((e) => e.risks?.includes("class method"))
+      .map((e) => e.name),
+    ["Optional.load", "Native.path", "Native.ready", "Native.outer"],
+  );
+});
+
 test("TypeScript string literal union results accept the string wire signature", async (t) => {
   const { src, dir } = project(
     t,
