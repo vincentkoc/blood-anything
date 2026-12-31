@@ -180,13 +180,14 @@ function goLineBreaksKeepOperand(node) {
   for (let i = 1; i < leaves.length; i++) {
     const a = leaves[i - 1];
     const b = leaves[i];
-    // A line break before a switch body can end its initializer, as in
-    // "switch <-ch" followed by "{".
+    // A line break before an expression switch body ends its header, as in
+    // "switch <-ch" followed by "{". That is valid only when the header has
+    // no ";" already, so it holds a single statement or expression. Other
+    // switch headers, such as type switches, stay rejected.
     const switchHeader =
       b.text === "{" &&
-      ["expression_switch_statement", "type_switch_statement"].includes(
-        b.parent?.type,
-      );
+      b.parent?.type === "expression_switch_statement" &&
+      !b.parent.children.some((c) => c.type === ";");
     if (
       b.startPosition.row > a.endPosition.row &&
       goEndsOperand(a) &&

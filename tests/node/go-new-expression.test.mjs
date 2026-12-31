@@ -164,3 +164,13 @@ test("Go allocation fallback preserves implicit semicolons in switch headers", a
     assert.equal(root.descendantsOfType("function_declaration").length, 2);
   });
 });
+
+test("Go allocation fallback rejects newlines before invalid switch bodies", async (t) => {
+  for (const source of [
+    "package demo\nfunc A() {\n\tswitch p := new(1 + 2); any(p).(type)\n\t{\n\tdefault:\n\t}\n}\n",
+    "package demo\nfunc A(x int) {\n\tswitch x = 1; x\n\t{\n\tdefault:\n\t}\n}\nfunc F(n int) int { return *new(n + 1) }\n",
+  ]) {
+    const { src } = project(t, source, "bad.go");
+    await assert.rejects(scan(src), /syntax error in bad\.go/, source);
+  }
+});
