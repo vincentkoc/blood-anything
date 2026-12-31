@@ -93,6 +93,30 @@ int32_t update(int32_t pins, int32_t mask) {
   assert.equal(result.status, "PASS", JSON.stringify(result));
 });
 
+test("C bitwise operands that may overflow 32-bit int stay manual", async (t) => {
+  const { src } = project(
+    t,
+    `#include <stdbool.h>
+bool negative(int x) { return ((x + 2147483647) | 1) < 0; }
+bool widened(int x) {
+  int y = x + 2147483647;
+  return (y | 1) < 0;
+}
+bool assigned(int x) {
+  x = x + 2147483647;
+  return (x ^ 1) < 0;
+}
+int masked(int pins, int mask) { return ((pins & mask) | 2) ^ 4; }
+`,
+    "overflow.c",
+  );
+  for (const name of ["negative", "widened", "assigned"]) {
+    const info = await inspectFile(src, name);
+    assert.equal(info.decision, "manual", name + ": " + info.reason);
+  }
+  assert.equal((await inspectFile(src, "masked")).decision, "automatic");
+});
+
 test("C shifts and bitwise operations on booleans stay manual", async (t) => {
   const { src } = project(
     t,

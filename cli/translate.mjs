@@ -150,6 +150,44 @@ class Emitter {
     return val(name + "(" + args.join(", ") + ")", type);
   }
 
+  // Parameters hold wire values, which stay inside signed 32 bits, and
+  // bitwise results of such values do too. Locals may hold wider values
+  // computed by +, - or *, and a mutated parameter may have been assigned one.
+  cBitwiseSafe(node, env) {
+    while (
+      ["parenthesized_expression", "parenthesized_statements"].includes(
+        node.type,
+      )
+    )
+      node = only(node);
+    if (node.type === "identifier") {
+      const value = env.get(node.text);
+      return (
+        value?.binding === "parameter" &&
+        !this.mutatedParameters?.has(node.text)
+      );
+    }
+    if (
+      [
+        "number_literal",
+        "integer_literal",
+        "int_literal",
+        "number",
+        "integer",
+      ].includes(node.type)
+    )
+      return true;
+    if (node.type === "binary_expression") {
+      const op = field(node, "operator")?.text;
+      if (["&", "|", "^"].includes(op))
+        return (
+          this.cBitwiseSafe(required(node, "left"), env) &&
+          this.cBitwiseSafe(required(node, "right"), env)
+        );
+    }
+    return false;
+  }
+
   binary(node, env) {
     const lhs = required(node, "left");
     const rhs = required(node, "right");
@@ -176,8 +214,13 @@ class Emitter {
     }
     if (left.type === "i64") {
       if (["+", "-", "*"].includes(op)) return int(join(op));
-      if (this.lang === "c" && ["&", "|", "^"].includes(op))
+      if (this.lang === "c" && ["&", "|", "^"].includes(op)) {
+        // Blood computes in i64, while C int arithmetic wraps at 32 bits.
+        // Only operands that cannot overflow keep the C result.
+        if (!this.cBitwiseSafe(lhs, env) || !this.cBitwiseSafe(rhs, env))
+          reject(node, "C bitwise operand may overflow 32-bit int");
         return int(join(op));
+      }
       if (["%", "/", "//"].includes(op)) {
         if (this.lang === "ruby" || (this.lang === "python" && op !== "/"))
           return this.helper(op === "%" ? "floor_mod" : "floor_div", [
@@ -1066,6 +1109,7 @@ class Emitter {
     if (fn.params.length !== contract.types.length)
       reject(fn.node, "wrong arity");
     const mutated = mutatedNames(fn.body);
+    this.mutatedParameters = mutated;
     const prelude = [];
     const env = new Map(
       fn.params.map((param, i) => {
