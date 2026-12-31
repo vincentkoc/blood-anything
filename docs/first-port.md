@@ -73,7 +73,7 @@ blood-anything gate .ports/js --json
 | JavaScript | Node 24+, named ESM exports | `--types 'i64,bool->i64'` |
 | TypeScript | Node 24+, erasable types | Simple annotated exported functions or `--types` |
 | Ruby | Ruby 2.6+, top-level methods | `--types` |
-| Go | Go 1.19+, standalone source file | Named parameters and one scalar return |
+| Go | Go 1.19+, standalone source file | Named parameters and one return value, using supported scalars or `[]int`, `[]string` and `[]bool` |
 | Rust | `rustc` 1.63+, standalone Rust 2021 module | Public `fn` with scalar parameters and a scalar, `Option` or `Result` return |
 
 ```sh

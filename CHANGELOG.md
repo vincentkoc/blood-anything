@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Record and convert Go functions that take or return `[]int`, `[]string` and `[]bool`. (#114)
+
 ## 0.3.0 — 2026-12-28
 
 - **Automatic `f64` and `Vec<T>` translation:** lower float literals (rejecting `-0`, `NaN`, `Infinity`), float arithmetic/comparisons/compound assignments/`abs`/`min`/`max`, `Vec<i64|str|bool>` literals, indexing, `.len()`, `.push`/`.append`, `for x in xs` loops, dynamic integer division (preserving zero-divisor traps), self-recursive typed helpers, and `continue` in C-style `for` loops. (#96)
