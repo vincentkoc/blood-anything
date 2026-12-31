@@ -179,10 +179,19 @@ function goLineBreaksKeepOperand(node) {
   walk(node);
   for (let i = 1; i < leaves.length; i++) {
     const a = leaves[i - 1];
+    const b = leaves[i];
+    // A line break before a switch body can end its initializer, as in
+    // "switch <-ch" followed by "{".
+    const switchHeader =
+      b.text === "{" &&
+      ["expression_switch_statement", "type_switch_statement"].includes(
+        b.parent?.type,
+      );
     if (
-      leaves[i].startPosition.row > a.endPosition.row &&
+      b.startPosition.row > a.endPosition.row &&
       goEndsOperand(a) &&
-      !goEndsStatement(a)
+      !goEndsStatement(a) &&
+      !switchHeader
     )
       return false;
   }

@@ -155,3 +155,12 @@ test("Go allocation fallback preserves valid multiline declarations", async () =
     assert.equal(root.text, source);
   });
 });
+
+test("Go allocation fallback preserves implicit semicolons in switch headers", async () => {
+  const source =
+    "package demo\nfunc A(ch chan bool) int {\n\tswitch <-ch\n\t{\n\tcase true:\n\t\treturn 1\n\t}\n\treturn 0\n}\nfunc F(n int) int { return *new(n + 1) }\n";
+  await parseText("go", source, ({ root }) => {
+    assert.equal(root.text, source);
+    assert.equal(root.descendantsOfType("function_declaration").length, 2);
+  });
+});
