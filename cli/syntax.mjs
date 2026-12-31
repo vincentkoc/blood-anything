@@ -144,6 +144,7 @@ const GO_SEMICOLON_KEYWORDS = new Set([
 ]);
 const GO_STATEMENT_LISTS = new Set([
   "source_file",
+  "import_spec_list",
   "block",
   "statement_list",
   "field_declaration_list",
@@ -184,26 +185,6 @@ function goLineBreaksKeepOperand(node) {
       !goEndsStatement(a)
     )
       return false;
-  }
-  return true;
-}
-
-// A line break around an allocation can still end an enclosing call
-// early, as in consume(new(1) followed by a newline.
-function goAllocationStatementsKeepLineBreaks(root) {
-  const checked = new Set();
-  for (const call of root.descendantsOfType("call_expression")) {
-    if (field(call, "function")?.text !== "new") continue;
-    // Climb to the top-level declaration so calls around function literals
-    // are checked too.
-    let node = call;
-    while (node.parent && node.parent.type !== "source_file")
-      node = node.parent;
-    // Walk each declaration once, however many allocations it has.
-    const key = node.startIndex + ":" + node.endIndex;
-    if (checked.has(key)) continue;
-    checked.add(key);
-    if (!goLineBreaksKeepOperand(node)) return false;
   }
   return true;
 }
@@ -305,7 +286,7 @@ export async function parseText(
         if (
           fallback &&
           !fallback.rootNode.hasError &&
-          goAllocationStatementsKeepLineBreaks(fallback.rootNode)
+          goLineBreaksKeepOperand(fallback.rootNode)
         ) {
           tree.delete();
           tree = fallback;
