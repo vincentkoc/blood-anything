@@ -9,7 +9,7 @@ blood-anything bridge examples/pricing.mts shipping .ports/preview --draft
 blood-anything brief .ports/preview
 ```
 
-Inspect the generated `port.blood`, the input matrix and the source. Discovery skips hidden, generated and dependency trees. The plan includes skipped file errors in its JSON. Discovery for languages other than Python is approximate. Always confirm the actual export and its callers.
+Inspect the generated `port.blood`, the input matrix and the source. Discovery skips hidden, generated and dependency trees. The plan includes skipped file errors in its JSON. In Go, discovery recognizes `new` with either a type or an expression (Go 1.26 and later) and classifies each function separately. Discovery for languages other than Python is approximate. Always confirm the actual export and its callers.
 
 | Decision | What to do |
 | --- | --- |

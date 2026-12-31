@@ -106,6 +106,183 @@ export async function parseFile(path, inspect) {
   return parseText(language, text, inspect, path, bytes);
 }
 
+// Go inserts a semicolon at a line break after a token that can end an
+// operand. Tree-sitter treats that break as whitespace inside call
+// arguments, so reject breaks that would end the operand early.
+const GO_KEYWORDS = new Set([
+  "break",
+  "case",
+  "chan",
+  "const",
+  "continue",
+  "default",
+  "defer",
+  "else",
+  "fallthrough",
+  "for",
+  "func",
+  "go",
+  "goto",
+  "if",
+  "import",
+  "interface",
+  "map",
+  "package",
+  "range",
+  "return",
+  "select",
+  "struct",
+  "switch",
+  "type",
+  "var",
+]);
+const GO_SEMICOLON_KEYWORDS = new Set([
+  "break",
+  "continue",
+  "fallthrough",
+  "return",
+]);
+const GO_STATEMENT_LISTS = new Set([
+  "source_file",
+  "block",
+  "statement_list",
+  "field_declaration_list",
+  "interface_type",
+  "const_declaration",
+  "var_declaration",
+  "var_spec_list",
+  "type_declaration",
+]);
+function goEndsOperand(leaf) {
+  const text = leaf.text;
+  if (text === "++" || text === "--") return true;
+  if (/^(?:int|float|imaginary|rune)_literal$/.test(leaf.type)) return true;
+  if (GO_KEYWORDS.has(text)) return GO_SEMICOLON_KEYWORDS.has(text);
+  return /[\p{L}\p{N}_)\]}"'`]$/u.test(text);
+}
+function goEndsStatement(leaf) {
+  for (let n = leaf; n; n = n.parent) {
+    if (n.endIndex !== leaf.endIndex) return false;
+    if (n.isNamed && n.parent && GO_STATEMENT_LISTS.has(n.parent.type))
+      return true;
+  }
+  return false;
+}
+function goLineBreaksKeepOperand(node) {
+  const leaves = [];
+  const walk = (n) => {
+    if (n.childCount === 0) {
+      if (n.type !== "comment") leaves.push(n);
+    } else for (const c of n.children) walk(c);
+  };
+  walk(node);
+  for (let i = 1; i < leaves.length; i++) {
+    const a = leaves[i - 1];
+    if (
+      leaves[i].startPosition.row > a.endPosition.row &&
+      goEndsOperand(a) &&
+      !goEndsStatement(a)
+    )
+      return false;
+  }
+  return true;
+}
+
+// A line break around an allocation can still end an enclosing call
+// early, as in consume(new(1) followed by a newline.
+function goAllocationStatementsKeepLineBreaks(root) {
+  const checked = new Set();
+  for (const call of root.descendantsOfType("call_expression")) {
+    if (field(call, "function")?.text !== "new") continue;
+    // Climb to the top-level declaration so calls around function literals
+    // are checked too.
+    let node = call;
+    while (node.parent && node.parent.type !== "source_file")
+      node = node.parent;
+    // Walk each declaration once, however many allocations it has.
+    const key = node.startIndex + ":" + node.endIndex;
+    if (checked.has(key)) continue;
+    checked.add(key);
+    if (!goLineBreaksKeepOperand(node)) return false;
+  }
+  return true;
+}
+
+// The Go grammar only accepts types in new(...), while Go 1.26 also accepts
+// expressions. Parse those calls as ordinary calls, preserving every offset.
+function goExpressionAllocations(parser, text) {
+  if (!text.includes("new")) return null;
+  const lexer =
+    /\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\[\s\S]|[^"\\\n])*"?|'(?:\\[\s\S]|[^'\\\n])*'?|`[^`]*`?|[\p{L}_][\p{L}\p{N}_]*|0[xX][0-9a-fA-F_]*(?:\.[0-9a-fA-F_]*)?(?:[pP][+-]?[0-9_]+)?i?|(?:[0-9][0-9_]*(?:\.[0-9_]*)?|\.[0-9][0-9_]*)(?:[eE][+-]?[0-9_]+)?i?|[().,]|[\s\S]/gu;
+  const stack = [];
+  let previous, beforePrevious;
+  let changed = false;
+  let buffer;
+  let work = 0;
+  const limit = Math.max(1024 * 1024, text.length * 8);
+  const valid = (call) => {
+    const t = parser.parse("package demo\nfunc check() { _ = " + call + " }\n");
+    try {
+      return Boolean(t && !t.rootNode.hasError);
+    } finally {
+      t?.delete();
+    }
+  };
+  for (const match of text.matchAll(lexer)) {
+    const value = match[0],
+      start = match.index;
+    if (/^(?:\s|\/\/|\/\*)/.test(value)) continue;
+    const token = { value, start, end: start + value.length };
+    if (value === "(") {
+      const isNew =
+        previous?.value === "new" &&
+        beforePrevious?.value !== "." &&
+        !text.slice(previous.end, start).includes("\n");
+      stack.push(isNew ? previous : null);
+    } else if (value === ")" && stack.length) {
+      const callee = stack.pop();
+      if (callee) {
+        const end = start + 1;
+        work += end - callee.start;
+        if (work > limit) return null;
+        const call = buffer
+          ? buffer.toString("utf16le", callee.start * 2, end * 2)
+          : text.slice(callee.start, end);
+        if (!valid(call)) {
+          const expressionCall = "old" + call.slice(3);
+          // Require a single operand, as Go's new does.
+          const t = parser.parse(
+            "package demo\nfunc check() { _ = " + expressionCall + " }\n",
+          );
+          let single = false;
+          try {
+            const outer = t?.rootNode.descendantsOfType("call_expression")[0];
+            const list = field(outer, "arguments");
+            const entries = list ? kids(list) : [];
+            single =
+              Boolean(t) &&
+              !t.rootNode.hasError &&
+              entries.length === 1 &&
+              entries[0].type !== "variadic_argument" &&
+              !list.children.some((c) => c.type === "...") &&
+              goLineBreaksKeepOperand(outer);
+          } finally {
+            t?.delete();
+          }
+          if (single) {
+            buffer ??= Buffer.from(text, "utf16le");
+            buffer.write("old", callee.start * 2, "utf16le");
+            changed = true;
+          }
+        }
+      }
+    }
+    beforePrevious = previous;
+    previous = token;
+  }
+  return changed ? buffer.toString("utf16le") : null;
+}
+
 export async function parseText(
   language,
   text,
@@ -117,6 +294,26 @@ export async function parseText(
   let tree;
   try {
     tree = parser.parse(text);
+    if (language === "go" && tree.rootNode.hasError) {
+      const compatible = goExpressionAllocations(parser, text);
+      if (compatible !== null) {
+        let parsing = true;
+        const fallback = parser.parse((index) =>
+          (parsing ? compatible : text).slice(index),
+        );
+        parsing = false;
+        if (
+          fallback &&
+          !fallback.rootNode.hasError &&
+          goAllocationStatementsKeepLineBreaks(fallback.rootNode)
+        ) {
+          tree.delete();
+          tree = fallback;
+        } else {
+          fallback?.delete();
+        }
+      }
+    }
     const root = tree.rootNode;
     if (root.hasError) {
       const issue = root.descendantsOfType("ERROR")[0];

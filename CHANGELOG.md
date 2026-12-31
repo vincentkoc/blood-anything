@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Record and convert Go functions that take or return `[]int`, `[]string` and `[]bool`. (#114)
+- Discover Go functions in files that use `new` with an expression, as supported by Go 1.26. (#113)
 
 ## 0.3.0 — 2026-12-28
 
