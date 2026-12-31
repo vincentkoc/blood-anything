@@ -171,12 +171,16 @@ function goEndsStatement(leaf) {
 }
 function goLineBreaksKeepOperand(node) {
   const leaves = [];
-  const walk = (n) => {
+  // An explicit stack keeps deep expression trees off the call stack.
+  const pending = [node];
+  while (pending.length) {
+    const n = pending.pop();
     if (n.childCount === 0) {
       if (n.type !== "comment") leaves.push(n);
-    } else for (const c of n.children) walk(c);
-  };
-  walk(node);
+    } else
+      for (let i = n.children.length - 1; i >= 0; i--)
+        pending.push(n.children[i]);
+  }
   for (let i = 1; i < leaves.length; i++) {
     const a = leaves[i - 1];
     const b = leaves[i];
