@@ -75,10 +75,10 @@ export function compile(
   if (verify) {
     const version = compiler.split(/\s+/)[1];
     ensure(
-      version === "0.0.26" || version === "0.0.28",
-      "pkg/verify requires Blood 0.0.26 or 0.0.28",
+      ["0.0.26", "0.0.28", "0.0.30"].includes(version),
+      "pkg/verify requires Blood 0.0.26, 0.0.28 or 0.0.30",
     );
-    const pin = version === "0.0.26" ? "verify" : "verify-0.0.28";
+    const pin = version === "0.0.26" ? "verify" : "verify-" + version;
     for (const file of ["package.blood", "package.lock"])
       copyFileSync(join(root, "cli/toolchain", pin, file), join(dir, file));
   }

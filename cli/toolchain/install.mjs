@@ -105,7 +105,8 @@ export const toolchainCommands = {
     {
       "compiler-version": {
         type: "string",
-        description: "Choose a pinned compiler release (0.0.19 or 0.0.28)",
+        description:
+          "Choose a pinned compiler release (0.0.19, 0.0.28 or 0.0.30)",
       },
       archive: {
         type: "string",

@@ -26,11 +26,11 @@ test "one cent changes the balance" {
   writeFileSync(join(dir, "port_tests.blood"), tests.replaceAll("\n", "\r\n"));
   const compiler = compilerVersion();
   const required = process.env.BLOOD_ANYTHING_REQUIRE_VERIFY === "1";
-  if (required) assert.match(compiler, /^blood 0\.0\.28(?:\s|$)/);
-  if (!/^blood 0\.0\.(26|28)(?:\s|$)/.test(compiler)) {
+  if (required) assert.match(compiler, /^blood 0\.0\.(28|30)(?:\s|$)/);
+  if (!/^blood 0\.0\.(26|28|30)(?:\s|$)/.test(compiler)) {
     await assert.rejects(
       gate(dir),
-      /pkg\/verify requires Blood 0\.0\.26 or 0\.0\.28/,
+      /pkg\/verify requires Blood 0\.0\.26, 0\.0\.28 or 0\.0\.30/,
     );
     return;
   }

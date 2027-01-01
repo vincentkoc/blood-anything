@@ -32,7 +32,7 @@ npm install --ignore-scripts @vincentkoc/blood-anything
 
 After a local installation, use `./node_modules/.bin/blood-anything` for the commands below. The SDK import is `@vincentkoc/blood-anything`. Do not install the unrelated unscoped registry package. Use the Node CLI with Python 3.11+ for Python sources. Leave any workspace created with the retired Python SDK intact and start a new one for the Node CLI.
 
-For authorized native work, run `blood-anything doctor --build --language rust --json` with the actual source language. This CLI accepts Blood 0.0.19, 0.0.20, 0.0.21, 0.0.22, 0.0.25, 0.0.26 or 0.0.28 with its matching `std-store` and Clang 16+. Check the installed CLI’s result before proceeding, as older releases support fewer versions.
+For authorized native work, run `blood-anything doctor --build --language rust --json` with the actual source language. This CLI accepts Blood 0.0.19, 0.0.20, 0.0.21, 0.0.22, 0.0.25, 0.0.26, 0.0.28 or 0.0.30 with its matching `std-store` and Clang 16+ (Blood 0.0.30 on non-Windows arm64 requires upstream Clang 18+ or Apple Clang 17+). Check the installed CLI’s result before proceeding, as older releases support fewer versions.
 
 The stable Homebrew formula bundles Blood 0.0.19. For npm, `toolchain info` identifies the pinned archive. If compiler installation is authorized, `toolchain install NEW_DIR` checks and extracts it. Use `--archive FILE` for a local copy. When needed, scope the compiler directory to one subprocess, for example `PATH="/path/to/blood-0.0.28:$PATH" ./node_modules/.bin/blood-anything doctor --build --language rust --json`. Leave the shell profile and global PATH unchanged.
 

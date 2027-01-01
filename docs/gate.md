@@ -38,7 +38,7 @@ Use `shrink DIR` to reduce a return-value mismatch before editing. Use the repor
 
 ## Generate native cases with pkg/verify
 
-With Blood 0.0.26 or 0.0.28, put `// blood-anything: verify` on the **first line** of `port_tests.blood` to use the official test-only package. The gate copies a pinned manifest and lock into the temporary runner and uses `--frozen`. Other ports keep their existing compiler support and need no package cache.
+With Blood 0.0.26, 0.0.28 or 0.0.30, put `// blood-anything: verify` on the **first line** of `port_tests.blood` to use the official test-only package. The gate copies a pinned manifest and lock into the temporary runner and uses `--frozen`. Other ports keep their existing compiler support and need no package cache.
 
 Prepare the cache once with the same Blood installation and user account that will run the gate. From the Blood Anything repository or installed package root, run the command for your compiler. This explicit step needs network access on a fresh machine.
 
@@ -48,6 +48,9 @@ Prepare the cache once with the same Blood installation and user account that wi
 
 # Blood 0.0.28
 (cd cli/toolchain/verify-0.0.28 && blood pkg fetch)
+
+# Blood 0.0.30
+(cd cli/toolchain/verify-0.0.30 && blood pkg fetch)
 ```
 
 For a port that checks whether an opening balance plus a signed change equals the reported balance, test both the exact amount and an error of one cent.

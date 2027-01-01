@@ -51,7 +51,22 @@ test("compiler admission accepts the supported release banners only", () => {
     supportsCompiler("blood 0.0.28 (#43475fb3, store vintage #b6a0044a)"),
     true,
   );
+  assert.equal(supportsCompiler("blood 0.0.30 (#76630ce8)"), true);
+  assert.equal(
+    release("darwin", "arm64", "0.0.30").sha256,
+    "302e8fa1c7cdf15822870f8c4577eb7fd1f4796f06beedba6f545f2ac55007ed",
+  );
+  assert.equal(
+    release("linux", "arm64", "0.0.30").sha256,
+    "db755c912a1de54152ba1cb7bebcc0cf7266356416df4f29e650df3bae96a387",
+  );
+  assert.equal(
+    release("linux", "x64", "0.0.30").sha256,
+    "634709a5df3dcea0b6922ad6d48c426cfe92987f1457c4a13e678ab4915cf1ab",
+  );
   for (const banner of [
+    "blood 0.0.30-rc.1",
+    "blood 0.0.300",
     "blood 0.0.28-rc.1",
     "blood 0.0.280",
     "blood 0.0.25-rc.1",

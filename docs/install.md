@@ -52,7 +52,7 @@ Already working in a checkout? Stay at its root. For changes to the CLI itself, 
 
 ## Install a compiler for the Node CLI
 
-The Node CLI accepts Blood [0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19), [0.0.20](https://github.com/anomalyco/blood/releases/tag/v0.0.20), [0.0.21](https://github.com/anomalyco/blood/releases/tag/v0.0.21), [0.0.22](https://github.com/anomalyco/blood/releases/tag/v0.0.22), [0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25), [0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26) or [0.0.28](https://github.com/anomalyco/blood/releases/tag/v0.0.28) on `PATH`. Use the matching `std-store` and Clang 16+. The built-in installer provisions 0.0.28 by default. The stable Homebrew formula still provisions 0.0.19. Each gate receipt records the full banner of the compiler that ran.
+The Node CLI accepts Blood [0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19), [0.0.20](https://github.com/anomalyco/blood/releases/tag/v0.0.20), [0.0.21](https://github.com/anomalyco/blood/releases/tag/v0.0.21), [0.0.22](https://github.com/anomalyco/blood/releases/tag/v0.0.22), [0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25), [0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), [0.0.28](https://github.com/anomalyco/blood/releases/tag/v0.0.28) or [0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) on `PATH`. Use the matching `std-store` and Clang 16+. Blood 0.0.30 on non-Windows arm64 requires upstream Clang 18+ or Apple Clang 17+. The built-in installer provisions 0.0.28 by default. The stable Homebrew formula still provisions 0.0.19. Each gate receipt records the full banner of the compiler that ran.
 
 Install Python 3.11+, Ruby 2.6+, Go 1.19+ or `rustc` 1.63+ only to execute those originals. For Rust, check `rustc --version` first. The compiler must support the original syntax. For example, [Rust 1.65](https://blog.rust-lang.org/2022/11/03/Rust-1.65.0/) introduced `let ... else`. If rustup reports a missing manifest, select a working toolchain with `RUSTUP_TOOLCHAIN`.
 
@@ -64,6 +64,8 @@ blood-anything toolchain install "$HOME/.local/share/blood-0.0.28"
 export PATH="$HOME/.local/share/blood-0.0.28:$PATH"
 blood-anything doctor --build --language typescript
 ```
+
+To install Blood 0.0.30 explicitly, use `toolchain install NEW_DIR --compiler-version 0.0.30`. The default remains 0.0.28. `doctor` checks the `clang` on PATH; `doctor --build` also probes actual compilation. The compiler may select a different Clang, including via `BLOOD_CC`.
 
 Only `fetch` and online `install` download the compiler. Both check the exact size and SHA-256. Installation also checks the standard library and compiler banner. It needs `tar` and leaves your shell profile untouched. Keep `std-store` beside `blood`. To reuse an archive on a machine with the same OS and architecture, transfer the file between these steps and choose a new destination.
 

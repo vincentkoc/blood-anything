@@ -10,6 +10,7 @@ export const supportedVersions = [
   "0.0.25",
   "0.0.26",
   version,
+  "0.0.30",
 ];
 export const compilerRequirement =
   "Blood " +
@@ -52,6 +53,23 @@ const releases = {
       "linux-x86_64",
       149681457,
       "6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b",
+    ],
+  },
+  "0.0.30": {
+    "darwin-arm64": [
+      "macos-arm64",
+      130740091,
+      "302e8fa1c7cdf15822870f8c4577eb7fd1f4796f06beedba6f545f2ac55007ed",
+    ],
+    "linux-arm64": [
+      "linux-arm64",
+      132586960,
+      "db755c912a1de54152ba1cb7bebcc0cf7266356416df4f29e650df3bae96a387",
+    ],
+    "linux-x64": [
+      "linux-x86_64",
+      136224757,
+      "634709a5df3dcea0b6922ad6d48c426cfe92987f1457c4a13e678ab4915cf1ab",
     ],
   },
 };
