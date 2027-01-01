@@ -54,3 +54,20 @@ test("reject malformed, trailing or colliding port announcements", async (t) => 
     );
   }
 });
+
+test("report unexpected output during an outstanding HTTP request", async (t) => {
+  const { base } = project(t);
+  const file = join(base, "delayed");
+  const script = `const net = require("node:net");
+const server = net.createServer((socket) => {
+  socket.on("data", () => process.stdout.write("bad\\n"));
+});
+server.listen(0, "127.0.0.1", () => console.log(server.address().port));
+setTimeout(() => process.exit(1), 5000);
+`;
+  writeFileSync(file, `#!/usr/bin/env node\n${script}`, { mode: 0o700 });
+  await assert.rejects(
+    serve(file, { kind: "http", port: 1, cases: [{ path: "/" }] }, base),
+    /unexpected server stdout/,
+  );
+});

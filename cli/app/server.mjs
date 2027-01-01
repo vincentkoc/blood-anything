@@ -64,6 +64,10 @@ export async function serve(path, spec, cwd) {
       "server exited during replay",
     );
     return answers;
+  } catch (error) {
+    if (stop.signal.aborted && error?.name === "AbortError")
+      throw stop.signal.reason;
+    throw error;
   } finally {
     clearTimeout(timeout);
     closing = true;
