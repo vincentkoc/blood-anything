@@ -28,6 +28,32 @@ blood-anything --version
 
 For project-local bindings, run the same install command without `-g` in your project.
 
+## Check or update an npm installation
+
+`blood-anything update --check` queries the official npm registry and reports its latest published version. This uses the network, may write npm cache files, and does not identify which installer owns the running CLI.
+
+For a global npm installation on macOS or Linux, specify the absolute prefix of the running CLI.
+
+```sh
+blood-anything update --manager npm --prefix /absolute/npm/prefix
+```
+
+The updater refuses indirect command links, development links and commands outside the selected prefix. It installs the newer stable release in a temporary prefix with lifecycle scripts disabled and runs `update --check --json` there. If the release lacks the command or the check fails, the current installation stays in place. This includes the published 0.3.0 release, which predates `update`.
+
+### Recover an interrupted update
+
+Run the usual `blood-anything` command from the same prefix with the account that started the update. For a shared installation, ask that administrator to run it if you get a permission error. The recovery directory is private to the updater. Recovery runs on demand, without a background service.
+
+- **During preparation**, the installed package remains available. If its npm worker is still running, let it finish. Retry the explicit npm update to reclaim the abandoned lock.
+- **During the switch**, the public command temporarily points to a recovery launcher. If the updater stops before confirming the new version, the next invocation restores the previous package and runs your command. This also works if the package directory was missing when the updater stopped.
+- **After verification and restoration of the command link**, the new version stays active. The next explicit update clears any remaining transaction state.
+
+The updater flushes package files, recovery metadata and directory changes to disk before reporting success. On Linux and macOS it uses a boot identifier when available to distinguish a reused process ID after a restart. On macOS, a device number can change after a reboot. The updater checks the volume UUID and file identities before recovering across that change. Recovery assumes a local filesystem that preserves atomic renames across a crash, including moves between directories, and storage that honors flushes. It cannot repair lost or corrupt media.
+
+If the updater is still running, wait for it to finish. A live owner, an unknown lock or an unexpected package or command path can prevent automatic recovery. Keep the lock directory and its `previous` backup intact in that case. Avoid running another installer against the same prefix.
+
+For Homebrew, use `brew upgrade vincentkoc/blood-anything/blood-anything`. For a project-local installation, use its project package manager and lockfile. For a Git or downloaded archive installation, select and verify the intended release and reinstall using the original method.
+
 ## Install in a project
 
 For a project-local CLI or the Node bindings, install locally instead. Commit the lockfile. Import the bindings from `@vincentkoc/blood-anything`.

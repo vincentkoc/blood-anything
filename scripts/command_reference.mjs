@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { describe } from "../cli/main.mjs";
 
 const groups = [
-  ["Get started", "doctor toolchain"],
+  ["Get started", "doctor toolchain update"],
   ["Choose a boundary", "analyze plan project obligations worth-it capture"],
   [
     "Translate and record",

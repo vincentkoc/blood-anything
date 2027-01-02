@@ -31,6 +31,7 @@ import { repairCommands } from "./repair.mjs";
 import { contractCommands, renderContract } from "./portable.mjs";
 import { parseArgs } from "node:util";
 import { doctor } from "./doctor.mjs";
+import { updateCommands } from "./update.mjs";
 import { ensure, version } from "./system.mjs";
 
 const commands = {
@@ -60,6 +61,7 @@ const commands = {
   ...captureCommands,
   ...mcpCommands,
   ...toolchainCommands,
+  ...updateCommands,
   ...driftCommands,
   ...repairCommands,
   ...contractCommands,
